@@ -1,0 +1,65 @@
+{
+  "expo": {
+    "name": "noma",
+    "slug": "noma",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "noma",
+    "userInterfaceStyle": "light",
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.noma.app",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "noma usa sua localização para mostrar bares e restaurantes próximos."
+      }
+    },
+    "android": {
+      "package": "com.noma.app",
+      "permissions": [
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION"
+      ],
+      "config": {
+        "googleMaps": {
+          "apiKey": "REPLACE_WITH_ANDROID_GOOGLE_MAPS_API_KEY"
+        }
+      }
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "Permita o acesso à localização para descobrir lugares próximos."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "noma usa suas fotos para o seu avatar e para as fotos das suas avaliações.",
+          "cameraPermission": "noma usa a câmera para tirar sua foto de perfil e fotos das suas avaliações."
+        }
+      ],
+      "expo-image",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#5d1223",
+          "image": "./assets/splash-logo.png",
+          "imageWidth": 150,
+          "resizeMode": "contain"
+        }
+      ],
+      "expo-status-bar",
+      "expo-web-browser",
+      "expo-sharing"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

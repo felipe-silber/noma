@@ -1,0 +1,62 @@
+{
+  "name": "noma-backend",
+  "version": "0.1.0",
+  "description": "Backend NestJS do noma — rede social gastronômica",
+  "private": true,
+  "scripts": {
+    "build": "nest build",
+    "start": "nest start",
+    "start:dev": "nest start --watch",
+    "start:prod": "node dist/main.js",
+    "typecheck": "tsc --noEmit",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate": "prisma migrate dev",
+    "prisma:migrate:deploy": "prisma migrate deploy",
+    "prisma:reset": "prisma migrate reset --force",
+    "prisma:studio": "prisma studio",
+    "db:seed": "ts-node prisma/seed.ts",
+    "db:import:osm": "ts-node prisma/import-osm.ts",
+    "db:enrich:fsq": "ts-node prisma/enrich-foursquare.ts",
+    "db:import:overture": "ts-node prisma/import-overture.ts",
+    "db:link:google": "ts-node prisma/link-google.ts",
+    "db:assign:neighborhoods": "ts-node prisma/assign-neighborhoods.ts",
+    "db:seed:categories": "ts-node prisma/seed-categories.ts",
+    "db:seed:achievements": "ts-node prisma/seed-achievements.ts",
+    "db:google": "ts-node prisma/google-coverage.ts",
+    "db:seed:test-reviews": "ts-node prisma/seed-test-reviews.ts"
+  },
+  "prisma": {
+    "seed": "ts-node prisma/seed.ts"
+  },
+  "dependencies": {
+    "@nestjs/common": "^10.4.0",
+    "@nestjs/config": "^3.2.0",
+    "@nestjs/core": "^10.4.0",
+    "@nestjs/jwt": "^10.2.0",
+    "@nestjs/passport": "^10.0.3",
+    "@nestjs/platform-express": "^10.4.0",
+    "@nestjs/swagger": "^7.4.0",
+    "@prisma/client": "^5.18.0",
+    "bcrypt": "^5.1.1",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.14.1",
+    "firebase-admin": "^14.3.0",
+    "passport": "^0.7.0",
+    "passport-jwt": "^4.0.1",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.1"
+  },
+  "devDependencies": {
+    "@duckdb/node-api": "^1.5.5-r.5",
+    "@nestjs/cli": "^10.4.0",
+    "@nestjs/schematics": "^10.1.0",
+    "@types/bcrypt": "^5.0.2",
+    "@types/express": "^4.17.21",
+    "@types/node": "^20.14.0",
+    "@types/passport-jwt": "^4.0.1",
+    "prisma": "^5.18.0",
+    "ts-node": "^10.9.2",
+    "tsconfig-paths": "^4.2.0",
+    "typescript": "^5.5.0"
+  }
+}

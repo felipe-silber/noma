@@ -1,0 +1,296 @@
+export type PlaceCategory =
+  | 'restaurant'
+  | 'bar'
+  | 'cafe'
+  | 'bakery'
+  | 'rooftop'
+  | 'wine_bar'
+  | 'speakeasy';
+
+export type PriceLevel = 1 | 2 | 3 | 4;
+
+export type CuisineType =
+  | 'italiana'
+  | 'japonesa'
+  | 'brasileira'
+  | 'francesa'
+  | 'mexicana'
+  | 'peruana'
+  | 'mediterranea'
+  | 'contemporanea'
+  | 'asiatica'
+  | 'vegetariana'
+  | 'cervejaria'
+  | 'coqueteis'
+  | 'vinhos';
+
+export type SavedListType = 'want_to_go' | 'favorites' | 'visited';
+
+/**
+ * Comodidades do lugar, exibidas na aba "Informações" e usadas como filtro de
+ * múltipla escolha no Explorar. O rótulo e o ícone de cada uma vivem em
+ * `src/data/amenities.ts`.
+ */
+export type AmenityId =
+  | 'vale_refeicao'
+  | 'estacionamento'
+  | 'reservas'
+  | 'area_externa'
+  | 'pet_friendly'
+  | 'acessivel'
+  | 'wifi'
+  | 'ar_condicionado'
+  | 'vegetariano'
+  | 'musica_ao_vivo'
+  | 'delivery'
+  | 'cartao';
+
+/** Snapshot of a list the user saved, so "Salvos" renders without a lookup. */
+export interface SavedList {
+  id: string;
+  title: string;
+  coverImage?: string;
+  placeCount: number;
+  authorName?: string;
+  savedAt: string;
+}
+
+/** Por que um lugar saiu das vitrines. Espelha o enum do backend. */
+export type PlaceHiddenReason =
+  | 'closed_permanently'
+  | 'closed_temporarily'
+  | 'duplicate'
+  | 'reported';
+
+/** Quem está servindo a capa de um lugar hoje. Espelha o enum do backend. */
+export type CoverImageSource = 'noma_user' | 'noma_admin' | 'google_places' | 'fallback';
+
+export interface Coordinates {
+  latitude: number;
+  longitude: number;
+}
+
+export interface User {
+  id: string;
+  username: string;
+  name: string;
+  email: string;
+  bio?: string;
+  avatar: string;
+  followers: number;
+  following: number;
+  reviewCount: number;
+  placesVisited: number;
+  city: string;
+  badges: BadgeId[];
+  favoriteCuisines: CuisineType[];
+  favoritePlaces: string[];
+  averageRating: number;
+  joinedAt: string;
+}
+
+export type BadgeId =
+  | 'explorer'
+  | 'bar_critic'
+  | 'top_reviewer'
+  | 'early_adopter'
+  | 'gourmet'
+  | 'night_owl'
+  | 'globetrotter';
+
+export interface Badge {
+  id: BadgeId;
+  label: string;
+  description: string;
+  icon: string;
+}
+
+export type AchievementCategory =
+  | 'exploration'
+  | 'reviews'
+  | 'cuisine'
+  | 'bars'
+  | 'consistency';
+
+export interface Achievement {
+  id: string;
+  title: string;
+  description: string;
+  icon: string;
+  isUnlocked: boolean;
+  currentProgress: number;
+  targetProgress: number;
+  unlockedAt?: string;
+  category: AchievementCategory;
+}
+
+export interface Place {
+  id: string;
+  name: string;
+  category: PlaceCategory;
+  cuisine: CuisineType[];
+  priceLevel: PriceLevel;
+  rating: number;
+  reviewCount: number;
+  totalVisits: number;
+  address: string;
+  neighborhood: string;
+  city: string;
+  coordinates: Coordinates;
+  coverImage: string;
+  /**
+   * Procedência da capa. `fallback` significa que nenhuma foto real existe —
+   * o `RestaurantImage` desenha a peça da marca em vez de uma imagem quebrada.
+   */
+  coverImageSource?: CoverImageSource;
+  /** Preenchido quando o lugar saiu das vitrines (fechou, duplicata...). */
+  hiddenReason?: PlaceHiddenReason;
+  /** Crédito exigido pela fonte da foto — exibido na página do lugar. */
+  coverAttributionText?: string;
+  coverAttributionUri?: string;
+  photos: string[];
+  description: string;
+  hours?: string;
+  phone?: string;
+  website?: string;
+  instagram?: string;
+  /** place_id do Google — usado no card do Places UI Kit e no link do Maps. */
+  googlePlaceId?: string;
+  /** Distrito oficial (GeoSampa) — o bairro de exibição fica em `neighborhood`. */
+  district?: string;
+  /** Confiança (0–1) da fonte aberta de que o lugar existe. */
+  sourceConfidence?: number;
+  amenities?: AmenityId[];
+  rank?: number;
+  friendsVisitedIds?: string[];
+  averageOverallRating: number;
+  averageFoodRating: number;
+  averageServiceRating: number;
+  averageAtmosphereRating: number;
+  averagePricePerPerson: number;
+  friendsOverallRating?: number;
+  friendsFoodRating?: number;
+  friendsServiceRating?: number;
+  friendsAtmosphereRating?: number;
+}
+
+export interface ReviewPhoto {
+  uri: string;
+}
+
+export interface Companion {
+  /** userId when the companion is a friend on noma, undefined for a guest */
+  id?: string;
+  name: string;
+}
+
+export interface Review {
+  id: string;
+  userId: string;
+  placeId: string;
+  overallRating: number;
+  foodRating: number;
+  serviceRating: number;
+  atmosphereRating: number;
+  pricePerPerson: number;
+  reviewText: string;
+  visitDate: string;
+  companions: Companion[];
+  photos: ReviewPhoto[];
+  /** Comodidades que a pessoa viu no lugar. */
+  amenities?: AmenityId[];
+  createdAt: string;
+  likes: number;
+  likedByMe?: boolean;
+  /** relações embutidas quando vindas do backend */
+  user?: User;
+  place?: Place;
+}
+
+export interface SavedPlace {
+  placeId: string;
+  listType: SavedListType;
+  savedAt: string;
+}
+
+export interface PlaceList {
+  id: string;
+  userId: string;
+  title: string;
+  description?: string;
+  /** ordered place ids — index defines the manual ranking */
+  placeIds: string[];
+  rankedPlaces: string[];
+  /** true quando a ordem de placeIds é um ranking (persistido no backend). */
+  isRanked?: boolean;
+  isPublic: boolean;
+  coverImage?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Collection {
+  id: string;
+  title: string;
+  description?: string;
+  coverImage: string;
+  creatorId: string;
+  /** ordered place ids — index defines the ranking when isRanked */
+  placeIds: string[];
+  isRanked: boolean;
+  likes: number;
+}
+
+export interface UserStats {
+  reviewCount: number;
+  placesVisited: number;
+  averageRating: number;
+  averageFood: number;
+  averageService: number;
+  averageAtmosphere: number;
+  averageSpend: number;
+  monthlyAverage: number;
+  mostVisitedPlace?: Place;
+  /** Quantas vezes o usuário avaliou o lugar mais visitado. */
+  mostVisitedPlaceVisits?: number;
+  topCity?: string;
+  topCuisines: { cuisine: CuisineType; count: number }[];
+  topNeighborhoods: { neighborhood: string; count: number }[];
+  ratingDistribution: { rating: number; count: number }[];
+  ratingTrend: { month: string; average: number }[];
+  favorites: Place[];
+  monthlyActivity: { month: string; count: number }[];
+  personalRanking: { place: Place; userRating: number }[];
+  worstPlaces: { place: Place; rating: number }[];
+  highestFoodAverage: number;
+  highestServiceAverage: number;
+  highestAtmosphereAverage: number;
+  bestFoodPlaces: { place: Place; rating: number }[];
+  bestServicePlaces: { place: Place; rating: number }[];
+  bestAtmospherePlaces: { place: Place; rating: number }[];
+}
+
+export interface RankingEntry {
+  rank: number;
+  place: Place;
+  averageRating: number;
+  reviewCount: number;
+}
+
+export interface FriendRanking {
+  rank: number;
+  user: User;
+  reviewCount: number;
+  placesVisited: number;
+  averageRating: number;
+}
+
+export type RankingScope = 'city' | 'neighborhood';
+export type RankingTab = 'restaurants' | 'bars' | 'friends';
+
+export interface RankingFilter {
+  scopeType: RankingScope;
+  selectedCity: string;
+  selectedNeighborhood: string;
+  selectedTab: RankingTab;
+}

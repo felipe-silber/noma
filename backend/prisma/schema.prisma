@@ -1,0 +1,483 @@
+// noma — schema Prisma
+// Rede social gastronômica: usuários, lugares, reviews, listas, rankings,
+// favoritos, salvos, conquistas e categorias.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ----------------------------------------------------------------------------
+// Enums
+// ----------------------------------------------------------------------------
+
+enum PlaceCategory {
+  restaurant
+  bar
+  cafe
+  bakery
+  rooftop
+  wine_bar
+  speakeasy
+}
+
+enum CuisineType {
+  italiana
+  japonesa
+  brasileira
+  francesa
+  mexicana
+  peruana
+  mediterranea
+  contemporanea
+  asiatica
+  vegetariana
+  cervejaria
+  coqueteis
+  vinhos
+}
+
+/// Comodidades do lugar — exibidas na aba "Informações" e usadas como filtro
+/// de múltipla escolha no Explorar.
+enum Amenity {
+  vale_refeicao
+  estacionamento
+  reservas
+  area_externa
+  pet_friendly
+  acessivel
+  wifi
+  ar_condicionado
+  vegetariano
+  musica_ao_vivo
+  delivery
+  cartao
+}
+
+enum SavedListType {
+  want_to_go
+  favorites
+  visited
+}
+
+/// Procedência de uma foto de lugar. O Google é cobertura: assim que a noma
+/// tem foto própria, ela vira capa (veja `cover-image.ts`).
+enum PlaceImageSource {
+  noma_user
+  noma_admin
+  google_places
+}
+
+/// Quem está servindo a capa do lugar hoje. `fallback` significa que nenhuma
+/// foto real existe — o lugar entra na fila de enriquecimento.
+enum CoverImageType {
+  noma_user
+  noma_admin
+  google_places
+  fallback
+}
+
+enum AchievementCategory {
+  exploration
+  reviews
+  cuisine
+  bars
+  consistency
+}
+
+// ----------------------------------------------------------------------------
+// Modelos
+// ----------------------------------------------------------------------------
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  /// UID do Firebase Auth — identidade é gerenciada lá; nulo em contas legadas.
+  firebaseUid  String?  @unique
+  /// Legado do login por email/senha. Nulo para contas criadas via Firebase.
+  passwordHash String?
+  username     String   @unique
+  displayName  String
+  avatarUrl    String?
+  bio          String?
+  city         String?
+  badges       String[] @default([])
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  reviews        Review[]
+  reviewLikes    ReviewLike[]
+  listLikes      ListLike[]
+  lists          List[]
+  savedPlaces    SavedPlace[]
+  savedLists     SavedList[]
+  favoritePlaces FavoritePlace[]
+  achievements   UserAchievement[]
+  placeReports   PlaceReport[]
+
+  // Relacionamentos de seguir
+  following UserFollow[] @relation("Follower")
+  followers UserFollow[] @relation("Following")
+}
+
+model Place {
+  id               String        @id @default(cuid())
+  /// fsq_place_id do Foursquare, preenchido pelo enriquecimento de fotos.
+  foursquareId     String?
+  /// id do lugar no Overture Maps (GERS), preenchido pelo import-overture.
+  overtureId       String?       @unique
+  /// place_id do Google — o único dado da Places API que os termos permitem
+  /// guardar. O app usa para o card do Places UI Kit e o link do Google Maps.
+  googlePlaceId    String?       @unique
+  /// Última tentativa de vínculo com o Google, com ou sem sucesso.
+  googleMatchedAt  DateTime?
+  /// Confiança (0–1) da fonte aberta de que o lugar existe.
+  sourceConfidence Float?
+  instagram        String?
+  name             String
+  /// `name` sem acento, em minúsculas — é por aqui que a busca local casa
+  /// "mani" com "Maní". Mantido por `normalizeName()`.
+  normalizedName   String        @default("")
+  /// Outras formas de escrever o nome ("restaurante mani", "tantan"), também
+  /// normalizadas. A busca local considera os dois campos.
+  aliases          String[]      @default([])
+  category         PlaceCategory
+  cuisine          CuisineType[] @default([])
+  priceLevel       Int           @default(2)
+  address          String
+  neighborhood     String
+  /// Distrito oficial (GeoSampa) — usado em filtros e rankings.
+  district         String?
+  city             String
+  latitude         Float
+  longitude        Float
+  coverImageUrl    String?
+  photos           String[]      @default([])
+  description      String?
+  hours            String?
+  phone            String?
+  website          String?
+  amenities        Amenity[]     @default([])
+
+  /// `primaryType` do Google ("italian_restaurant"), quando o lugar veio de lá.
+  primaryType    String?
+  /// `types[]` do Google — guardado cru para classificar melhor depois.
+  googleTypes    String[] @default([])
+  /// `businessStatus` do Google: OPERATIONAL, CLOSED_TEMPORARILY, CLOSED_PERMANENTLY.
+  businessStatus String?
+
+  /// Quem está servindo a capa hoje. `fallback` = nenhuma foto real ainda.
+  coverImageType CoverImageType @default(fallback)
+  /// PlaceImage que está como capa. Sem relação formal para a capa poder ser
+  /// recalculada sem travar a exclusão de uma foto.
+  coverImageId   String?
+
+  /// De onde veio cada campo: {"name":"google","neighborhood":"noma_user",...}.
+  /// É o que permite expirar só o que é do Google e nunca sobrescrever uma
+  /// correção de usuário. Veja `places/provenance.ts`.
+  fieldSources    Json      @default("{}")
+  /// Última tentativa de conseguir uma foto real, com ou sem sucesso — evita
+  /// repetir a chamada para lugares que simplesmente não têm foto na fonte.
+  photoEnrichedAt DateTime?
+
+  /// Motivo de o lugar estar fora das vitrines. Nulo = aparece normalmente.
+  hiddenReason PlaceHiddenReason?
+  hiddenAt     DateTime?
+
+  // Agregados (recalculados a partir das reviews)
+  averageOverallRating    Float @default(0)
+  averageFoodRating       Float @default(0)
+  averageServiceRating    Float @default(0)
+  averageAtmosphereRating Float @default(0)
+  averagePricePerPerson   Int   @default(0)
+  totalReviews            Int   @default(0)
+  totalVisits             Int   @default(0)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  reviews        Review[]
+  savedPlaces    SavedPlace[]
+  favoritePlaces FavoritePlace[]
+  listPlaces     ListPlace[]
+  reports        PlaceReport[]
+  images         PlaceImage[]
+
+  @@index([city])
+  @@index([normalizedName])
+  @@index([coverImageType])
+  @@index([hiddenReason])
+  @@index([neighborhood])
+  @@index([category])
+  @@index([foursquareId])
+  @@index([latitude, longitude])
+  @@index([district])
+}
+
+model Review {
+  id               String    @id @default(cuid())
+  userId           String
+  placeId          String
+  overallRating    Float
+  foodRating       Float
+  serviceRating    Float
+  atmosphereRating Float
+  pricePerPerson   Int       @default(0)
+  reviewText       String?
+  visitDate        DateTime
+  companions       Json      @default("[]")
+  photos           String[]  @default([])
+  /// Comodidades que a pessoa viu no lugar — agregadas em Place.amenities.
+  amenities        Amenity[] @default([])
+  likesCount       Int       @default(0)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  user  User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  place Place        @relation(fields: [placeId], references: [id], onDelete: Cascade)
+  likes ReviewLike[]
+
+  @@index([placeId])
+  @@index([userId])
+}
+
+model ReviewLike {
+  id        String   @id @default(cuid())
+  reviewId  String
+  userId    String
+  createdAt DateTime @default(now())
+
+  review Review @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([reviewId, userId])
+}
+
+model UserFollow {
+  id          String   @id @default(cuid())
+  followerId  String
+  followingId String
+  createdAt   DateTime @default(now())
+
+  follower  User @relation("Follower", fields: [followerId], references: [id], onDelete: Cascade)
+  following User @relation("Following", fields: [followingId], references: [id], onDelete: Cascade)
+
+  @@unique([followerId, followingId])
+}
+
+model SavedPlace {
+  id        String        @id @default(cuid())
+  userId    String
+  placeId   String
+  listType  SavedListType @default(want_to_go)
+  createdAt DateTime      @default(now())
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  place Place @relation(fields: [placeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, placeId])
+}
+
+model FavoritePlace {
+  id        String   @id @default(cuid())
+  userId    String
+  placeId   String
+  createdAt DateTime @default(now())
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  place Place @relation(fields: [placeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, placeId])
+}
+
+model List {
+  id            String   @id @default(cuid())
+  userId        String
+  title         String
+  description   String?
+  coverImageUrl String?
+  isPublic      Boolean  @default(true)
+  /// Lista ranqueada: a ordem de ListPlace.position é exibida como ranking.
+  isRanked      Boolean  @default(false)
+  likesCount    Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  places  ListPlace[]
+  savedBy SavedList[]
+  likes   ListLike[]
+
+  @@index([userId])
+}
+
+/// Curtida de uma lista. Espelha ReviewLike: o par é único, então curtir duas
+/// vezes não conta duas — e `List.likesCount` é só o cache dessa contagem.
+model ListLike {
+  id        String   @id @default(cuid())
+  listId    String
+  userId    String
+  createdAt DateTime @default(now())
+
+  list List @relation(fields: [listId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([listId, userId])
+}
+
+/// Lista de outra pessoa que o usuário salvou para acompanhar.
+model SavedList {
+  id        String   @id @default(cuid())
+  userId    String
+  listId    String
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  list List @relation(fields: [listId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, listId])
+  @@index([userId])
+}
+
+model ListPlace {
+  id        String   @id @default(cuid())
+  listId    String
+  placeId   String
+  position  Int      @default(0)
+  note      String?
+  createdAt DateTime @default(now())
+
+  list  List  @relation(fields: [listId], references: [id], onDelete: Cascade)
+  place Place @relation(fields: [placeId], references: [id], onDelete: Cascade)
+
+  @@unique([listId, placeId])
+  @@index([listId])
+}
+
+model Achievement {
+  id             String              @id @default(cuid())
+  key            String              @unique
+  title          String
+  description    String
+  icon           String
+  targetProgress Int                 @default(1)
+  category       AchievementCategory
+  createdAt      DateTime            @default(now())
+
+  userAchievements UserAchievement[]
+}
+
+model UserAchievement {
+  id              String    @id @default(cuid())
+  userId          String
+  achievementId   String
+  currentProgress Int       @default(0)
+  isUnlocked      Boolean   @default(false)
+  unlockedAt      DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  achievement Achievement @relation(fields: [achievementId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, achievementId])
+}
+
+model Category {
+  id         String          @id @default(cuid())
+  name       String
+  slug       String          @unique
+  emoji      String?
+  imageUrl   String?
+  cuisines   CuisineType[]   @default([])
+  categories PlaceCategory[] @default([])
+  createdAt  DateTime        @default(now())
+  updatedAt  DateTime        @updatedAt
+}
+
+/// Por que um lugar deixou de aparecer nas vitrines.
+///
+/// É uma **conclusão da noma**, não um campo copiado de ninguém: a Places API
+/// diz `CLOSED_PERMANENTLY`, e a decisão de tirar o lugar do mapa é nossa.
+/// Por isso não vence e não depende de contrato com terceiro.
+enum PlaceHiddenReason {
+  closed_permanently
+  closed_temporarily
+  duplicate
+  reported
+}
+
+enum PlaceReportType {
+  closed
+  wrong_info
+  other
+}
+
+/// Correção sugerida por um usuário ("fechou", "telefone errado"...). Fica
+/// registrada para moderação — nada muda no lugar automaticamente.
+model PlaceReport {
+  id        String          @id @default(cuid())
+  placeId   String
+  userId    String
+  type      PlaceReportType
+  message   String?
+  resolved  Boolean         @default(false)
+  createdAt DateTime        @default(now())
+
+  place Place @relation(fields: [placeId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([placeId])
+  @@index([resolved])
+}
+
+/// Uma foto de um lugar. Fica fora de `Place` porque um lugar acumula fotos de
+/// várias procedências ao longo do tempo; `Place.coverImageId` só aponta para a
+/// que está em exibição.
+model PlaceImage {
+  id      String           @id @default(cuid())
+  placeId String
+  source  PlaceImageSource
+
+  /// URL servível. Para o Google é a URL assinada devolvida pelo endpoint de
+  /// mídia — tem validade, então é revalidada por `googlePhotoResource`.
+  imageUrl            String?
+  /// Nome do recurso de foto do Google ("places/XXX/photos/YYY"), usado para
+  /// pedir uma URL nova quando a atual expira.
+  googlePhotoResource String?
+  /// Validade estimada da `imageUrl` atual. Nulo = não expira (fotos da noma).
+  imageUrlExpiresAt   DateTime?
+
+  /// Crédito exigido pela fonte (`authorAttributions` do Google).
+  attributionText String?
+  attributionUri  String?
+
+  width  Int?
+  height Int?
+
+  isCover   Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  place Place @relation(fields: [placeId], references: [id], onDelete: Cascade)
+
+  @@unique([placeId, googlePhotoResource])
+  @@index([placeId])
+}
+
+/// Contador diário de consumo da Places API e da busca local. É o que alimenta
+/// o painel de custo e a métrica `local_search_hit_rate`.
+model PlacesApiUsage {
+  id     String   @id @default(cuid())
+  /// Dia (UTC) ao qual o contador se refere.
+  day    DateTime @db.Date
+  /// Nome da métrica — veja `PLACES_METRICS` em places/google/telemetry.
+  metric String
+  count  Int      @default(0)
+
+  @@unique([day, metric])
+  @@index([day])
+}

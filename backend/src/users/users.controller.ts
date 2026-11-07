@@ -1,0 +1,102 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { UsersService } from './users.service';
+import { UpdateProfileDto } from './dto/update-profile.dto';
+import { UpdateUsernameDto } from './dto/update-username.dto';
+import { SearchUsersDto } from './dto/search-users.dto';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { Public } from '../common/decorators/public.decorator';
+import { OptionalFirebaseAuthGuard } from '../auth/guards/firebase-auth.guard';
+import { PaginationDto } from '../common/dto/pagination.dto';
+
+class UpdateAvatarDto {
+  avatar!: string;
+}
+
+@ApiTags('users')
+@Controller('users')
+export class UsersController {
+  constructor(private readonly usersService: UsersService) {}
+
+  @Get('me')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Perfil do usuário autenticado' })
+  getMe(@CurrentUser('userId') userId: string) {
+    return this.usersService.buildUserResponse(userId);
+  }
+
+  @Patch('me')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Atualiza o perfil' })
+  updateMe(@CurrentUser('userId') userId: string, @Body() dto: UpdateProfileDto) {
+    return this.usersService.updateProfile(userId, dto);
+  }
+
+  @Patch('me/avatar')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Atualiza a foto de perfil' })
+  updateAvatar(@CurrentUser('userId') userId: string, @Body() dto: UpdateAvatarDto) {
+    return this.usersService.updateAvatar(userId, dto.avatar);
+  }
+
+  @Patch('me/username')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Atualiza o username' })
+  updateUsername(@CurrentUser('userId') userId: string, @Body() dto: UpdateUsernameDto) {
+    return this.usersService.updateUsername(userId, dto.username);
+  }
+
+  // Antes de ':username', senão "search" seria lido como username.
+  @Get('search')
+  @Public()
+  @ApiOperation({ summary: 'Busca usuários por @ ou nome' })
+  search(@Query() query: SearchUsersDto) {
+    return this.usersService.search(query.q ?? '', query.page, query.limit);
+  }
+
+  @Get(':username')
+  @Public()
+  @UseGuards(OptionalFirebaseAuthGuard)
+  @ApiOperation({ summary: 'Perfil público por username' })
+  getByUsername(@Param('username') username: string, @CurrentUser('userId') viewerId?: string) {
+    return this.usersService.getByUsername(username, viewerId);
+  }
+
+  @Get(':userId/followers')
+  @Public()
+  @ApiOperation({ summary: 'Lista seguidores' })
+  followers(@Param('userId') userId: string, @Query() pagination: PaginationDto) {
+    return this.usersService.listFollowers(userId, pagination.page, pagination.limit);
+  }
+
+  @Get(':userId/following')
+  @Public()
+  @ApiOperation({ summary: 'Lista quem o usuário segue' })
+  following(@Param('userId') userId: string, @Query() pagination: PaginationDto) {
+    return this.usersService.listFollowing(userId, pagination.page, pagination.limit);
+  }
+
+  @Post(':userId/follow')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Seguir um usuário' })
+  follow(@CurrentUser('userId') followerId: string, @Param('userId') userId: string) {
+    return this.usersService.follow(followerId, userId);
+  }
+
+  @Delete(':userId/follow')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Deixar de seguir um usuário' })
+  unfollow(@CurrentUser('userId') followerId: string, @Param('userId') userId: string) {
+    return this.usersService.unfollow(followerId, userId);
+  }
+}

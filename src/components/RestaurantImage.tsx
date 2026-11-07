@@ -1,0 +1,193 @@
+import React, { useState } from 'react';
+import {
+  Image as RNImage,
+  type ImageStyle as RNImageStyle,
+  StyleProp,
+  StyleSheet,
+  Text,
+  View,
+  ViewStyle,
+} from 'react-native';
+import { Image, type ImageStyle } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
+import { radius, typography } from '@/theme';
+import { Place, PlaceCategory } from '@/types';
+import { ForkKnifeIcon, GlassIcon, PlateIcon } from './icons/Icons';
+
+/**
+ * A imagem de um lugar — em todo lugar.
+ *
+ * Existe para uma garantia só: nenhum card de lugar aparece sem imagem. Cada
+ * tela que desenhava um `<Image source={{ uri: place.coverImage }} />` ficava
+ * com um retângulo cinza quando a URL faltava ou falhava; com este componente
+ * esse caso vira o fallback da noma, que é uma peça desenhada e não um vazio.
+ *
+ * O fallback nunca finge ser fotografia daquele restaurante: é fundo da marca,
+ * ícone da categoria e o nome do lugar. Mostrar a foto genérica de outro
+ * restaurante seria mais bonito e seria mentira.
+ */
+
+/** Procedência da capa, como o backend devolve em `coverImageSource`. */
+export type CoverImageSource = 'noma_user' | 'noma_admin' | 'google_places' | 'fallback';
+
+interface Props {
+  /** URL da capa. Vazia ou nula cai direto no fallback. */
+  uri?: string | null;
+  /** Nome do lugar — aparece no fallback e é o texto acessível da imagem. */
+  name: string;
+  category?: PlaceCategory;
+  source?: CoverImageSource;
+  style?: StyleProp<ViewStyle>;
+  /** Raio dos cantos; o padrão acompanha os cards. */
+  borderRadius?: number;
+  /** Fora da primeira dobra, deixe `false` para a imagem carregar só ao aparecer. */
+  priority?: boolean;
+  /**
+   * Use dentro de um card que vai virar imagem (os stories, via view-shot).
+   * O `expo-image` desenha por uma camada nativa que nem sempre entra na
+   * captura; o `Image` do React Native entra sempre, ao custo do cache melhor.
+   */
+  capture?: boolean;
+}
+
+const CATEGORY_ICON: Record<PlaceCategory, (props: { size: number; color: string }) => React.ReactElement> = {
+  restaurant: ForkKnifeIcon,
+  bar: GlassIcon,
+  cafe: PlateIcon,
+  bakery: PlateIcon,
+  rooftop: GlassIcon,
+  wine_bar: GlassIcon,
+  speakeasy: GlassIcon,
+};
+
+/** Paleta do fallback: a mesma do story, para ler como peça da marca. */
+const FALLBACK_COLORS = ['#5D1223', '#3A0D18', '#241016'] as const;
+const FALLBACK_INK = 'rgba(246, 239, 232, 0.92)';
+const FALLBACK_INK_SOFT = 'rgba(246, 239, 232, 0.50)';
+
+export function RestaurantImage({
+  uri,
+  name,
+  category = 'restaurant',
+  source,
+  style,
+  borderRadius = radius.sm ?? 8,
+  priority = false,
+  capture = false,
+}: Props) {
+  // Uma falha de carregamento é definitiva para esta montagem: nada de ficar
+  // tentando de novo e piscando entre skeleton e erro.
+  const [failed, setFailed] = useState(false);
+
+  const hasPhoto = !!uri && uri.trim().length > 0 && source !== 'fallback' && !failed;
+
+  if (!hasPhoto) {
+    return <RestaurantImageFallback name={name} category={category} style={style} borderRadius={borderRadius} />;
+  }
+
+  if (capture) {
+    return (
+      <RNImage
+        source={{ uri: uri! }}
+        style={[styles.image, { borderRadius }, style] as StyleProp<RNImageStyle>}
+        resizeMode="cover"
+        onError={() => setFailed(true)}
+        accessibilityLabel={name}
+      />
+    );
+  }
+
+  return (
+    <Image
+      source={{ uri: uri! }}
+      // Os chamadores passam medidas de layout (tamanho, raio), que valem para
+      // os dois tipos de estilo; o cast só reconcilia as tipagens.
+      style={[styles.image, { borderRadius }, style] as StyleProp<ImageStyle>}
+      contentFit="cover"
+      // Enquanto a foto chega, um tom da marca: nunca o cinza do sistema.
+      placeholderContentFit="cover"
+      transition={180}
+      cachePolicy="memory-disk"
+      priority={priority ? 'high' : 'normal'}
+      recyclingKey={uri}
+      onError={() => setFailed(true)}
+      accessibilityLabel={name}
+    />
+  );
+}
+
+/**
+ * O fallback sozinho — exportado para telas que precisam dele sem ter um lugar
+ * em mãos (um card em carregamento, por exemplo).
+ */
+export function RestaurantImageFallback({
+  name,
+  category = 'restaurant',
+  style,
+  borderRadius = radius.sm ?? 8,
+}: Pick<Props, 'name' | 'category' | 'style' | 'borderRadius'>) {
+  const Icon = CATEGORY_ICON[category] ?? ForkKnifeIcon;
+  return (
+    <View style={[styles.image, { borderRadius, overflow: 'hidden' }, style]}>
+      <LinearGradient
+        colors={FALLBACK_COLORS}
+        locations={[0, 0.6, 1]}
+        style={StyleSheet.absoluteFill}
+      />
+      <View style={styles.fallbackBody}>
+        <Icon size={18} color={FALLBACK_INK_SOFT} />
+        <Text style={styles.fallbackName} numberOfLines={2}>
+          {name}
+        </Text>
+        <Text style={styles.fallbackBrand}>noma</Text>
+      </View>
+    </View>
+  );
+}
+
+/** Atalho para o caso mais comum: desenhar a capa de um `Place`. */
+export function PlaceImage({
+  place,
+  ...rest
+}: { place: Pick<Place, 'name' | 'category' | 'coverImage' | 'coverImageSource'> } & Omit<
+  Props,
+  'uri' | 'name' | 'category' | 'source'
+>) {
+  return (
+    <RestaurantImage
+      uri={place.coverImage}
+      name={place.name}
+      category={place.category}
+      source={place.coverImageSource}
+      {...rest}
+    />
+  );
+}
+
+const styles = StyleSheet.create({
+  image: {
+    width: '100%',
+    height: '100%',
+    backgroundColor: '#2A0E14',
+  },
+  fallbackBody: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 10,
+    gap: 6,
+  },
+  fallbackName: {
+    ...typography['headline-md'],
+    fontSize: 13,
+    lineHeight: 17,
+    textAlign: 'center',
+    color: FALLBACK_INK,
+  },
+  fallbackBrand: {
+    ...typography['label-caps'],
+    fontSize: 8,
+    letterSpacing: 1.8,
+    color: FALLBACK_INK_SOFT,
+  },
+});

@@ -1,0 +1,199 @@
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service';
+import { mapUser } from '../common/serializers';
+import { buildPaginatedResult } from '../common/dto/pagination.dto';
+import { UpdateProfileDto } from './dto/update-profile.dto';
+
+@Injectable()
+export class UsersService {
+  constructor(private readonly prisma: PrismaService) {}
+
+  /** Monta o objeto User completo (com contadores) consumido pelo frontend. */
+  async buildUserResponse(userId: string): Promise<Record<string, unknown>> {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) throw new NotFoundException('Usuário não encontrado');
+
+    const [followers, following, reviews, favorites] = await Promise.all([
+      this.prisma.userFollow.count({ where: { followingId: userId } }),
+      this.prisma.userFollow.count({ where: { followerId: userId } }),
+      this.prisma.review.findMany({
+        where: { userId },
+        select: { overallRating: true, placeId: true, place: { select: { cuisine: true } } },
+      }),
+      this.prisma.favoritePlace.findMany({
+        where: { userId },
+        select: { placeId: true },
+      }),
+    ]);
+
+    const placesVisited = new Set(reviews.map((r) => r.placeId)).size;
+    const averageRating =
+      reviews.length > 0
+        ? Number((reviews.reduce((s, r) => s + r.overallRating, 0) / reviews.length).toFixed(2))
+        : 0;
+
+    // cozinhas favoritas: mais frequentes entre os lugares avaliados
+    const cuisineCount = new Map<string, number>();
+    for (const r of reviews) {
+      for (const c of r.place.cuisine) {
+        cuisineCount.set(c, (cuisineCount.get(c) ?? 0) + 1);
+      }
+    }
+    const favoriteCuisines = [...cuisineCount.entries()]
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3)
+      .map(([c]) => c);
+
+    return mapUser(user, {
+      followers,
+      following,
+      reviewCount: reviews.length,
+      placesVisited,
+      averageRating,
+      favoriteCuisines,
+      favoritePlaces: favorites.map((f) => f.placeId),
+    });
+  }
+
+  async getByUsername(usernameOrId: string, viewerId?: string) {
+    // Resolve tanto por username quanto por id (a rota /users/:param aceita ambos).
+    const user = await this.prisma.user.findFirst({
+      where: { OR: [{ username: usernameOrId }, { id: usernameOrId }] },
+    });
+    if (!user) throw new NotFoundException('Usuário não encontrado');
+    const profile = await this.buildUserResponse(user.id);
+    if (viewerId && viewerId !== user.id) {
+      const isFollowing = await this.prisma.userFollow.findUnique({
+        where: { followerId_followingId: { followerId: viewerId, followingId: user.id } },
+      });
+      profile.isFollowing = !!isFollowing;
+    }
+    return profile;
+  }
+
+  async updateProfile(userId: string, dto: UpdateProfileDto) {
+    if (dto.username) {
+      await this.assertUsernameAvailable(dto.username, userId);
+    }
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: {
+        displayName: dto.name,
+        username: dto.username,
+        bio: dto.bio,
+        avatarUrl: dto.avatar,
+        city: dto.city,
+      },
+    });
+    return this.buildUserResponse(userId);
+  }
+
+  async updateUsername(userId: string, username: string) {
+    await this.assertUsernameAvailable(username, userId);
+    await this.prisma.user.update({ where: { id: userId }, data: { username } });
+    return this.buildUserResponse(userId);
+  }
+
+  async updateAvatar(userId: string, avatarUrl: string) {
+    await this.prisma.user.update({ where: { id: userId }, data: { avatarUrl } });
+    return this.buildUserResponse(userId);
+  }
+
+  async follow(followerId: string, followingId: string) {
+    if (followerId === followingId) {
+      throw new BadRequestException('Você não pode seguir a si mesmo');
+    }
+    const target = await this.prisma.user.findUnique({ where: { id: followingId } });
+    if (!target) throw new NotFoundException('Usuário não encontrado');
+
+    await this.prisma.userFollow.upsert({
+      where: { followerId_followingId: { followerId, followingId } },
+      create: { followerId, followingId },
+      update: {},
+    });
+    return { following: true };
+  }
+
+  async unfollow(followerId: string, followingId: string) {
+    await this.prisma.userFollow.deleteMany({ where: { followerId, followingId } });
+    return { following: false };
+  }
+
+  async listFollowers(userId: string, page: number, limit: number) {
+    const [rows, total] = await Promise.all([
+      this.prisma.userFollow.findMany({
+        where: { followingId: userId },
+        include: { follower: true },
+        skip: (page - 1) * limit,
+        take: limit,
+        orderBy: { createdAt: 'desc' },
+      }),
+      this.prisma.userFollow.count({ where: { followingId: userId } }),
+    ]);
+    const data = rows.map((r) => mapUser(r.follower));
+    return buildPaginatedResult(data, total, page, limit);
+  }
+
+  async listFollowing(userId: string, page: number, limit: number) {
+    const [rows, total] = await Promise.all([
+      this.prisma.userFollow.findMany({
+        where: { followerId: userId },
+        include: { following: true },
+        skip: (page - 1) * limit,
+        take: limit,
+        orderBy: { createdAt: 'desc' },
+      }),
+      this.prisma.userFollow.count({ where: { followerId: userId } }),
+    ]);
+    const data = rows.map((r) => mapUser(r.following));
+    return buildPaginatedResult(data, total, page, limit);
+  }
+
+  /** ids dos usuários que o viewer segue (usado para enriquecer lugares/reviews). */
+  /** Busca por @usuário ou nome de exibição. Nunca devolve o email. */
+  async search(q: string, page: number, limit: number) {
+    const term = q.trim().replace(/^@/, '');
+    if (!term) return buildPaginatedResult([], 0, page, limit);
+    const where = {
+      OR: [
+        { username: { contains: term, mode: 'insensitive' as const } },
+        { displayName: { contains: term, mode: 'insensitive' as const } },
+      ],
+    };
+    const [users, total] = await Promise.all([
+      this.prisma.user.findMany({
+        where,
+        orderBy: { username: 'asc' },
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      this.prisma.user.count({ where }),
+    ]);
+    const data = users.map((u) => {
+      const out = mapUser(u);
+      delete out.email;
+      return out;
+    });
+    return buildPaginatedResult(data, total, page, limit);
+  }
+
+  async getFollowingIds(userId: string): Promise<string[]> {
+    const rows = await this.prisma.userFollow.findMany({
+      where: { followerId: userId },
+      select: { followingId: true },
+    });
+    return rows.map((r) => r.followingId);
+  }
+
+  private async assertUsernameAvailable(username: string, exceptUserId: string) {
+    const existing = await this.prisma.user.findUnique({ where: { username } });
+    if (existing && existing.id !== exceptUserId) {
+      throw new ConflictException('Username já está em uso');
+    }
+  }
+}

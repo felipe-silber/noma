@@ -1,0 +1,292 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { CreatePlaceReportDto } from './dto/create-place-report.dto';
+import { Place, Prisma } from '@prisma/client';
+import { PrismaService } from '../prisma/prisma.service';
+import { PlaceEnrichmentService } from './place-enrichment.service';
+import { UsersService } from '../users/users.service';
+import {
+  FriendAggregates,
+  mapPlace,
+  mapReview,
+  mapUser,
+} from '../common/serializers';
+import { buildPaginatedResult } from '../common/dto/pagination.dto';
+import { NearbyPlacesDto, PlaceSort, QueryPlacesDto, SearchPlacesDto } from './dto/query-places.dto';
+
+function round2(n: number): number {
+  return Number(n.toFixed(2));
+}
+
+/** Distância aproximada entre dois pontos (km) — fórmula de Haversine. */
+export function haversineKm(
+  lat1: number,
+  lon1: number,
+  lat2: number,
+  lon2: number,
+): number {
+  const toRad = (v: number) => (v * Math.PI) / 180;
+  const R = 6371;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+@Injectable()
+export class PlacesService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly usersService: UsersService,
+    private readonly enrichment: PlaceEnrichmentService,
+  ) {}
+
+  // --------------------------------------------------------------------------
+  // Enriquecimento com dados de amigos (reutilizado por rankings/map)
+  // --------------------------------------------------------------------------
+
+  async buildFriendAggregates(
+    placeIds: string[],
+    viewerId?: string,
+  ): Promise<Map<string, FriendAggregates>> {
+    const result = new Map<string, FriendAggregates>();
+    if (!viewerId || placeIds.length === 0) return result;
+
+    const followingIds = await this.usersService.getFollowingIds(viewerId);
+    if (followingIds.length === 0) return result;
+
+    const reviews = await this.prisma.review.findMany({
+      where: { placeId: { in: placeIds }, userId: { in: followingIds } },
+      select: {
+        placeId: true,
+        userId: true,
+        overallRating: true,
+        foodRating: true,
+        serviceRating: true,
+        atmosphereRating: true,
+      },
+    });
+
+    const byPlace = new Map<string, typeof reviews>();
+    for (const r of reviews) {
+      const arr = byPlace.get(r.placeId) ?? [];
+      arr.push(r);
+      byPlace.set(r.placeId, arr);
+    }
+
+    for (const [placeId, rs] of byPlace.entries()) {
+      const avg = (key: keyof (typeof rs)[number]) =>
+        round2(rs.reduce((s, r) => s + (r[key] as number), 0) / rs.length);
+      result.set(placeId, {
+        friendsVisitedIds: [...new Set(rs.map((r) => r.userId))],
+        friendsOverallRating: avg('overallRating'),
+        friendsFoodRating: avg('foodRating'),
+        friendsServiceRating: avg('serviceRating'),
+        friendsAtmosphereRating: avg('atmosphereRating'),
+      });
+    }
+    return result;
+  }
+
+  async enrich(places: Place[], viewerId?: string): Promise<Record<string, unknown>[]> {
+    const friends = await this.buildFriendAggregates(
+      places.map((p) => p.id),
+      viewerId,
+    );
+    return places.map((p) => mapPlace(p, friends.get(p.id)));
+  }
+
+  // --------------------------------------------------------------------------
+  // Consultas
+  // --------------------------------------------------------------------------
+
+  private buildWhere(query: QueryPlacesDto & { q?: string }): Prisma.PlaceWhereInput {
+    const where: Prisma.PlaceWhereInput = {};
+    if (query.city) where.city = query.city;
+    if (query.neighborhood) where.neighborhood = query.neighborhood;
+    if (query.category) where.category = query.category as Prisma.PlaceWhereInput['category'];
+    if (query.cuisine) where.cuisine = { has: query.cuisine as never };
+    if (query.q) {
+      where.OR = [
+        { name: { contains: query.q, mode: 'insensitive' } },
+        { neighborhood: { contains: query.q, mode: 'insensitive' } },
+        { city: { contains: query.q, mode: 'insensitive' } },
+        { description: { contains: query.q, mode: 'insensitive' } },
+      ];
+    }
+    return where;
+  }
+
+  private buildOrderBy(sort?: PlaceSort): Prisma.PlaceOrderByWithRelationInput {
+    switch (sort) {
+      case PlaceSort.reviews:
+        return { totalReviews: 'desc' };
+      case PlaceSort.visits:
+        return { totalVisits: 'desc' };
+      case PlaceSort.recent:
+        return { createdAt: 'desc' };
+      case PlaceSort.rating:
+      default:
+        return { averageOverallRating: 'desc' };
+    }
+  }
+
+  async findAll(query: QueryPlacesDto, viewerId?: string) {
+    const where = this.buildWhere(query);
+    const [places, total] = await Promise.all([
+      this.prisma.place.findMany({
+        where,
+        orderBy: this.buildOrderBy(query.sort),
+        skip: query.skip,
+        take: query.limit,
+      }),
+      this.prisma.place.count({ where }),
+    ]);
+    const data = await this.enrich(places, viewerId);
+    return buildPaginatedResult(data, total, query.page, query.limit);
+  }
+
+  /** Registra a sugestão para moderação; o lugar não muda sozinho. */
+  async report(placeId: string, userId: string, dto: CreatePlaceReportDto) {
+    const place = await this.prisma.place.findUnique({ where: { id: placeId }, select: { id: true } });
+    if (!place) throw new NotFoundException('Lugar não encontrado');
+    await this.prisma.placeReport.create({
+      data: { placeId, userId, type: dto.type, message: dto.message?.trim() || null },
+    });
+    return { reported: true };
+  }
+
+  async search(query: SearchPlacesDto, viewerId?: string) {
+    return this.findAll(query, viewerId);
+  }
+
+  async nearby(dto: NearbyPlacesDto, viewerId?: string) {
+    // Pré-filtro por caixa de coordenadas (usa o índice latitude/longitude) antes
+    // do cálculo exato de distância em memória.
+    const dLat = dto.radius / 111;
+    const dLng = dto.radius / (111 * Math.max(Math.cos((dto.latitude * Math.PI) / 180), 0.01));
+    const where: Prisma.PlaceWhereInput = {
+      latitude: { gte: dto.latitude - dLat, lte: dto.latitude + dLat },
+      longitude: { gte: dto.longitude - dLng, lte: dto.longitude + dLng },
+    };
+    if (dto.category) where.category = dto.category as Prisma.PlaceWhereInput['category'];
+    const all = await this.prisma.place.findMany({ where });
+
+    const withDistance = all
+      .map((p) => ({
+        place: p,
+        distance: haversineKm(dto.latitude, dto.longitude, p.latitude, p.longitude),
+      }))
+      .filter((x) => x.distance <= dto.radius)
+      .sort((a, b) => a.distance - b.distance);
+
+    const total = withDistance.length;
+    const pageSlice = withDistance.slice(dto.skip, dto.skip + dto.limit);
+    const friends = await this.buildFriendAggregates(
+      pageSlice.map((x) => x.place.id),
+      viewerId,
+    );
+    const data = pageSlice.map((x) => ({
+      ...mapPlace(x.place, friends.get(x.place.id)),
+      distanceKm: round2(x.distance),
+    }));
+    return buildPaginatedResult(data, total, dto.page, dto.limit);
+  }
+
+  async findOne(id: string, viewerId?: string) {
+    const place = await this.prisma.place.findUnique({ where: { id } });
+    if (!place) throw new NotFoundException('Lugar não encontrado');
+    const friends = await this.buildFriendAggregates([id], viewerId);
+
+    /*
+     * Abrir a página de um lugar sem foto é o sinal mais barato que existe de
+     * que vale a pena pagar por uma: alguém se interessou. Dispara e não
+     * espera — a página responde agora com o fallback e a foto aparece na
+     * próxima visita. É assim que a cobertura fotográfica cresce sem nunca
+     * pagar por lugar que ninguém abre.
+     */
+    this.enrichment.enrichPhotoInBackground(place);
+
+    // Crédito da foto, quando a fonte exige um (`authorAttributions` do
+    // Google). Só na página do lugar: é onde a imagem aparece grande e onde o
+    // crédito cabe sem poluir a lista. Uma consulta a mais por página, não por
+    // card — por isso não está em `mapPlace`.
+    const cover = place.coverImageId
+      ? await this.prisma.placeImage.findUnique({
+          where: { id: place.coverImageId },
+          select: { attributionText: true, attributionUri: true },
+        })
+      : null;
+
+    return {
+      ...mapPlace(place, friends.get(id)),
+      coverAttributionText: cover?.attributionText ?? undefined,
+      coverAttributionUri: cover?.attributionUri ?? undefined,
+    };
+  }
+
+  // --------------------------------------------------------------------------
+  // Reviews do lugar
+  // --------------------------------------------------------------------------
+
+  async listReviews(placeId: string, viewerId: string | undefined, page: number, limit: number) {
+    return this.listReviewsByFilter({ placeId }, viewerId, page, limit);
+  }
+
+  async friendsReviews(placeId: string, viewerId: string, page: number, limit: number) {
+    const followingIds = await this.usersService.getFollowingIds(viewerId);
+    return this.listReviewsByFilter(
+      { placeId, userId: { in: followingIds } },
+      viewerId,
+      page,
+      limit,
+    );
+  }
+
+  async friendsVisited(placeId: string, viewerId: string) {
+    const followingIds = await this.usersService.getFollowingIds(viewerId);
+    if (followingIds.length === 0) return [];
+    const reviews = await this.prisma.review.findMany({
+      where: { placeId, userId: { in: followingIds } },
+      include: { user: true },
+      orderBy: { createdAt: 'desc' },
+    });
+    const seen = new Set<string>();
+    const users = [];
+    for (const r of reviews) {
+      if (seen.has(r.userId)) continue;
+      seen.add(r.userId);
+      users.push(mapUser(r.user));
+    }
+    return users;
+  }
+
+  private async listReviewsByFilter(
+    where: Prisma.ReviewWhereInput,
+    viewerId: string | undefined,
+    page: number,
+    limit: number,
+  ) {
+    const [reviews, total] = await Promise.all([
+      this.prisma.review.findMany({
+        where,
+        include: {
+          user: true,
+          place: true,
+          _count: { select: { likes: true } },
+          likes: { where: { userId: viewerId ?? '__none__' }, select: { id: true } },
+        },
+        orderBy: { createdAt: 'desc' },
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      this.prisma.review.count({ where }),
+    ]);
+
+    const data = reviews.map((r) =>
+      mapReview({ ...r, likedByMe: r.likes.length > 0 }),
+    );
+    return buildPaginatedResult(data, total, page, limit);
+  }
+}

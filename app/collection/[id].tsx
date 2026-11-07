@@ -1,0 +1,398 @@
+import React, { useMemo } from 'react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
+import { router, useLocalSearchParams } from 'expo-router';
+import * as Haptics from 'expo-haptics';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { themed, colors, layout, radius, spacing, typography } from '@/theme';
+import { Avatar } from '@/components/Avatar';
+import { ScreenHeader } from '@/components/ScreenHeader';
+import { PlaceRow } from '@/components/PlaceRow';
+import { EmptyState } from '@/components/EmptyState';
+import {
+  BookmarkIcon,
+  ChevronLeftIcon,
+  HeartFilledIcon,
+  HeartIcon,
+  ListIcon,
+  ShareIcon,
+  StarIcon,
+} from '@/components/icons/Icons';
+import { ListStory } from '@/components/story/ListStory';
+import { ListCover } from '@/components/ListCover';
+import { StoryStage, useStoryShare } from '@/components/story/StoryStage';
+import { collectionCreator, collectionPlaces, getCollectionById } from '@/data/collections';
+import { useApp } from '@/store/AppContext';
+import { getPlaceById } from '@/data/places';
+import { getUserById } from '@/data/users';
+import { listCoverImage } from '@/data/lists';
+import { Place, User } from '@/types';
+import { listsService } from '@/api';
+import { useApiData } from '@/api/useApiData';
+import { ScreenLoader } from '@/components/ScreenLoader';
+
+type DerivedCollection = {
+  title: string;
+  description?: string;
+  coverImage: string;
+  isRanked: boolean;
+  likes: number;
+  likedByMe: boolean;
+  creator?: User;
+  placeList: Place[];
+};
+
+export default function CollectionDetailScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { user, lists, savedLists, toggleSavedList } = useApp();
+  // Curtida: estado otimista local, confirmado pelo backend. Começa no que o
+  // detalhe da lista informou e só muda sozinho se a chamada falhar.
+  const [liked, setLiked] = React.useState(false);
+  const [likes, setLikes] = React.useState(0);
+  const story = useStoryShare();
+  const insets = useSafeAreaInsets();
+  const saved = savedLists.some((l) => l.id === id);
+
+  // A list can be a curated collection or one of the user's own lists — both
+  // open this same screen, so the offline fallback looks in both places.
+  const fallback = useMemo<DerivedCollection | undefined>(() => {
+    const c = getCollectionById(id ?? '');
+    if (c) {
+      return {
+        title: c.title,
+        description: c.description,
+        coverImage: c.coverImage,
+        isRanked: c.isRanked,
+        likes: c.likes,
+        likedByMe: false,
+        creator: collectionCreator(c),
+        placeList: collectionPlaces(c),
+      };
+    }
+    const own = lists.find((l) => l.id === id);
+    if (!own) return undefined;
+    const order = own.rankedPlaces?.length ? own.rankedPlaces : own.placeIds;
+    return {
+      title: own.title,
+      description: own.description,
+      coverImage: own.coverImage ?? '',
+      isRanked: !!own.rankedPlaces?.length,
+      likes: 0,
+      likedByMe: false,
+      creator: getUserById(own.userId),
+      placeList: order.map(getPlaceById).filter((p): p is Place => !!p),
+    };
+  }, [id, lists]);
+
+  const { data: collection, initialLoading: collectionLoading } = useApiData<DerivedCollection | undefined>(
+    () =>
+      listsService.detail(id ?? '').then((l) => ({
+        title: l.title,
+        description: l.description,
+        coverImage: l.coverImage ?? '',
+        isRanked: l.isRanked ?? false,
+        likes: l.likes ?? 0,
+        likedByMe: l.likedByMe ?? false,
+        creator: l.creator,
+        placeList: l.places ?? [],
+      })),
+    fallback,
+    [id],
+  );
+
+  if (collectionLoading) {
+    return (
+      <SafeAreaView style={styles.container} edges={['top']}>
+        <ScreenHeader showBack title="Lista" />
+        <ScreenLoader />
+      </SafeAreaView>
+    );
+  }
+
+  if (!collection) {
+    return (
+      <SafeAreaView style={styles.container} edges={['top']}>
+        <ScreenHeader showBack title="Lista" />
+        <EmptyState
+          icon={<ListIcon size={26} color={colors.textTertiary} />}
+          title="Lista não encontrada"
+          text="Ela pode ter sido removida pelo autor."
+        />
+      </SafeAreaView>
+    );
+  }
+
+  const creator = collection.creator;
+  const placeList = collection.placeList;
+  const isMine = creator?.id === user.id || lists.some((l) => l.id === id && l.userId === user.id);
+
+  React.useEffect(() => {
+    setLiked(!!collection.likedByMe);
+    setLikes(collection.likes ?? 0);
+  }, [collection.likedByMe, collection.likes]);
+
+  /** Curtir/descurtir com reversão se o servidor recusar. */
+  const onLike = React.useCallback(() => {
+    const next = !liked;
+    setLiked(next);
+    setLikes((n) => Math.max(0, n + (next ? 1 : -1)));
+    const call = next ? listsService.like : listsService.unlike;
+    call(id ?? '').catch(() => {
+      setLiked(!next);
+      setLikes((n) => Math.max(0, n + (next ? -1 : 1)));
+    });
+  }, [liked, id]);
+
+  /** Compartilhar gera a arte de story e abre a folha do sistema. */
+  const shareStory = () => story.share(`noma-lista-${id}.png`);
+
+  const onSave = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    toggleSavedList({
+      id: id ?? '',
+      title: collection.title,
+      coverImage: collection.coverImage || placeList[0]?.coverImage,
+      placeCount: placeList.length,
+      authorName: creator?.name,
+    });
+  };
+
+  return (
+    <View style={styles.container}>
+      {/* Controles sobre a capa: círculos escuros, sem barra de título. */}
+      <View style={[styles.coverControls, { top: insets.top + spacing.sm }]} pointerEvents="box-none">
+        <Pressable
+          onPress={() => router.back()}
+          hitSlop={10}
+          style={({ pressed }) => [styles.coverBtn, { opacity: pressed ? 0.75 : 1 }]}
+          accessibilityLabel="Voltar"
+        >
+          <ChevronLeftIcon size={22} color="#FFFFFF" />
+        </Pressable>
+      </View>
+
+      <ScrollView
+        contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 96 }]}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Capa: a foto da lista quando existe, sempre sob um véu bordô — é o
+            que dá ao título o contraste que ele precisa sem depender da foto. */}
+        <View style={styles.cover}>
+          {!!collection.coverImage && (
+            <Image source={{ uri: collection.coverImage }} style={styles.coverImg} contentFit="cover" />
+          )}
+          <LinearGradient
+            colors={['rgba(120,42,58,0.45)', 'rgba(93,18,35,0.72)']}
+            style={styles.coverScrim}
+          />
+        </View>
+
+        {/* Título, autoria e números: fora da capa, para ler como página e não
+            como banner. */}
+        <Text style={styles.listTitle}>{collection.title}</Text>
+
+        {!!creator && (
+          <Pressable
+            onPress={() => router.push(`/user/${creator.id}`)}
+            style={({ pressed }) => [styles.authorRow, { opacity: pressed ? 0.7 : 1 }]}
+          >
+            <Avatar uri={creator.avatar} size={30} bordered />
+            <Text style={styles.authorMeta} numberOfLines={1}>
+              criada por <Text style={styles.authorName}>{creator.username}</Text>
+            </Text>
+          </Pressable>
+        )}
+
+        {!!collection.description && (
+          <Text style={styles.description}>{collection.description}</Text>
+        )}
+
+        <Text style={styles.statText}>
+          {collection.placeList.length} {collection.placeList.length === 1 ? 'lugar' : 'lugares'}
+          {' · '}
+          {likes} curtidas
+        </Text>
+
+        {/* lugares */}
+        <View style={{ gap: spacing.lg, marginTop: spacing.lg }}>
+          {collection.placeList.length === 0 && (
+            <EmptyState
+              icon={<ListIcon size={26} color={colors.textTertiary} />}
+              title="Nenhum lugar na lista"
+              text="Quando lugares forem adicionados, eles aparecem aqui."
+            />
+          )}
+
+          {collection.placeList.map((p, idx) => (
+            <PlaceRow key={p.id} place={p} position={idx + 1} showFriends />
+          ))}
+        </View>
+      </ScrollView>
+
+      <View style={[styles.bottomBar, { paddingBottom: insets.bottom || spacing.md }]}>
+        {!isMine && (
+          <Pressable
+            onPress={onSave}
+            style={({ pressed }) => [styles.cta, { opacity: pressed ? 0.85 : 1 }]}
+          >
+            <BookmarkIcon
+              size={18}
+              color={colors.primary ?? colors.bordeaux}
+              fill={saved ? colors.primary ?? colors.bordeaux : undefined}
+            />
+            <Text style={styles.ctaText}>{saved ? 'Salvo' : 'Salvar'}</Text>
+          </Pressable>
+        )}
+        <Pressable
+          onPress={onLike}
+          style={({ pressed }) => [styles.ctaIcon, { opacity: pressed ? 0.7 : 1 }]}
+          accessibilityLabel={liked ? 'Remover curtida' : 'Curtir lista'}
+        >
+          {liked ? (
+            <HeartFilledIcon size={19} color={colors.primary ?? colors.bordeaux} />
+          ) : (
+            <HeartIcon size={19} color={colors['charcoal-ink'] ?? colors.textPrimary} />
+          )}
+        </Pressable>
+
+        <Pressable
+          onPress={shareStory}
+          disabled={story.sharing}
+          style={({ pressed }) => [styles.ctaIcon, { opacity: pressed || story.sharing ? 0.7 : 1 }]}
+        >
+          <ShareIcon size={19} color={colors['charcoal-ink'] ?? colors.textPrimary} />
+        </Pressable>
+      </View>
+
+      <StoryStage innerRef={story.ref}>
+        <ListStory
+          title={collection.title}
+          places={collection.placeList}
+          author={creator}
+          totalPlaces={collection.placeList.length}
+        />
+      </StoryStage>
+    </View>
+  );
+}
+
+const styles = themed((colors) => ({
+  container: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
+  scroll: {
+    paddingHorizontal: layout.screenPaddingH,
+    paddingTop: spacing.md,
+  },
+  cover: {
+    height: 230,
+    overflow: 'hidden',
+    alignSelf: 'stretch',
+    marginHorizontal: -layout.screenPaddingH,
+    backgroundColor: colors.primary ?? colors.bordeaux,
+  },
+  coverControls: {
+    position: 'absolute',
+    left: layout.screenPaddingH,
+    right: layout.screenPaddingH,
+    zIndex: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  coverBtn: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(40,20,26,0.55)',
+  },
+  listTitle: {
+    ...typography['display-hero'],
+    fontSize: 30,
+    lineHeight: 36,
+    letterSpacing: -0.5,
+    color: colors['charcoal-ink'] ?? colors.textPrimary,
+    marginTop: spacing.xl,
+  },
+  coverImg: {
+    ...({ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 } as const),
+  },
+  coverScrim: {
+    ...({ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 } as const),
+  },
+  description: {
+    ...typography['body-lg'],
+    fontSize: 15,
+    lineHeight: 23,
+    color: colors['on-surface-variant'] ?? colors.textSecondary,
+    marginTop: spacing.md,
+  },
+  authorRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    marginTop: spacing.md,
+  },
+  authorName: {
+    ...typography['body-lg'],
+    fontSize: 15,
+    color: colors['charcoal-ink'] ?? colors.textPrimary,
+  },
+  authorMeta: {
+    ...typography['body-md'],
+    fontSize: 15,
+    flex: 1,
+    minWidth: 0,
+    color: colors['on-surface-variant'] ?? colors.textSecondary,
+  },
+  statText: {
+    ...typography['body-md'],
+    color: colors.textTertiary,
+    marginTop: spacing.md,
+  },
+  placeImg: {
+    ...({ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 } as const),
+  },
+  placeScrim: {
+    ...({ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 } as const),
+  },
+  bottomBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.md,
+    backgroundColor: colors.surface,
+    borderTopWidth: 0.5,
+    borderTopColor: colors['divider-silk'] ?? colors.divider,
+  },
+  cta: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 15,
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: colors.primary ?? colors.bordeaux,
+    backgroundColor: colors['surface-container-lowest'] ?? colors.surface,
+  },
+  ctaText: {
+    ...typography['body-lg'],
+    fontWeight: '400',
+    color: colors.primary ?? colors.bordeaux,
+  },
+  ctaIcon: {
+    width: 52,
+    height: 52,
+    borderRadius: 14,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors['surface-container'] ?? colors.surfaceAlt,
+  },
+}));

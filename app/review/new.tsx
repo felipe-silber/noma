@@ -1,0 +1,910 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Alert,
+  Image,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
+import { router, useLocalSearchParams } from 'expo-router';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { themed, colors, layout, radius, spacing, typography } from '@/theme';
+import { Avatar } from '@/components/Avatar';
+import { CompanionPicker } from '@/components/CompanionPicker';
+import { DateWheelPicker, formatVisitDate } from '@/components/DateWheelPicker';
+import { RatingInput } from '@/components/RatingInput';
+import { useApp } from '@/store/AppContext';
+import { getPlaceById, places as seedPlaces } from '@/data/places';
+import { getReviewById } from '@/data/reviews';
+import { AmenityId, Companion } from '@/types';
+import { amenities as amenityCatalog } from '@/data/amenities';
+import { placesService, reviewsService } from '@/api';
+import { useApiData } from '@/api/useApiData';
+import {
+  CalendarIcon,
+  CameraIcon,
+  CloseIcon,
+  ClocheIcon,
+  EditIcon,
+  ForkKnifeIcon,
+  SofaIcon,
+} from '@/components/icons/Icons';
+import { PlaceImage } from '@/components/RestaurantImage';
+import { bandForValue, categoryLabel, cuisineLabel } from '@/utils/format';
+
+/** Teto do texto da review — o contador do topo do card usa o mesmo número. */
+const MAX_TEXT = 1000;
+
+/** "Ontem, 24 de outubro" — a forma que o layout usa para a data da visita. */
+function friendlyDate(date: Date): string {
+  const today = new Date();
+  const days = Math.round(
+    (new Date(today.toDateString()).getTime() - new Date(date.toDateString()).getTime()) / 86_400_000,
+  );
+  const long = date.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' });
+  if (days === 0) return `Hoje, ${long}`;
+  if (days === 1) return `Ontem, ${long}`;
+  return long.charAt(0).toUpperCase() + long.slice(1);
+}
+
+/** Limite de fotos por avaliação. */
+const MAX_PHOTOS = 10;
+
+export default function NewReviewScreen() {
+  const params = useLocalSearchParams<{ placeId?: string; reviewId?: string }>();
+  const reviewId = params.reviewId ?? '';
+  const isEditing = reviewId.length > 0;
+  const { addReview, reviews, user } = useApp();
+  const { data: places } = useApiData(
+    () => placesService.list({ limit: 20 }).then((r) => r.data),
+    seedPlaces,
+  );
+  const [placeId, setPlaceId] = useState(params.placeId ?? '');
+  const [overall, setOverall] = useState(0);
+  const [food, setFood] = useState(0);
+  const [service, setService] = useState(0);
+  const [atmosphere, setAtmosphere] = useState(0);
+  const [price, setPrice] = useState(0);
+  const [text, setText] = useState('');
+  const [photos, setPhotos] = useState<string[]>([]);
+  const [companionsState, setCompanionsState] = useState<Companion[]>([]);
+  const [amenities, setAmenities] = useState<AmenityId[]>([]);
+  const toggleAmenity = (id: AmenityId) =>
+    setAmenities((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
+  const [visitDate, setVisitDate] = useState<Date>(new Date());
+  const [showDatePicker, setShowDatePicker] = useState(false);
+
+  // ---- edição: carrega o review e preenche o formulário uma única vez ----
+  const localReview = useMemo(
+    () => (isEditing ? reviews.find((r) => r.id === reviewId) ?? getReviewById(reviewId) : undefined),
+    [isEditing, reviews, reviewId],
+  );
+  const { data: editing } = useApiData(
+    () => (isEditing ? reviewsService.detail(reviewId) : Promise.resolve(undefined)),
+    localReview,
+    [reviewId],
+  );
+  const prefilled = useRef(false);
+
+  useEffect(() => {
+    if (!isEditing || !editing || prefilled.current) return;
+    prefilled.current = true;
+    setPlaceId(editing.placeId);
+    setOverall(editing.overallRating);
+    setFood(editing.foodRating);
+    setService(editing.serviceRating);
+    setAtmosphere(editing.atmosphereRating);
+    setPrice(editing.pricePerPerson);
+    setText(editing.reviewText ?? '');
+    setPhotos((editing.photos ?? []).map((p) => p.uri));
+    setCompanionsState(editing.companions ?? []);
+    setAmenities(editing.amenities ?? []);
+    const parsed = new Date(editing.visitDate);
+    if (!isNaN(parsed.getTime())) setVisitDate(parsed);
+  }, [isEditing, editing]);
+
+  // O catálogo em memória só conhece os lugares que alguma tela registrou (a
+  // busca, por exemplo); vindo da página do lugar ele pode não estar lá, então
+  // busca o lugar no backend quando o lookup local falha.
+  const cachedPlace = useMemo(
+    () => getPlaceById(placeId) ?? places.find((p) => p.id === placeId),
+    [placeId, places],
+  );
+  const { data: fetchedPlace } = useApiData(
+    () => (placeId && !cachedPlace ? placesService.detail(placeId) : Promise.resolve(undefined)),
+    undefined,
+    [placeId, !!cachedPlace],
+  );
+  const place = cachedPlace ?? (fetchedPlace?.id === placeId ? fetchedPlace : undefined);
+  // Só as notas são obrigatórias (o lugar é implícito: sem ele não há review).
+  const canSubmit =
+    overall > 0 &&
+    food > 0 &&
+    service > 0 &&
+    atmosphere > 0 &&
+    !!place;
+
+  // Como a foto de perfil e a capa de lista, guarda o URI local escolhido.
+  const appendPhotos = (assets: ImagePicker.ImagePickerAsset[]) =>
+    setPhotos((cur) => [...cur, ...assets.map((a) => a.uri)].slice(0, MAX_PHOTOS));
+
+  const pickFromLibrary = async () => {
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) {
+      Alert.alert('Permissão necessária', 'Permita o acesso à galeria para escolher fotos.');
+      return;
+    }
+    const res = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsMultipleSelection: true,
+      selectionLimit: MAX_PHOTOS - photos.length,
+      quality: 0.8,
+    });
+    if (!res.canceled) appendPhotos(res.assets);
+  };
+
+  const takePhoto = async () => {
+    const perm = await ImagePicker.requestCameraPermissionsAsync();
+    if (!perm.granted) {
+      Alert.alert('Permissão necessária', 'Permita o acesso à câmera para tirar uma foto.');
+      return;
+    }
+    const res = await ImagePicker.launchCameraAsync({ quality: 0.8 });
+    if (!res.canceled) appendPhotos(res.assets);
+  };
+
+  const addPhoto = () =>
+    Alert.alert('Adicionar fotos', undefined, [
+      { text: 'Escolher da galeria', onPress: pickFromLibrary },
+      { text: 'Tirar foto', onPress: takePhoto },
+      { text: 'Cancelar', style: 'cancel' },
+    ]);
+
+  const removePhoto = (index: number) =>
+    setPhotos((cur) => cur.filter((_, i) => i !== index));
+
+  const [submitting, setSubmitting] = useState(false);
+
+  const submit = async () => {
+    if (!canSubmit || !place || submitting) return;
+    setSubmitting(true);
+    try {
+      if (isEditing) {
+        await reviewsService.update(reviewId, {
+          overallRating: overall,
+          foodRating: food,
+          serviceRating: service,
+          atmosphereRating: atmosphere,
+          pricePerPerson: price,
+          reviewText: text,
+          companions: companionsState,
+          amenities,
+          photos,
+          visitDate: formatVisitDate(visitDate),
+        });
+        router.back();
+        return;
+      }
+      await addReview({
+        placeId: place.id,
+        userId: user.id,
+        overallRating: overall,
+        foodRating: food,
+        serviceRating: service,
+        atmosphereRating: atmosphere,
+        pricePerPerson: price,
+        reviewText: text,
+        companions: companionsState,
+        amenities,
+        photos: photos.map((uri) => ({ uri })),
+        visitDate: formatVisitDate(visitDate),
+      });
+      router.back();
+    } catch {
+      // O toast de erro já foi exibido pelo store; mantém o formulário aberto.
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const band = price > 0 ? bandForValue(price) : null;
+
+  return (
+    <SafeAreaView style={styles.container} edges={['top']}>
+      {/* Fechar, não voltar: o formulário é uma tarefa que se abandona. */}
+      <View style={styles.topBar}>
+        <Pressable onPress={() => router.back()} hitSlop={12} style={styles.topIcon}>
+          <CloseIcon size={28} color={colors['charcoal-ink'] ?? colors.textPrimary} />
+        </Pressable>
+        <Text style={styles.topTitle} numberOfLines={1}>
+          {isEditing ? 'Editar Avaliação' : 'Nova Avaliação'}
+        </Text>
+        {/* Espelha a largura do X para o título ficar mesmo no centro. */}
+        <View style={styles.topSpacer} />
+      </View>
+
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        style={{ flex: 1 }}
+      >
+        <ScrollView
+          contentContainerStyle={styles.scroll}
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+        >
+          {/* ---------------- lugar ---------------- */}
+          {!params.placeId && !isEditing && (
+            <View style={styles.card}>
+              <Text style={[styles.cardTitle, styles.cardTitleSpaced]}>Lugar</Text>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ gap: spacing.sm, paddingTop: spacing.sm }}
+              >
+                {places.slice(0, 8).map((p) => (
+                  <Pressable
+                    key={p.id}
+                    onPress={() => setPlaceId(p.id)}
+                    style={[styles.placeOption, placeId === p.id && styles.placeOptionActive]}
+                  >
+                    <Text
+                      style={[
+                        styles.placeOptionText,
+                        placeId === p.id && styles.placeOptionTextActive,
+                      ]}
+                    >
+                      {p.name}
+                    </Text>
+                  </Pressable>
+                ))}
+              </ScrollView>
+            </View>
+          )}
+
+          {place && (
+            <View style={[styles.card, styles.placeCard]}>
+              <PlaceImage place={place} style={styles.placeCardImage} borderRadius={12} />
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={styles.placeCardName} numberOfLines={1}>{place.name}</Text>
+                <Text style={styles.placeCardMeta} numberOfLines={1}>
+                  {cuisineLabel(place.cuisine[0]) || categoryLabel(place.category)} •{' '}
+                  {place.neighborhood}, {place.city}
+                </Text>
+              </View>
+            </View>
+          )}
+
+          {/* ---------------- notas ---------------- */}
+          <View style={styles.card}>
+            <Text style={styles.overlineCenter}>Sua impressão geral</Text>
+            <View style={styles.overallStars}>
+              <RatingInput value={overall} onChange={setOverall} size={38} />
+            </View>
+
+            <View style={styles.cardDivider} />
+
+            <View style={{ gap: spacing.lg }}>
+              <SubRating
+                icon={ForkKnifeIcon}
+                label={'Comida &\nMenu'}
+                value={food}
+                onChange={setFood}
+              />
+              <SubRating
+                icon={ClocheIcon}
+                label={'Serviço &\nAtendimento'}
+                value={service}
+                onChange={setService}
+              />
+              <SubRating
+                icon={SofaIcon}
+                label={'Ambiente &\nClima'}
+                value={atmosphere}
+                onChange={setAtmosphere}
+              />
+            </View>
+          </View>
+
+          {/* ---------------- data ---------------- */}
+          <View style={styles.card}>
+            <View style={styles.dateRow}>
+              <View style={styles.dateIcon}>
+                <CalendarIcon size={18} color={colors.bordeaux ?? colors.accent} />
+              </View>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text style={styles.overline}>Data da visita</Text>
+                <Text style={styles.dateValue} numberOfLines={2}>{friendlyDate(visitDate)}</Text>
+              </View>
+              <Pressable
+                onPress={() => setShowDatePicker(true)}
+                style={({ pressed }) => [styles.ghostBtn, { opacity: pressed ? 0.8 : 1 }]}
+              >
+                <Text style={styles.ghostBtnText}>Alterar data</Text>
+              </Pressable>
+            </View>
+          </View>
+
+          {/* ---------------- companhia ---------------- */}
+          <View style={styles.card}>
+            <Text style={[styles.cardTitle, styles.cardTitleSpaced]}>Com quem você foi?</Text>
+            <CompanionPicker value={companionsState} onChange={setCompanionsState} />
+          </View>
+
+          {/* ---------------- preço ---------------- */}
+          <View style={styles.card}>
+            <View style={styles.cardHead}>
+              <Text style={styles.cardTitle}>Quanto gastou</Text>
+              <Text style={styles.cardHint}>Por pessoa</Text>
+            </View>
+
+            <View style={styles.priceInputWrap}>
+              <Text style={styles.currencyPrefix}>R$</Text>
+              <TextInput
+                value={price > 0 ? String(price) : ''}
+                onChangeText={(t) => setPrice(Number(t.replace(/[^0-9]/g, '') || 0))}
+                keyboardType="numeric"
+                placeholder="0"
+                placeholderTextColor={colors.textTertiary}
+                style={styles.priceInput}
+              />
+              <Text style={styles.priceUnit}>/ pessoa</Text>
+              {!!band && <Text style={styles.priceBand}>{band.label}</Text>}
+            </View>
+          </View>
+
+          {/* ---------------- texto ---------------- */}
+          <View style={styles.card}>
+            <View style={styles.cardHead}>
+              <Text style={styles.cardTitle}>Sua Avaliação</Text>
+              <Text style={styles.cardHint}>
+                {text.length} / {MAX_TEXT}
+              </Text>
+            </View>
+            <TextInput
+              multiline
+              value={text}
+              onChangeText={(t) => setText(t.slice(0, MAX_TEXT))}
+              placeholder="Conte como foi. O que comeu, o ambiente, o serviço…"
+              placeholderTextColor={colors.textTertiary}
+              style={styles.textArea}
+            />
+          </View>
+
+          {/* ---------------- fotos ---------------- */}
+          <View style={styles.card}>
+            <View style={styles.cardHead}>
+              <Text style={styles.cardTitle}>Fotos da Experiência</Text>
+              <Text style={styles.cardHint}>
+                {photos.length} {photos.length === 1 ? 'adicionada' : 'adicionadas'}
+              </Text>
+            </View>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.photosRow}
+            >
+              {photos.length < MAX_PHOTOS && (
+                <Pressable
+                  onPress={addPhoto}
+                  style={({ pressed }) => [styles.addPhoto, { opacity: pressed ? 0.7 : 1 }]}
+                >
+                  <CameraIcon size={20} color={colors.bordeaux ?? colors.accent} />
+                  <Text style={styles.addPhotoText}>Adicionar</Text>
+                </Pressable>
+              )}
+              {photos.map((uri, i) => (
+                <View key={`${uri}-${i}`} style={styles.photo}>
+                  <Image source={{ uri }} style={styles.photoImg} />
+                  <Pressable onPress={() => removePhoto(i)} hitSlop={8} style={styles.photoRemove}>
+                    <CloseIcon size={11} color="#FFFFFF" />
+                  </Pressable>
+                </View>
+              ))}
+            </ScrollView>
+          </View>
+
+          {/* ---------------- comodidades ---------------- */}
+          {/* Alimenta as comodidades do lugar — as fontes abertas não trazem isso. */}
+          <View style={styles.card}>
+            <Text style={[styles.cardTitle, styles.cardTitleSpaced]}>O que tinha por lá?</Text>
+            <View style={styles.amenityChips}>
+              {amenityCatalog.map(({ id, short, icon: Icon }) => {
+                const active = amenities.includes(id);
+                return (
+                  <Pressable
+                    key={id}
+                    onPress={() => toggleAmenity(id)}
+                    style={[styles.amenityChip, active && styles.amenityChipActive]}
+                  >
+                    <Icon size={14} color={active ? '#FFFFFF' : colors.bordeaux ?? colors.accent} />
+                    <Text style={[styles.amenityChipText, active && styles.amenityChipTextActive]}>
+                      {short}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+
+          <View style={{ height: spacing['3xl'] }} />
+        </ScrollView>
+
+        {/* ---------------- publicar ---------------- */}
+        <View style={styles.bottomBar}>
+          <Pressable
+            onPress={submit}
+            disabled={!canSubmit || submitting}
+            style={({ pressed }) => [
+              styles.publishBtn,
+              { opacity: !canSubmit || submitting ? 0.45 : pressed ? 0.88 : 1 },
+            ]}
+          >
+            <EditIcon size={18} color="#FFFFFF" />
+            <Text style={styles.publishText}>
+              {submitting ? 'Enviando…' : isEditing ? 'Salvar alterações' : 'Publicar'}
+            </Text>
+          </Pressable>
+        </View>
+      </KeyboardAvoidingView>
+      <Modal
+        visible={showDatePicker}
+        animationType="slide"
+        transparent
+        onRequestClose={() => setShowDatePicker(false)}
+      >
+        <View style={styles.dateBackdrop}>
+          {/* O toque para fechar vive numa camada atrás da folha. Antes a folha
+              era um Pressable e disputava o gesto com as colunas do seletor,
+              que por isso não rolavam. */}
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={() => setShowDatePicker(false)}
+            accessibilityLabel="Fechar seletor de data"
+          />
+          <View style={styles.dateSheet}>
+            <View style={styles.dateHandle} />
+            <View style={styles.dateSheetHead}>
+              <Text style={styles.dateSheetTitle}>Data da visita</Text>
+              <Pressable onPress={() => setShowDatePicker(false)} hitSlop={10}>
+                <Text style={styles.dateSheetDone}>Pronto</Text>
+              </Pressable>
+            </View>
+            <DateWheelPicker value={visitDate} onChange={setVisitDate} />
+          </View>
+        </View>
+      </Modal>
+    </SafeAreaView>
+  );
+}
+
+/** Uma sub-nota: ícone, rótulo em duas linhas e as estrelas. */
+function SubRating({
+  icon: Icon,
+  label,
+  value,
+  onChange,
+}: {
+  icon: React.ComponentType<{ size?: number; color?: string }>;
+  label: string;
+  value: number;
+  onChange: (v: number) => void;
+}) {
+  return (
+    <View style={styles.subRow}>
+      <Icon size={18} color={colors.bordeaux ?? colors.accent} />
+      <Text style={styles.subLabel}>{label}</Text>
+      <View style={{ flex: 1 }} />
+      <RatingInput value={value} onChange={onChange} size={30} />
+    </View>
+  );
+}
+
+const styles = themed((colors) => ({
+  topSpacer: {
+    width: 28,
+  },
+  // Folha de data: sobe de baixo e ocupa pouco mais de um terço da tela.
+  dateBackdrop: {
+    flex: 1,
+    justifyContent: 'flex-end',
+    backgroundColor: colors.overlay,
+  },
+  dateSheet: {
+    height: '38%',
+    minHeight: 300,
+    paddingHorizontal: spacing.xl,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.xl,
+    borderTopLeftRadius: 22,
+    borderTopRightRadius: 22,
+    backgroundColor: colors.background,
+  },
+  dateHandle: {
+    alignSelf: 'center',
+    width: 40,
+    height: 4,
+    borderRadius: 2,
+    marginBottom: spacing.md,
+    backgroundColor: colors.borderStrong,
+  },
+  dateSheetHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: spacing.sm,
+  },
+  dateSheetTitle: {
+    ...typography['body-lg'],
+    fontSize: 17,
+    color: colors['charcoal-ink'] ?? colors.textPrimary,
+  },
+  dateSheetDone: {
+    ...typography['body-lg'],
+    fontSize: 15,
+    color: colors.primary ?? colors.bordeaux,
+  },
+
+  topBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    minHeight: 40,
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.xs,
+    paddingBottom: spacing.sm,
+    backgroundColor: colors.surface,
+    borderBottomWidth: 0.5,
+    borderBottomColor: colors['divider-silk'] ?? colors.divider,
+  },
+  topIcon: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  topTitle: {
+    flex: 1,
+    ...typography['body-lg'],
+    fontSize: 15,
+    lineHeight: 20,
+    color: colors.primary ?? colors.bordeaux,
+    textAlign: 'center',
+  },
+  card: {
+    backgroundColor: colors['surface-container-lowest'] ?? colors.surface,
+    borderRadius: 16,
+    padding: spacing.lg,
+    marginBottom: spacing.md,
+  },
+  cardHead: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+    marginBottom: spacing.lg,
+  },
+  cardTitle: {
+    ...typography['body-lg'],
+    fontSize: 17,
+    color: colors['charcoal-ink'] ?? colors.textPrimary,
+  },
+  cardTitleSpaced: {
+    marginBottom: spacing.lg,
+  },
+  cardHint: {
+    ...typography['meta-data'],
+    color: colors.textTertiary,
+  },
+  cardDivider: {
+    height: 1,
+    marginVertical: spacing.lg,
+    backgroundColor: colors['divider-silk'] ?? colors.divider,
+  },
+  overline: {
+    ...typography['label-caps'],
+    fontSize: 10,
+    letterSpacing: 1,
+    color: colors['on-surface-variant'] ?? colors.textSecondary,
+  },
+  overlineCenter: {
+    ...typography['label-caps'],
+    fontSize: 10,
+    letterSpacing: 1.2,
+    textAlign: 'center',
+    color: colors['on-surface-variant'] ?? colors.textSecondary,
+  },
+  overallStars: {
+    alignItems: 'center',
+    marginTop: spacing.lg,
+  },
+  subRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+  },
+  subLabel: {
+    ...typography['body-lg'],
+    fontSize: 15,
+    fontWeight: '400',
+    color: colors['charcoal-ink'] ?? colors.textPrimary,
+  },
+  dateRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  dateIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.bordeauxSoft ?? colors.surfaceAlt,
+  },
+  dateValue: {
+    ...typography['body-lg'],
+    fontSize: 16,
+    fontWeight: '400',
+    color: colors['charcoal-ink'] ?? colors.textPrimary,
+    marginTop: 2,
+  },
+  ghostBtn: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: 9,
+    borderRadius: 10,
+    backgroundColor: colors['surface-container'] ?? colors.surfaceAlt,
+  },
+  ghostBtnText: {
+    ...typography['body-md'],
+    fontWeight: '400',
+    color: colors['charcoal-ink'] ?? colors.textPrimary,
+  },
+  priceUnit: {
+    ...typography['body-md'],
+    color: colors.textSecondary,
+  },
+  priceBand: {
+    ...typography['meta-data'],
+    color: colors.textTertiary,
+    marginLeft: 'auto',
+  },
+  bottomBar: {
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.lg,
+    backgroundColor: colors.surface,
+    borderTopWidth: 0.5,
+    borderTopColor: colors['divider-silk'] ?? colors.divider,
+  },
+  container: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
+  scroll: {
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.md,
+  },
+  publishBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.sm,
+    paddingVertical: 16,
+    borderRadius: 14,
+    backgroundColor: colors.primary ?? colors.bordeaux,
+  },
+  publishText: {
+    ...typography['body-lg'],
+    fontSize: 16,
+    fontWeight: '400',
+    color: '#FFFFFF',
+  },
+  userRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    marginBottom: spacing.lg,
+  },
+  userName: {
+    ...typography.h3,
+    color: colors.textPrimary,
+  },
+  placeCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.md,
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: spacing.md,
+    marginBottom: spacing.md,
+  },
+  placeCardInfo: {
+    flex: 1,
+  },
+  placeCardName: {
+    ...typography.h3,
+    color: colors.textPrimary,
+  },
+  placeCardMeta: {
+    ...typography.caption,
+    color: colors.textSecondary,
+    marginTop: 2,
+  },
+  placeCardImage: {
+    width: 72,
+    height: 72,
+    borderRadius: radius.sm,
+    backgroundColor: colors.surfaceAlt,
+  },
+  section: {
+    marginTop: spacing.xl,
+  },
+  label: {
+    ...typography.overline,
+    color: colors.textTertiary,
+    marginBottom: spacing.sm,
+  },
+  amenityChips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.sm,
+  },
+  amenityChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.bordeaux ?? colors.accent,
+  },
+  amenityChipActive: {
+    backgroundColor: colors.bordeaux ?? colors.accent,
+  },
+  amenityChipText: {
+    ...typography.bodySmall,
+    fontWeight: '400',
+    color: colors.bordeaux ?? colors.accent,
+  },
+  amenityChipTextActive: {
+    color: '#FFFFFF',
+  },
+  ratingsBox: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    padding: spacing.lg,
+    gap: spacing.md,
+  },
+  ratingDivider: {
+    height: 1,
+    backgroundColor: colors.divider,
+    marginVertical: 2,
+  },
+  textArea: {
+    ...typography.body,
+    color: colors.textPrimary,
+    minHeight: 140,
+    padding: spacing.md,
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    textAlignVertical: 'top',
+  },
+  helpText: {
+    ...typography.caption,
+    color: colors.textTertiary,
+    marginTop: 4,
+    textAlign: 'right',
+  },
+  priceInputWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  currencyPrefix: {
+    ...typography.body,
+    color: colors.textSecondary,
+    fontWeight: '400',
+  },
+  priceInput: {
+    ...typography.body,
+    color: colors.textPrimary,
+    flex: 1,
+    minWidth: 0,
+    paddingVertical: 0,
+  },
+  dateTrigger: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    borderColor: colors.border,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.md,
+  },
+  dateTriggerText: {
+    ...typography.body,
+    color: colors.textPrimary,
+    fontWeight: '400',
+  },
+  photosRow: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
+  photo: {
+    width: 88,
+    height: 88,
+    borderRadius: radius.sm,
+    overflow: 'hidden',
+    backgroundColor: colors.surfaceAlt,
+  },
+  photoImg: {
+    width: '100%',
+    height: '100%',
+  },
+  photoRemove: {
+    position: 'absolute',
+    top: 4,
+    right: 4,
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(20,16,14,0.6)',
+  },
+  addPhoto: {
+    width: 88,
+    height: 88,
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: colors.bordeaux ?? colors.accent,
+    backgroundColor: colors.bordeauxSoft ?? colors.accentSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+  },
+  addPhotoText: {
+    ...typography.caption,
+    color: colors.bordeaux ?? colors.accent,
+    fontSize: 11,
+    fontWeight: '400',
+  },
+  placeOption: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  placeOptionActive: {
+    backgroundColor: colors.surfaceDark,
+    borderColor: colors.surfaceDark,
+  },
+  placeOptionText: {
+    ...typography.bodySmall,
+    color: colors.textPrimary,
+  },
+  placeOptionTextActive: {
+    color: colors.textInverse,
+  },
+}));
