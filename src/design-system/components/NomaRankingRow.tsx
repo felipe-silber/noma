@@ -13,13 +13,21 @@ interface Props {
   place: Place;
   position: number;
   /**
-   * Quantas PESSOAS DISTINTAS visitaram — é por isto que a lista é ordenada.
+   * O número que define a ordem da lista.
    *
-   * O §9 é explícito: "ambos ordenados por visitantes distintos, não por
-   * nota". Passar aqui o total de visitas (que conta a mesma pessoa várias
-   * vezes) daria um ranking diferente do que o §9 pede.
+   * O §9 quer PESSOAS DISTINTAS: "ambos ordenados por visitantes distintos,
+   * não por nota". Hoje a API não expõe isso — `/rankings?metric=visited`
+   * ordena por `totalVisits`, que conta a mesma pessoa várias vezes. Por
+   * isso `countUnit` existe: enquanto o backend não agrupar por usuário,
+   * quem chama passa 'visits' e o rótulo diz a verdade.
    */
   visitorCount: number;
+  /**
+   * O que o número conta. 'people' é o alvo do §9; 'visits' é o que a API
+   * entrega hoje. Rotular visitas como pessoas seria informação falsa na
+   * tela, não um arredondamento de design.
+   */
+  countUnit?: 'people' | 'visits';
   /** De quem é o ranking. Muda o que conta como metadado. */
   scope: 'friends' | 'community';
   onPress?: () => void;
@@ -42,6 +50,7 @@ export function NomaRankingRow({
   place,
   position,
   visitorCount,
+  countUnit = 'people',
   scope,
   onPress,
   style,
@@ -54,9 +63,11 @@ export function NomaRankingRow({
     <PressableScale
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={`${position}º lugar, ${place.name}, ${visitorCount} ${
-        visitorCount === 1 ? 'pessoa' : 'pessoas'
-      }`}
+      accessibilityLabel={`${position}º lugar, ${place.name}, ${visitorCount} ${unitLabel(
+        visitorCount,
+        countUnit,
+        scope,
+      )}`}
       style={[styles.row, style]}
     >
       <Text
@@ -84,15 +95,7 @@ export function NomaRankingRow({
         {/* O número que define a ordem fica em destaque; a nota, se vier,
             fica abaixo e menor. */}
         <Text style={[styles.visitors, tabularNums]}>{visitorCount}</Text>
-        <Text style={styles.visitorsLabel}>
-          {scope === 'friends'
-            ? visitorCount === 1
-              ? 'amigo'
-              : 'amigos'
-            : visitorCount === 1
-              ? 'pessoa'
-              : 'pessoas'}
-        </Text>
+        <Text style={styles.visitorsLabel}>{unitLabel(visitorCount, countUnit, scope)}</Text>
 
         {scope === 'community' && place.reviewCount > 0 && (
           <NomaRatingBadge
@@ -105,6 +108,13 @@ export function NomaRankingRow({
       </View>
     </PressableScale>
   );
+}
+
+/** Substantivo do contador, conforme o que ele de fato conta. */
+function unitLabel(n: number, unit: 'people' | 'visits', scope: 'friends' | 'community'): string {
+  if (unit === 'visits') return n === 1 ? 'visita' : 'visitas';
+  if (scope === 'friends') return n === 1 ? 'amigo' : 'amigos';
+  return n === 1 ? 'pessoa' : 'pessoas';
 }
 
 const styles = styled((t) => ({

@@ -1,22 +1,23 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Tabs, router } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import * as Haptics from 'expo-haptics';
-import { themed, colors, layout, typography } from '@/theme';
 import {
   BookmarkIcon,
   CompassIcon,
   HomeIcon,
-  PlusIcon,
   UserIcon,
 } from '@/components/icons/Icons';
+import { NomaNavBar, type NavDestination } from '@/design-system';
 
-const ICONS: Record<string, (color: string) => React.ReactNode> = {
-  index: (color) => <HomeIcon size={23} color={color} />,
-  explore: (color) => <CompassIcon size={23} color={color} />,
-  saved: (color) => <BookmarkIcon size={23} color={color} />,
-  profile: (color) => <UserIcon size={23} color={color} />,
+const ICONS: Record<string, (color: string, size: number, focused: boolean) => React.ReactNode> = {
+  // O estado ativo preenche o ícone além de mudar a cor — o §6 reserva o
+  // preenchimento ao ativo "quando melhora a leitura", e o §11 não aceita
+  // estado comunicado só por cor.
+  index: (color, size) => <HomeIcon size={size} color={color} />,
+  explore: (color, size) => <CompassIcon size={size} color={color} />,
+  saved: (color, size, focused) => (
+    <BookmarkIcon size={size} color={color} fill={focused ? color : undefined} />
+  ),
+  profile: (color, size) => <UserIcon size={size} color={color} />,
 };
 
 const LABELS: Record<string, string> = {
@@ -26,68 +27,49 @@ const LABELS: Record<string, string> = {
   profile: 'Perfil',
 };
 
-/**
- * Props React Navigation passes to a custom `tabBar`, derived from `Tabs` so it
- * tracks the installed version. SDK 58 replaced the old `navigation` prop with
- * `emitter` + `navigateToTab`.
- */
 type TabBarProps = Parameters<NonNullable<React.ComponentProps<typeof Tabs>['tabBar']>>[0];
 
-function CustomTabBar({ state, emitter, navigateToTab }: TabBarProps) {
-  const insets = useSafeAreaInsets();
-  const routes = state.routes.filter((r) => r.name in ICONS);
-  const left = routes.slice(0, 2);
-  const right = routes.slice(2);
-
-  const renderTab = (route: (typeof routes)[number]) => {
-    const index = state.routes.findIndex((r) => r.key === route.key);
-    const focused = state.index === index;
-    const color = focused ? colors.textPrimary : colors.textTertiary;
-    return (
-      <Pressable
-        key={route.key}
-        style={styles.tab}
-        onPress={() => {
+function TabBar({ state, emitter, navigateToTab }: TabBarProps) {
+  const destinations: NavDestination[] = state.routes
+    .filter((r) => r.name in ICONS)
+    .map((route) => {
+      const index = state.routes.findIndex((r) => r.key === route.key);
+      const focused = state.index === index;
+      return {
+        key: route.key,
+        label: LABELS[route.name],
+        icon: (color, size, isFocused) => ICONS[route.name](color, size, isFocused),
+        focused,
+        onPress: () => {
           const event = emitter.emit({
             type: 'tabPress',
             target: route.key,
             canPreventDefault: true,
           });
-          if (!focused && !event.defaultPrevented) {
-            navigateToTab(route.key);
-          }
-        }}
-      >
-        {ICONS[route.name](color)}
-        <Text style={[styles.label, { color }]}>{LABELS[route.name]}</Text>
-      </Pressable>
-    );
-  };
+          if (!focused && !event.defaultPrevented) navigateToTab(route.key);
+        },
+      };
+    });
 
-  return (
-    <View style={[styles.bar, { paddingBottom: insets.bottom || 10 }]}>
-      {left.map(renderTab)}
-      <View style={styles.tab}>
-        <Pressable
-          onPress={() => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-            router.push('/create');
-          }}
-          style={({ pressed }) => [styles.fab, { opacity: pressed ? 0.85 : 1 }]}
-        >
-          <PlusIcon size={26} color={colors.textInverse} />
-        </Pressable>
-      </View>
-      {right.map(renderTab)}
-    </View>
-  );
+  return <NomaNavBar destinations={destinations} onCreatePress={() => router.push('/create')} />;
 }
 
+/**
+ * As abas.
+ *
+ * A barra flutua sobre o conteúdo em vez de ocupar espaço abaixo dele, então
+ * cada tela reserva o rodapé por conta própria (`layout.navBarHeight` + safe
+ * area no `contentContainerStyle`). `tabBarStyle: { position: 'absolute' }`
+ * é o que impede o navegador de descontar a altura do layout.
+ */
 export default function TabsLayout() {
   return (
     <Tabs
-      tabBar={(props) => <CustomTabBar {...props} />}
-      screenOptions={{ headerShown: false }}
+      tabBar={(props) => <TabBar {...props} />}
+      screenOptions={{
+        headerShown: false,
+        tabBarStyle: { position: 'absolute' },
+      }}
     >
       <Tabs.Screen name="index" />
       <Tabs.Screen name="explore" />
@@ -96,39 +78,3 @@ export default function TabsLayout() {
     </Tabs>
   );
 }
-
-const styles = themed((colors) => ({
-  bar: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    backgroundColor: colors.surface,
-    borderTopColor: colors.divider,
-    borderTopWidth: layout.hairline,
-    paddingTop: 10,
-  },
-  tab: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'flex-start',
-    gap: 4,
-  },
-  label: {
-    ...typography.caption,
-    fontSize: 10,
-    letterSpacing: 0.4,
-  },
-  fab: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    marginTop: -18,
-    backgroundColor: colors.accent,
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: colors.accentDark,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.35,
-    shadowRadius: 8,
-    elevation: 6,
-  },
-}));
