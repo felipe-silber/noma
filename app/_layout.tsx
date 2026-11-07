@@ -6,6 +6,7 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ApiStatusBanner } from '@/components/ApiStatusBanner';
 import { AppProvider, useApp } from '@/store/AppContext';
@@ -79,6 +80,11 @@ function RootNavigator() {
         <Stack.Screen name="settings" />
         <Stack.Screen name="edit-profile" />
       </Stack.Protected>
+
+      {/* Catálogo de componentes (§14). Fora do guard de autenticação porque
+          é ferramenta de desenvolvimento, não tela do produto — abra por
+          deep link: noma:///_design */}
+      <Stack.Screen name="_design" options={{ animation: 'slide_from_bottom' }} />
     </Stack>
   );
 }
@@ -153,15 +159,20 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.background }}>
       <SafeAreaProvider>
-        <ThemeProvider>
-          {/* Toast por fora do AppProvider para o próprio store poder avisar
-              o usuário (favorito salvo, review publicada, erro de rede...). */}
-          <ToastProvider>
-            <AppProvider>
-              <ThemedShell />
-            </AppProvider>
-          </ToastProvider>
-        </ThemeProvider>
+        {/* Os bottom sheets modais (filtros, seletores) são montados num
+            portal deste provider, por isso ele precisa ficar acima de tudo
+            que possa apresentar um. */}
+        <BottomSheetModalProvider>
+          <ThemeProvider>
+            {/* Toast por fora do AppProvider para o próprio store poder avisar
+                o usuário (favorito salvo, review publicada, erro de rede...). */}
+            <ToastProvider>
+              <AppProvider>
+                <ThemedShell />
+              </AppProvider>
+            </ToastProvider>
+          </ThemeProvider>
+        </BottomSheetModalProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );
