@@ -50,6 +50,24 @@ export default function SettingsScreen() {
           </Pressable>
         </View>
 
+        {/* Catálogo de componentes (§14). Só em desenvolvimento: é
+            ferramenta de construção do design system, não função do app, e
+            `__DEV__` é false em qualquer build de produção. */}
+        {__DEV__ && (
+          <>
+            <Text style={styles.section}>Desenvolvimento</Text>
+            <View style={styles.card}>
+              <Pressable
+                onPress={() => router.push('/_design')}
+                style={({ pressed }) => [styles.row, { opacity: pressed ? 0.6 : 1 }]}
+              >
+                <Text style={styles.rowAction}>Catálogo de design</Text>
+                <ChevronRightIcon size={18} color={colors.textTertiary} />
+              </Pressable>
+            </View>
+          </>
+        )}
+
         {/* Sessão */}
         <Text style={styles.section}>Sessão</Text>
         <View style={styles.card}>
