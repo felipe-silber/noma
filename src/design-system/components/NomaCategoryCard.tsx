@@ -86,6 +86,6 @@ const styles = styled((t) => ({
   },
   title: {
     ...typography.cardTitle,
-    color: t.text.onAccent,
+    color: t.onPhoto.text,
   },
 }));

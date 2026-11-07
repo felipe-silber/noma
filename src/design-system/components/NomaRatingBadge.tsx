@@ -63,9 +63,10 @@ export function NomaRatingBadge({ kind, value, count, size = 'md', onPhoto, styl
   const textStyle =
     size === 'lg' ? typography.bodyLg : size === 'md' ? typography.bodyMedium : typography.caption;
 
-  const fg = onPhoto ? t.text.onAccent : t.text.primary;
-  const metaFg = onPhoto ? 'rgba(255,255,255,0.78)' : t.text.secondary;
-  const iconColor = kind === 'friends' ? (onPhoto ? t.text.onAccent : t.accent.ink) : t.rating.fill;
+  const fg = onPhoto ? t.onPhoto.text : t.text.primary;
+  const metaFg = onPhoto ? t.onPhoto.textMuted : t.text.secondary;
+  const iconColor =
+    kind === 'friends' ? (onPhoto ? t.onPhoto.text : t.accent.ink) : t.rating.fill;
 
   // Nota em PT-BR usa vírgula decimal (§10).
   const formatted = value.toFixed(1).replace('.', ',');
@@ -88,7 +89,7 @@ export function NomaRatingBadge({ kind, value, count, size = 'md', onPhoto, styl
           paddingVertical: s.padV,
           paddingHorizontal: s.padH,
           borderRadius: radius.xs,
-          backgroundColor: 'rgba(20,13,15,0.55)',
+          backgroundColor: t.onPhoto.veil,
         },
         kind === 'friends' && !onPhoto && styles.friendsBox,
         style,

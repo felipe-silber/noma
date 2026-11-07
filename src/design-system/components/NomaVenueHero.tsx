@@ -12,6 +12,7 @@ import { categoryLabel, cuisineLabel, formatDistance } from '@/utils/format';
 import { styled, theme } from '../runtime';
 import { radius, spacing } from '../tokens/layout';
 import { tabularNums, typography } from '../tokens/typography';
+import { useReducedMotion } from '../useReducedMotion';
 import { NomaRatingBadge } from './NomaRatingBadge';
 import { PhotoScrim } from './PhotoScrim';
 
@@ -52,8 +53,12 @@ export function NomaVenueHero({
   const cuisine = place.cuisine[0] ? cuisineLabel(place.cuisine[0]) : categoryLabel(place.category);
   const extra = Math.max(0, friends.length - MAX_AVATARS);
 
+  // Parallax é movimento ligado ao scroll — o caso clássico que "Reduzir
+  // movimento" existe para desligar. A foto continua lá, só não desliza.
+  const reduced = useReducedMotion();
+
   const parallaxStyle = useAnimatedStyle(() => {
-    if (!scrollY) return {};
+    if (!scrollY || reduced) return {};
     const y = scrollY.value;
     return {
       transform: [
@@ -160,18 +165,15 @@ const styles = styled((t) => ({
     ...typography.micro,
     textTransform: 'uppercase',
     letterSpacing: 0.8,
-    // Era 0,86 de branco. Baixar a opacidade de texto pequeno sobre foto é
-    // um imposto de contraste que não compra hierarquia nenhuma — o tamanho
-    // e o versalete já separam a categoria do nome.
-    color: 'rgba(255,255,255,0.95)',
+    color: t.onPhoto.textMuted,
   },
   name: {
     ...typography.h1,
-    color: t.text.onAccent,
+    color: t.onPhoto.text,
   },
   location: {
     ...typography.body,
-    color: 'rgba(255,255,255,0.95)',
+    color: t.onPhoto.textMuted,
   },
   social: {
     flexDirection: 'row',
@@ -187,7 +189,7 @@ const styles = styled((t) => ({
     paddingVertical: 4,
     paddingHorizontal: spacing.sm,
     borderRadius: radius.xs,
-    backgroundColor: 'rgba(20,13,15,0.55)',
+    backgroundColor: t.onPhoto.veil,
   },
   avatars: {
     flexDirection: 'row',

@@ -14,7 +14,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { styled, theme } from '../runtime';
-import { concentricRadius, radius, spacing } from '../tokens/layout';
+import { concentricRadius, layout, radius, spacing } from '../tokens/layout';
 import { fontScaleCap, typography } from '../tokens/typography';
 import { useMotion } from '../useReducedMotion';
 
@@ -35,6 +35,8 @@ interface Props<T extends string> {
 }
 
 const TRACK_PADDING = 4;
+const SEGMENT_HEIGHT = 38;
+const SLOP = (layout.minTouchTarget - SEGMENT_HEIGHT) / 2;
 const OUTER_RADIUS = radius.pill;
 
 /**
@@ -122,6 +124,9 @@ export function NomaSegmentedControl<T extends string>({
             accessibilityRole="tab"
             accessibilityLabel={s.label}
             accessibilityState={{ selected: active }}
+            // O segmento tem 38pt; com o respiro da trilha a peça inteira dá
+            // 46, mas o alvo de cada metade precisa dos 44 do §5.
+            hitSlop={{ top: SLOP, bottom: SLOP }}
             style={[styles.segment, { flex: fullWidth ? 1 : 0 }]}
           >
             {s.icon?.(fg, 17)}
@@ -161,7 +166,7 @@ const styles = styled((t) => ({
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.xs + 2,
-    height: 38,
+    height: SEGMENT_HEIGHT,
     paddingHorizontal: spacing.lg,
   },
   label: {

@@ -38,6 +38,7 @@ export const darkTheme: Theme = {
     ink: wine[400],
     strong: wine[700],
     subtle: '#45232C',
+    onFillSubtle: 'rgba(255,255,255,0.22)',
   },
 
   border: {
@@ -52,6 +53,14 @@ export const darkTheme: Theme = {
   overlay: {
     scrim: overlay.scrimDark,
     photoGradient: ['transparent', 'rgba(0,0,0,0.2)', 'rgba(0,0,0,0.9)'],
+  },
+
+  onPhoto: {
+    text: white,
+    textMuted: 'rgba(255,255,255,0.88)',
+    veil: 'rgba(0,0,0,0.6)',
+    viewer: 'rgba(0,0,0,0.97)',
+    dimBase: ink[950],
   },
 
   glass: {

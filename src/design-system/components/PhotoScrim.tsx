@@ -47,9 +47,7 @@ export function PhotoScrim({ height = 0.62, dim = 0, style }: Props) {
           pointerEvents="none"
           style={[
             StyleSheet.absoluteFill,
-            // Tinta da marca, não preto puro: preto sobre foto quente deixa
-            // a imagem acinzentada, e o creme do app estranha.
-            { backgroundColor: INK, opacity: dim },
+            { backgroundColor: theme.onPhoto.dimBase, opacity: dim },
           ]}
         />
       )}
@@ -69,6 +67,3 @@ export function PhotoScrim({ height = 0.62, dim = 0, style }: Props) {
     </>
   );
 }
-
-/** `ink.950` — o mesmo fundo escuro do tema, para o véu não puxar cinza. */
-const INK = '#140D0F';

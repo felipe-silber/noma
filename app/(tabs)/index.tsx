@@ -33,6 +33,7 @@ import {
   styled,
   theme,
   typography,
+  useReducedMotion,
 } from '@/design-system';
 import {
   listsService,
@@ -114,8 +115,12 @@ export default function HomeScreen() {
   // O cabeçalho só vira vidro depois que algo passa por baixo dele. Parado
   // no topo, vidro sobre o canvas é um retângulo levemente diferente sem
   // motivo — o material precisa de conteúdo atrás para fazer sentido.
+  //
+  // Com Reduce Motion o vidro fica sempre ligado: a transição é que incomoda,
+  // não o material. Esconder o cabeçalho seria tirar função, não movimento.
+  const reduced = useReducedMotion();
   const headerStyle = useAnimatedStyle(() => ({
-    opacity: Math.min(1, Math.max(0, scrollY.value / 40)),
+    opacity: reduced ? 1 : Math.min(1, Math.max(0, scrollY.value / 40)),
   }));
 
   const seedFeed = useMemo(() => {

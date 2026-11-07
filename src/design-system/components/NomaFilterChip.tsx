@@ -1,10 +1,12 @@
 import React from 'react';
 import { Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { styled, theme } from '../runtime';
-import { radius, spacing } from '../tokens/layout';
+import { layout, radius, spacing } from '../tokens/layout';
 import { fontScaleCap, typography } from '../tokens/typography';
 import { CheckIcon } from '@/components/icons/Icons';
 import { PressableScale } from './PressableScale';
+
+const CHIP_HEIGHT = 40;
 
 interface Props {
   label: string;
@@ -45,6 +47,8 @@ export function NomaFilterChip({
       accessibilityRole="button"
       accessibilityLabel={count === undefined ? label : `${label}, ${count}`}
       accessibilityState={{ selected: !!selected, disabled: !!disabled }}
+      // A pílula tem 40pt; o §5 pede 44 de alvo.
+      hitSlop={(layout.minTouchTarget - CHIP_HEIGHT) / 2}
       style={[
         styles.chip,
         {
@@ -72,7 +76,7 @@ export function NomaFilterChip({
         <View
           style={[
             styles.count,
-            { backgroundColor: selected ? 'rgba(255,255,255,0.22)' : t.bg.surfaceAlt },
+            { backgroundColor: selected ? t.accent.onFillSubtle : t.bg.surfaceAlt },
           ]}
         >
           <Text
@@ -92,7 +96,7 @@ const styles = styled((t) => ({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs + 2,
-    height: 40,
+    height: CHIP_HEIGHT,
     paddingHorizontal: spacing.lg,
     borderRadius: radius.pill,
     borderWidth: 1,

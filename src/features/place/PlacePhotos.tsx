@@ -166,7 +166,7 @@ const styles = styled((t) => ({
 
   viewer: {
     flex: 1,
-    backgroundColor: 'rgba(8,5,6,0.96)',
+    backgroundColor: t.onPhoto.viewer,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -195,6 +195,6 @@ const styles = styled((t) => ({
   },
   viewerCaptionText: {
     ...typography.caption,
-    color: 'rgba(255,255,255,0.86)',
+    color: t.onPhoto.textMuted,
   },
 }));

@@ -5,6 +5,8 @@ import { layout, radius, spacing } from '../tokens/layout';
 import { fontScaleCap, typography } from '../tokens/typography';
 import { PressableScale } from './PressableScale';
 
+const COMPACT_HEIGHT = 40;
+
 export type ButtonVariant = 'primary' | 'secondary' | 'tertiary' | 'destructive';
 export type ButtonSize = 'regular' | 'compact';
 
@@ -65,6 +67,11 @@ export function NomaButton({
   const borderColor = variant === 'secondary' ? t.border.subtle : 'transparent';
   const iconSize = size === 'compact' ? 16 : 18;
 
+  // `compact` tem 40pt de caixa, abaixo dos 44 que o §5 exige. O hitSlop
+  // devolve a área tocável sem engordar o botão — a caixa é visual, o alvo
+  // é de toque, e os dois não precisam coincidir.
+  const slop = size === 'compact' ? (layout.minTouchTarget - COMPACT_HEIGHT) / 2 : 0;
+
   return (
     <PressableScale
       onPress={inactive ? undefined : onPress}
@@ -73,6 +80,7 @@ export function NomaButton({
       accessibilityLabel={label}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: !!inactive, busy: !!loading }}
+      hitSlop={slop}
       style={[
         styles.base,
         size === 'compact' ? styles.compact : styles.regular,
@@ -115,9 +123,7 @@ const styles = styled((t) => ({
     height: layout.buttonHeight,
   },
   compact: {
-    // Abaixo de 50pt, mas o alvo de toque continua em 44 via hitSlop do
-    // Pressable nativo quando o pai dá espaço. Use só em barras densas.
-    height: 40,
+    height: COMPACT_HEIGHT,
     paddingHorizontal: spacing.lg,
   },
   content: {

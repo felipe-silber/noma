@@ -135,11 +135,11 @@ const styles = styled((t) => ({
   },
   name: {
     ...typography.h3,
-    color: t.text.onAccent,
+    color: t.onPhoto.text,
   },
   meta: {
     ...typography.caption,
-    color: 'rgba(255,255,255,0.82)',
+    color: t.onPhoto.textMuted,
   },
   badge: {
     marginTop: spacing.sm,

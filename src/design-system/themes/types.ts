@@ -54,6 +54,8 @@ export interface Theme {
     strong: string;
     /** Fundo de destaque suave: badge, chip discreto. `ink` em cima. */
     subtle: string;
+    /** Realce sobre `fill` — o contador dentro de um chip selecionado. */
+    onFillSubtle: string;
   };
 
   border: {
@@ -72,6 +74,33 @@ export interface Theme {
     /** Gradiente no rodapé de foto, do transparente ao opaco (§10).
      *  Três paradas: o meio evita a banda dura que duas produzem. */
     photoGradient: readonly [string, string, string];
+  };
+
+  /**
+   * Texto e peças desenhados SOBRE fotografia.
+   *
+   * Existe porque sobre foto nada do resto do tema serve: `text.secondary` é
+   * um cinza que some na imagem, e `bg.surface` é creme opaco. Sem estes
+   * tokens cada card inventa o seu branco — foi o que aconteceu, e havia três
+   * opacidades diferentes para "branco de apoio sobre foto".
+   *
+   * Os valores assumem que há véu por baixo (`PhotoScrim`). Texto sobre foto
+   * crua não passa em contraste por mais branco que seja.
+   */
+  onPhoto: {
+    /** Título e dados principais. Branco cheio. */
+    text: string;
+    /** Categoria, local, contagem — apoio sem virar segundo nível ilegível. */
+    textMuted: string;
+    /** Fundo de cartucho sobre foto: badge de nota, grupo de amigos. */
+    veil: string;
+    /** Fundo do visor em tela cheia. Quase opaco: a foto é o conteúdo. */
+    viewer: string;
+    /**
+     * Cor do escurecimento uniforme da foto (`PhotoScrim dim`). Tinta da
+     * marca e não preto puro: preto sobre foto quente acinzenta a imagem.
+     */
+    dimBase: string;
   };
 
   /**

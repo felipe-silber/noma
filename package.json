@@ -10,8 +10,9 @@
     "typecheck": "tsc --noEmit",
     "check:contrast": "tsc scripts/check-contrast.ts --ignoreConfig --ignoreDeprecations 6.0 --outDir .cache/ds --module commonjs --target es2020 --moduleResolution node --skipLibCheck && node .cache/ds/scripts/check-contrast.js",
     "check:cycles": "node scripts/check-cycles.mjs .",
-    "check": "npm run typecheck && npm run check:cycles && npm run check:hooks && npm run check:contrast",
-    "check:hooks": "python3 scripts/check-hooks.py"
+    "check": "npm run typecheck && npm run check:cycles && npm run check:hooks && npm run check:ds && npm run check:contrast",
+    "check:hooks": "python3 scripts/check-hooks.py",
+    "check:ds": "node scripts/check-design-system.mjs"
   },
   "dependencies": {
     "@gorhom/bottom-sheet": "^5.2.14",

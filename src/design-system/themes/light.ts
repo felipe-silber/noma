@@ -37,6 +37,7 @@ export const lightTheme: Theme = {
     ink: wine[800],
     strong: wine[900],
     subtle: wine[100],
+    onFillSubtle: 'rgba(255,255,255,0.22)',
   },
 
   border: {
@@ -53,6 +54,16 @@ export const lightTheme: Theme = {
     // Gradiente localizado no rodapé (§10): a parada do meio em 15% mantém os
     // dois terços de cima da foto quase intactos.
     photoGradient: ['transparent', 'rgba(20,13,15,0.15)', 'rgba(20,13,15,0.88)'],
+  },
+
+  onPhoto: {
+    text: white,
+    // 0,88 e não 0,95: sobre o véu do claro, o apoio precisa recuar do
+    // título para a hierarquia existir.
+    textMuted: 'rgba(255,255,255,0.88)',
+    veil: 'rgba(20,13,15,0.55)',
+    viewer: 'rgba(8,5,6,0.96)',
+    dimBase: ink[950],
   },
 
   glass: {
