@@ -70,7 +70,16 @@ export function NomaVenueHero({
         <PlaceImage place={place} style={styles.image} borderRadius={0} priority />
       </Animated.View>
 
-      <PhotoScrim height={0.68} />
+      {/* O hero carrega mais texto sobre foto do que qualquer outra peça —
+          título em 30pt, categoria, local, nota — e ainda tem chrome de vidro
+          no terço superior. Por isso é o único lugar com escurecimento
+          uniforme além do gradiente do rodapé.
+
+          0,2 fica dentro do limite do §10 ("sem deixar toda a imagem
+          excessivamente escura"); acima de ~0,25 a fotografia vira textura.
+          O véu sobe para 75% para o nome continuar sobre fundo tratado
+          mesmo quando quebra em três linhas. */}
+      <PhotoScrim height={0.75} dim={0.2} />
 
       <View style={styles.content}>
         <Text style={styles.overline} numberOfLines={1}>
@@ -151,7 +160,10 @@ const styles = styled((t) => ({
     ...typography.micro,
     textTransform: 'uppercase',
     letterSpacing: 0.8,
-    color: 'rgba(255,255,255,0.86)',
+    // Era 0,86 de branco. Baixar a opacidade de texto pequeno sobre foto é
+    // um imposto de contraste que não compra hierarquia nenhuma — o tamanho
+    // e o versalete já separam a categoria do nome.
+    color: 'rgba(255,255,255,0.95)',
   },
   name: {
     ...typography.h1,
@@ -159,7 +171,7 @@ const styles = styled((t) => ({
   },
   location: {
     ...typography.body,
-    color: 'rgba(255,255,255,0.86)',
+    color: 'rgba(255,255,255,0.95)',
   },
   social: {
     flexDirection: 'row',

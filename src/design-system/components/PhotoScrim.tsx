@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { theme } from '../runtime';
 
@@ -12,6 +12,19 @@ interface Props {
    * não a foto inteira. Suba só quando houver muito texto sobre a imagem.
    */
   height?: number;
+  /**
+   * Escurecimento uniforme sobre a foto inteira, de 0 a 1.
+   *
+   * Diferente do gradiente: age na imagem toda, inclusive onde não há texto.
+   * Serve para a foto parar de competir com o que está em cima dela — vale
+   * no hero, onde há título grande e chrome de vidro sobre o terço superior,
+   * e não vale em card pequeno, que ficaria apagado.
+   *
+   * O §10 limita o quanto isto pode subir: "sem deixar toda a imagem
+   * excessivamente escura". Acima de ~0,25 a fotografia deixa de ser
+   * fotografia e vira textura.
+   */
+  dim?: number;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -26,19 +39,36 @@ interface Props {
  * Tem que ser uma peça só porque a tentação, em cada card, é escurecer "só
  * um pouquinho mais" — e aí cada foto do app tem um véu diferente.
  */
-export function PhotoScrim({ height = 0.62, style }: Props) {
+export function PhotoScrim({ height = 0.62, dim = 0, style }: Props) {
   return (
-    <LinearGradient
-      colors={theme.overlay.photoGradient}
-      // Concentra a transição no terço inferior: uma parada intermediária
-      // evita a banda dura que duas paradas produzem sobre foto.
-      locations={[0, 0.45, 1]}
-      pointerEvents="none"
-      style={[
-        StyleSheet.absoluteFill,
-        { top: `${Math.round((1 - height) * 100)}%` },
-        style,
-      ]}
-    />
+    <>
+      {dim > 0 && (
+        <View
+          pointerEvents="none"
+          style={[
+            StyleSheet.absoluteFill,
+            // Tinta da marca, não preto puro: preto sobre foto quente deixa
+            // a imagem acinzentada, e o creme do app estranha.
+            { backgroundColor: INK, opacity: dim },
+          ]}
+        />
+      )}
+
+      <LinearGradient
+        colors={theme.overlay.photoGradient}
+        // Concentra a transição no terço inferior: uma parada intermediária
+        // evita a banda dura que duas paradas produzem sobre foto.
+        locations={[0, 0.45, 1]}
+        pointerEvents="none"
+        style={[
+          StyleSheet.absoluteFill,
+          { top: `${Math.round((1 - height) * 100)}%` },
+          style,
+        ]}
+      />
+    </>
   );
 }
+
+/** `ink.950` — o mesmo fundo escuro do tema, para o véu não puxar cinza. */
+const INK = '#140D0F';
