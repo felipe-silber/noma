@@ -1,18 +1,15 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import {
-  Alert,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { Alert, RefreshControl, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { themed, colors, layout, spacing, typography } from '@/theme';
-import { EmptyState } from '@/components/EmptyState';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import {
+  NomaEmptyState,
+  NomaIconButton,
+  layout,
+  spacing,
+  styled,
+} from '@/design-system';
 import { ProfileBody } from '@/components/ProfileBody';
 import { SettingsIcon, UserIcon } from '@/components/icons/Icons';
 import { useApp } from '@/store/AppContext';
@@ -39,6 +36,7 @@ function profileHint(error: string | null): string {
 
 export default function ProfileScreen() {
   const { user, reviews, lists, updateProfile, profileError, refreshProfile } = useApp();
+  const insets = useSafeAreaInsets();
   const toast = useToast();
 
   const pickFromLibrary = async () => {
@@ -134,52 +132,42 @@ export default function ProfileScreen() {
 
   if (reviewsLoading || achievementsLoading || statsLoading) {
     return (
-      <SafeAreaView style={styles.container} edges={['top']}>
-        <View style={[styles.scroll, styles.headerTop]}>
-          <Text style={styles.brand}>Perfil</Text>
-          <Pressable
-            onPress={() => router.push('/settings')}
-            style={({ pressed }) => [styles.iconBtn, { opacity: pressed ? 0.6 : 1 }]}
-          >
-            <SettingsIcon size={20} color={colors.textPrimary} />
-          </Pressable>
-        </View>
+      <View style={[styles.container, { paddingTop: insets.top }]}>
         <ScreenLoader />
-      </SafeAreaView>
+      </View>
     );
   }
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
+    <View style={styles.container}>
       <ScrollView
-        contentContainerStyle={styles.scroll}
+        contentContainerStyle={[
+          styles.scroll,
+          {
+            paddingTop: insets.top + spacing.md,
+            paddingBottom: layout.navBarHeight + insets.bottom + spacing['4xl'],
+          },
+        ]}
         showsVerticalScrollIndicator={false}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-            tintColor={colors.bordeaux ?? colors.accent}
-            colors={[colors.bordeaux ?? colors.accent]}
-          />
-        }
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
       >
+        {/* Ajustes à direita, sem título: o nome da pessoa logo abaixo já
+            diz de quem é a página. */}
         <View style={styles.headerTop}>
-          <Text style={styles.brand}>Perfil</Text>
-          <Pressable
+          <NomaIconButton
+            icon={(c, s) => <SettingsIcon size={s} color={c} />}
             onPress={() => router.push('/settings')}
-            style={({ pressed }) => [styles.iconBtn, { opacity: pressed ? 0.6 : 1 }]}
-          >
-            <SettingsIcon size={20} color={colors.textPrimary} />
-          </Pressable>
+            accessibilityLabel="Configurações"
+          />
         </View>
 
         {!user.id ? (
-          <EmptyState
-            icon={<UserIcon size={26} color={colors.textTertiary} />}
+          <NomaEmptyState
+            icon={(c, s) => <UserIcon size={s} color={c} />}
             title="Não foi possível carregar seu perfil"
             text={profileHint(profileError)}
             actionLabel="Tentar novamente"
-            onActionPress={refreshProfile}
+            onAction={refreshProfile}
           />
         ) : (
         <ProfileBody
@@ -193,38 +181,22 @@ export default function ProfileScreen() {
           onChangePhoto={changePhoto}
         />
         )}
-
-        <View style={{ height: spacing['4xl'] }} />
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }
 
-const styles = themed((colors) => ({
+const styles = styled((t) => ({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: t.bg.canvas,
   },
   scroll: {
     paddingHorizontal: layout.screenPaddingH,
   },
   headerTop: {
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingTop: spacing.md,
-    marginBottom: spacing.lg,
-  },
-  brand: {
-    ...typography['display-hero'],
-    fontSize: 32,
-    letterSpacing: -0.5,
-    color: colors.primary ?? colors.bordeaux,
-  },
-  iconBtn: {
-    width: 40,
-    height: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
+    justifyContent: 'flex-end',
+    marginBottom: spacing.xs,
   },
 }));

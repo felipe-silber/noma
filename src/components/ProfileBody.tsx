@@ -1,31 +1,41 @@
 import React from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { themed, colors, radius, spacing, typography } from '@/theme';
-import { Achievement, Place, PlaceList, Review, User, UserStats } from '@/types';
-import { TieredAchievementCard } from './TieredAchievementCard';
-import { buildTieredAchievements } from '@/data/achievementTiers';
 import { Avatar } from './Avatar';
 import { CompactReviewCard } from './CompactReviewCard';
-import { EmptyState } from './EmptyState';
 import { RatingHistogram } from './RatingHistogram';
-import { SectionHeader } from './SectionHeader';
+import { TieredAchievementCard } from './TieredAchievementCard';
+import { PlaceImage } from './RestaurantImage';
 import {
   CameraIcon,
   ChartIcon,
   EditIcon,
   GlassIcon,
-  GlobeIcon,
-  LockIcon,
+  HeartFilledIcon,
   ListIcon,
   StarIcon,
   TrophyIcon,
-  HeartFilledIcon,
 } from './icons/Icons';
+import {
+  NomaButton,
+  NomaEmptyState,
+  NomaRatingBadge,
+  NomaSectionHeader,
+  NomaTrendingListCard,
+  radius,
+  spacing,
+  styled,
+  tabularNums,
+  theme,
+  typography,
+} from '@/design-system';
+import { buildTieredAchievements } from '@/data/achievementTiers';
+import { listCoverImage } from '@/data/lists';
+import type { Achievement, Place, PlaceList, Review, User, UserStats } from '@/types';
 import { categoryLabel, cuisineLabel } from '@/utils/format';
 import { countVisits, visitMap, visitsLabel } from '@/utils/visits';
-import { PlaceImage } from '@/components/RestaurantImage';
-import { listCoverImage } from '@/data/lists';
+
+const MAX_FAVORITES = 4;
 
 /** "3.2k" em vez de "3200" — o layout precisa que caiba na coluna. */
 function compact(n: number): string {
@@ -34,47 +44,6 @@ function compact(n: number): string {
   return `${k >= 10 ? Math.round(k) : k.toFixed(1).replace('.0', '')}k`;
 }
 
-/**
- * Card de lista do perfil.
- *
- * Em bordô cheio, com a capa ao fundo sob um véu: a lista é uma peça
- * editorial, não mais um card branco na pilha — e o véu garante que o título
- * em serifa branca se leia por cima de qualquer foto.
- */
-function CuratedListCard({ list }: { list: PlaceList }) {
-  const count = list.placeIds.length;
-  const cover = listCoverImage(list);
-  return (
-    <Pressable
-      onPress={() => router.push(`/collection/${list.id}`)}
-      style={({ pressed }) => [styles.curated, { opacity: pressed ? 0.95 : 1 }]}
-    >
-      {!!cover && <Image source={{ uri: cover }} style={styles.curatedImg} />}
-      <View style={styles.curatedScrim} />
-      <View style={styles.curatedBody}>
-        <Text style={styles.curatedTitle} numberOfLines={2}>{list.title}</Text>
-        <Text style={styles.curatedMeta} numberOfLines={1}>
-          {count} {count === 1 ? 'lugar' : 'lugares'}
-        </Text>
-      </View>
-      {/* O layout traz curtidas aqui, mas `PlaceList` não carrega esse número.
-          No lugar vai o estado da lista, que é real e é o que o dono precisa
-          saber de relance: quem consegue ver isto. */}
-      <View style={styles.curatedLikes}>
-        {list.isPublic ? (
-          <GlobeIcon size={14} color="rgba(255,255,255,0.8)" />
-        ) : (
-          <LockIcon size={14} color="rgba(255,255,255,0.8)" />
-        )}
-        <Text style={styles.curatedLikesText}>{list.isPublic ? 'Pública' : 'Privada'}</Text>
-      </View>
-    </Pressable>
-  );
-}
-
-/** A seção de favoritos tem quatro espaços. */
-const MAX_FAVORITES = 4;
-
 interface Props {
   user: User;
   stats: UserStats;
@@ -82,16 +51,24 @@ interface Props {
   favorites: Place[];
   lists: PlaceList[];
   reviews: Review[];
-  /** Own profile: photo editing, favorites editing and the "ver mais" links. */
+  /** Perfil próprio: edição de foto, de favoritos e os atalhos "ver mais". */
   editable?: boolean;
   onChangePhoto?: () => void;
-  /** Rendered right below the follower row (e.g. the follow button). */
+  /** Renderizado logo abaixo dos números (ex.: o botão de seguir). */
   actions?: React.ReactNode;
 }
 
 /**
- * Everything below the screen header on a profile. Shared so the current user's
- * tab and another user's page show exactly the same sections.
+ * Tudo abaixo do cabeçalho de um perfil.
+ *
+ * Compartilhado para que a aba do usuário logado e a página de outra pessoa
+ * mostrem exatamente as mesmas seções — e para que a diferença entre elas
+ * seja só `editable`, não dois arquivos que divergem com o tempo.
+ *
+ * Três peças internas seguem como estavam: `RatingHistogram`,
+ * `TieredAchievementCard` e `CompactReviewCard`. Elas herdam a paleta nova
+ * pelo shim e funcionam, mas ainda não foram redesenhadas — ficam para a
+ * fase que migrar as telas restantes.
  */
 export function ProfileBody({
   user,
@@ -104,152 +81,149 @@ export function ProfileBody({
   onChangePhoto,
   actions,
 }: Props) {
+  const t = theme;
+
   // Numera as visitas repetidas: a lista de reviews do perfil é completa o
   // bastante para os totais por lugar fecharem.
   const visits = React.useMemo(() => visitMap(reviews), [reviews]);
   const visibleFavorites = favorites.slice(0, MAX_FAVORITES);
+
   // As cinco trilhas, as de nível mais alto primeiro — a prévia mostra quatro.
-  const achievementPreview = React.useMemo(() => {
-    return buildTieredAchievements(achievements)
-      .sort((a, b) => b.tierIndex - a.tierIndex || b.progress - a.progress)
-      .slice(0, 4);
-  }, [achievements]);
+  const achievementPreview = React.useMemo(
+    () =>
+      buildTieredAchievements(achievements)
+        .sort((a, b) => b.tierIndex - a.tierIndex || b.progress - a.progress)
+        .slice(0, 4),
+    [achievements],
+  );
 
   return (
     <>
-      <View style={styles.userBlock}>
+      {/* ── Identidade ──────────────────────────────────────────────── */}
+      <View style={styles.identity}>
         {editable ? (
-          <Pressable onPress={onChangePhoto} style={styles.avatarWrap}>
-            <Avatar uri={user.avatar} size={104} bordered />
+          <Pressable
+            onPress={onChangePhoto}
+            style={styles.avatarWrap}
+            accessibilityRole="button"
+            accessibilityLabel="Alterar foto de perfil"
+          >
+            <Avatar uri={user.avatar} size={96} bordered />
             <View style={styles.cameraBadge}>
-              <CameraIcon size={14} color={colors.textInverse} />
+              <CameraIcon size={14} color={t.text.onAccent} />
             </View>
           </Pressable>
         ) : (
-          <Avatar uri={user.avatar} size={104} bordered />
+          <Avatar uri={user.avatar} size={96} bordered />
         )}
-        <View style={styles.userText}>
-          <Text style={styles.displayName} numberOfLines={1}>{user.name}</Text>
-          <Text style={styles.handle} numberOfLines={1}>
-            @{user.username}{user.city ? ` • ${user.city}` : ''}
+
+        <Text style={styles.name} numberOfLines={2}>
+          {user.name}
+        </Text>
+        <Text style={styles.handle} numberOfLines={1}>
+          @{user.username}
+          {user.city ? ` · ${user.city}` : ''}
+        </Text>
+        {!!user.bio && (
+          <Text style={styles.bio} numberOfLines={3}>
+            {user.bio}
           </Text>
-          {!!user.bio && <Text style={styles.bio} numberOfLines={3}>{user.bio}</Text>}
-        </View>
+        )}
       </View>
 
-      {/* Só dois números, grandes: é o que alguém quer saber de um perfil. */}
-      <View style={styles.followRow}>
-        <View style={styles.followItem}>
-          <Text style={styles.followValue}>{compact(user.reviewCount)}</Text>
-          <Text style={styles.followLabel}>REVIEWS</Text>
-        </View>
-        <View style={styles.followItem}>
-          <Text style={styles.followValue}>{compact(user.followers)}</Text>
-          <Text style={styles.followLabel}>SEGUIDORES</Text>
-        </View>
+      {/* Três números, tabulares. O §3 pede algarismos tabulares em dados —
+          sem eles as colunas dançam quando os valores mudam. */}
+      <View style={styles.numbers}>
+        <Stat value={compact(user.reviewCount)} label="avaliações" />
+        <View style={styles.numbersDivider} />
+        <Stat value={compact(user.placesVisited)} label="lugares" />
+        <View style={styles.numbersDivider} />
+        <Stat value={compact(user.followers)} label="seguidores" />
       </View>
 
       {editable && (
-        <Pressable
+        <NomaButton
+          label="Editar perfil"
+          variant="secondary"
+          fullWidth
+          icon={(c, s) => <EditIcon size={s} color={c} />}
           onPress={() => router.push('/edit-profile')}
-          style={({ pressed }) => [styles.editBtn, { opacity: pressed ? 0.9 : 1 }]}
-        >
-          <EditIcon size={17} color="#FFFFFF" />
-          <Text style={styles.editBtnText}>Editar Perfil</Text>
-        </Pressable>
+          style={styles.editBtn}
+        />
       )}
 
       {!!actions && <View style={styles.actions}>{actions}</View>}
 
-      {/* Resumo */}
+      {/* ── Estatísticas ────────────────────────────────────────────── */}
       <View style={styles.section}>
-        <SectionHeader title="Estatísticas" />
+        <NomaSectionHeader title="Estatísticas" />
 
-        {/* Sem reviews não há o que resumir: um empty state só para a seção toda. */}
         {reviews.length === 0 ? (
-          <EmptyState
+          <NomaEmptyState
             compact
-            icon={<ChartIcon size={22} color={colors.textTertiary} />}
+            icon={(c, s) => <ChartIcon size={s} color={c} />}
             title="Sem estatísticas ainda"
             text={
               editable
-                ? 'Publique seu primeiro review para ver seu lugar mais visitado e a distribuição das suas notas.'
-                : 'O resumo aparece quando este usuário publicar reviews.'
+                ? 'Publique sua primeira avaliação para ver seu lugar mais visitado e a distribuição das suas notas.'
+                : 'O resumo aparece quando esta pessoa publicar avaliações.'
             }
             actionLabel={editable ? 'Avaliar um lugar' : undefined}
-            onActionPress={
+            onAction={
               editable
                 ? () => router.push({ pathname: '/review/search', params: { mode: 'review' } })
                 : undefined
             }
           />
         ) : (
-          <View style={styles.statsCard}>
+          <View style={styles.card}>
             {!!stats.mostVisitedPlace && (
               <>
-                <Text style={styles.statsOverline}>Lugar favorito</Text>
+                <Text style={styles.overline}>Mesa frequente</Text>
                 <Pressable
                   onPress={() => router.push(`/place/${stats.mostVisitedPlace!.id}`)}
-                  style={({ pressed }) => [styles.statsInner, { opacity: pressed ? 0.9 : 1 }]}
+                  style={({ pressed }) => [styles.favRow, { opacity: pressed ? 0.9 : 1 }]}
                 >
                   <PlaceImage
                     place={stats.mostVisitedPlace}
-                    style={styles.statsThumb}
-                    borderRadius={10}
+                    style={styles.favThumb}
+                    borderRadius={radius.xs}
                   />
-                  <View style={{ flex: 1, minWidth: 0 }}>
-                    <View style={styles.statsNameRow}>
-                      <Text style={styles.statsName} numberOfLines={1}>
-                        {stats.mostVisitedPlace.name}
-                      </Text>
-                      {stats.mostVisitedPlace.reviewCount > 0 && (
-                        <View style={styles.statsRating}>
-                          <StarIcon size={13} color={colors.star} />
-                          <Text style={styles.statsRatingText}>
-                            {stats.mostVisitedPlace.rating.toFixed(1)}
-                          </Text>
-                        </View>
-                      )}
-                    </View>
-                    <Text style={styles.statsMeta} numberOfLines={1}>
-                      {stats.mostVisitedPlace.neighborhood} •{' '}
+                  <View style={styles.favBody}>
+                    <Text style={styles.favTitle} numberOfLines={1}>
+                      {stats.mostVisitedPlace.name}
+                    </Text>
+                    <Text style={styles.meta} numberOfLines={1}>
+                      {stats.mostVisitedPlace.neighborhood} ·{' '}
                       {cuisineLabel(stats.mostVisitedPlace.cuisine[0]) ||
                         categoryLabel(stats.mostVisitedPlace.category)}
                     </Text>
-                    <View style={styles.statsVisitRow}>
-                      <View style={styles.visitPill}>
-                        <Text style={styles.visitPillText}>
-                          {visitsLabel(stats.mostVisitedPlaceVisits ?? 0)}
-                        </Text>
-                      </View>
-                      <Text style={styles.statsHint}>Mesa frequente</Text>
-                    </View>
+                    <Text style={[styles.pill, tabularNums]}>
+                      {visitsLabel(stats.mostVisitedPlaceVisits ?? 0)}
+                    </Text>
                   </View>
                 </Pressable>
-
-                <View style={styles.statsDivider} />
+                <View style={styles.divider} />
               </>
             )}
 
-            <View style={styles.statsHeadRow}>
-              <Text style={styles.statsOverline}>Distribuição de avaliações</Text>
-              <View style={styles.statsAveragePill}>
-                <Text style={styles.statsAverage}>Média geral:</Text>
-                <StarIcon size={12} color={colors.star} />
-                <Text style={styles.statsAverageValue}>{stats.averageRating.toFixed(1)}</Text>
-              </View>
+            <View style={styles.cardHead}>
+              <Text style={styles.overline}>Distribuição das suas notas</Text>
+              {/* `individual`: é a média das notas que ESTA pessoa deu, não a
+                  média de um lugar. O §8 não deixa as duas se parecerem. */}
+              <NomaRatingBadge kind="individual" value={stats.averageRating} size="sm" />
             </View>
             <RatingHistogram data={stats.ratingDistribution ?? []} />
 
             {!!stats.topCuisines?.[0] && (
               <>
-                <View style={styles.statsDivider} />
-                <Text style={styles.statsOverline}>Categoria favorita</Text>
-                <View style={styles.statsInner}>
+                <View style={styles.divider} />
+                <Text style={styles.overline}>Cozinha favorita</Text>
+                <View style={styles.tasteRow}>
                   <View style={styles.tasteIcon}>
-                    <GlassIcon size={18} color={colors.bordeaux ?? colors.accent} />
+                    <GlassIcon size={18} color={t.accent.ink} />
                   </View>
-                  <Text style={styles.tasteName} numberOfLines={1}>
+                  <Text style={styles.favTitle} numberOfLines={1}>
                     {cuisineLabel(stats.topCuisines[0].cuisine)}
                   </Text>
                 </View>
@@ -259,33 +233,28 @@ export function ProfileBody({
         )}
       </View>
 
-      {/* Conquistas */}
+      {/* ── Conquistas ──────────────────────────────────────────────── */}
       <View style={styles.section}>
-        <SectionHeader
+        <NomaSectionHeader
           title="Conquistas"
           actionLabel={editable && achievements.length > 0 ? 'Ver tudo' : undefined}
           onActionPress={editable ? () => router.push('/achievements') : undefined}
         />
-        {/* A tela de conquistas mostra as do usuário logado: atalhos só no próprio perfil. */}
         {achievements.length === 0 ? (
-          <EmptyState
+          <NomaEmptyState
             compact
-            icon={<TrophyIcon size={24} color={colors.textTertiary} />}
+            icon={(c, s) => <TrophyIcon size={s} color={c} />}
             title="Nenhuma conquista ainda"
             text={
               editable
-                ? 'As conquistas aparecem conforme os reviews vão sendo publicados.'
-                : 'Este usuário ainda não tem conquistas.'
+                ? 'As conquistas aparecem conforme as avaliações vão sendo publicadas.'
+                : 'Esta pessoa ainda não tem conquistas.'
             }
-            actionLabel={editable ? 'Ver todas as conquistas' : undefined}
-            onActionPress={editable ? () => router.push('/achievements') : undefined}
           />
         ) : (
-          // Grade de duas colunas: as quatro conquistas aparecem de uma vez, sem
-          // rolagem lateral escondendo metade delas.
-          <View style={styles.achievementGrid}>
+          <View style={styles.grid}>
             {achievementPreview.map((a) => (
-              <View key={a.category} style={styles.achievementGridCell}>
+              <View key={a.category} style={styles.gridCell}>
                 <TieredAchievementCard item={a} tile />
               </View>
             ))}
@@ -293,29 +262,25 @@ export function ProfileBody({
         )}
       </View>
 
-      {/* Favoritos */}
+      {/* ── Favoritos ───────────────────────────────────────────────── */}
       <View style={styles.section}>
-        <SectionHeader
-          title="Lugares Favoritos"
+        <NomaSectionHeader
+          title="Lugares favoritos"
           actionLabel={editable ? `Ver todos (${favorites.length})` : undefined}
-          onActionPress={
-            editable
-              ? () => router.push('/favorites')
-              : undefined
-          }
+          onActionPress={editable ? () => router.push('/favorites') : undefined}
         />
         {favorites.length === 0 && !editable ? (
-          <EmptyState
+          <NomaEmptyState
             compact
-            icon={<HeartFilledIcon size={22} color={colors.textTertiary} />}
+            icon={(c, s) => <HeartFilledIcon size={s} color={c} />}
             title="Nenhum favorito ainda"
-            text="Este usuário ainda não escolheu favoritos."
+            text="Esta pessoa ainda não escolheu favoritos."
           />
         ) : (
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{ gap: spacing.md, paddingRight: spacing.lg }}
+            contentContainerStyle={styles.favStrip}
           >
             {visibleFavorites.map((p) => (
               <Pressable
@@ -323,87 +288,91 @@ export function ProfileBody({
                 onPress={() => router.push(`/place/${p.id}`)}
                 style={({ pressed }) => [styles.favCard, { opacity: pressed ? 0.9 : 1 }]}
               >
-                <View style={styles.favImgWrap}>
-                  <PlaceImage place={p} style={styles.favImg} borderRadius={20} />
-                  <View style={styles.favVisitPill}>
-                    <Text style={styles.visitPillText}>
-                      {visitsLabel(countVisits(reviews, user.id, p.id))}
-                    </Text>
-                  </View>
-                </View>
-                <Text style={styles.favName} numberOfLines={1}>{p.name}</Text>
+                <PlaceImage place={p} style={styles.favImg} borderRadius={radius.md} />
+                <Text style={styles.favName} numberOfLines={1}>
+                  {p.name}
+                </Text>
+                <Text style={[styles.favVisits, tabularNums]} numberOfLines={1}>
+                  {visitsLabel(countVisits(reviews, user.id, p.id))}
+                </Text>
               </Pressable>
             ))}
 
-            {/* Quatro espaços: os vazios viram atalhos para adicionar. */}
+            {/* Os espaços vazios viram atalhos para adicionar. */}
             {editable &&
-              Array.from({ length: Math.max(0, MAX_FAVORITES - visibleFavorites.length) }, (_, i) => (
-                <Pressable
-                  key={`slot-${i}`}
-                  onPress={() => router.push('/favorites')}
-                  style={({ pressed }) => [styles.addFavoriteCard, { opacity: pressed ? 0.9 : 1 }]}
-                  accessibilityLabel="Adicionar favorito"
-                >
-                  <View style={styles.addFavoriteIconWrap}>
-                    <Text style={styles.addFavoriteIcon}>+</Text>
-                  </View>
-                </Pressable>
-              ))}
+              Array.from(
+                { length: Math.max(0, MAX_FAVORITES - visibleFavorites.length) },
+                (_, i) => (
+                  <Pressable
+                    key={`slot-${i}`}
+                    onPress={() => router.push('/favorites')}
+                    style={({ pressed }) => [styles.favSlot, { opacity: pressed ? 0.9 : 1 }]}
+                    accessibilityRole="button"
+                    accessibilityLabel="Adicionar favorito"
+                  >
+                    <Text style={styles.favSlotPlus}>+</Text>
+                  </Pressable>
+                ),
+              )}
           </ScrollView>
         )}
       </View>
 
-      {/* Listas */}
+      {/* ── Listas ──────────────────────────────────────────────────── */}
       <View style={styles.section}>
-        <SectionHeader title="Listas" />
+        <NomaSectionHeader title="Listas" />
         {lists.length === 0 ? (
-          <EmptyState
+          <NomaEmptyState
             compact
-            icon={<ListIcon size={22} color={colors.textTertiary} />}
+            icon={(c, s) => <ListIcon size={s} color={c} />}
             title="Nenhuma lista ainda"
             text={
               editable
                 ? 'Reúna seus lugares favoritos em uma lista.'
-                : 'Este usuário ainda não criou listas públicas.'
+                : 'Esta pessoa ainda não criou listas públicas.'
             }
             actionLabel={editable ? 'Criar lista' : undefined}
-            onActionPress={editable ? () => router.push('/list/new') : undefined}
+            onAction={editable ? () => router.push('/list/new') : undefined}
           />
         ) : (
-          <View style={{ gap: spacing.md }}>
+          <View style={styles.stack}>
             {lists.map((l) => (
-              <CuratedListCard key={l.id} list={l} />
+              <NomaTrendingListCard
+                key={l.id}
+                title={l.title}
+                coverImage={listCoverImage(l)}
+                placeCount={l.placeIds.length}
+                onPress={() => router.push(`/collection/${l.id}`)}
+              />
             ))}
           </View>
         )}
       </View>
 
-      {/* Reviews */}
+      {/* ── Avaliações ──────────────────────────────────────────────── */}
       <View style={styles.section}>
-        <SectionHeader
-          title="Últimas Avaliações"
+        <NomaSectionHeader
+          title="Últimas avaliações"
           actionLabel={reviews.length > 0 ? `Histórico (${reviews.length})` : undefined}
           onActionPress={
             reviews.length > 0 ? () => router.push(`/user/${user.id}/reviews`) : undefined
           }
         />
         {reviews.length === 0 ? (
-          <EmptyState
+          <NomaEmptyState
             compact
-            icon={<StarIcon size={22} color={colors.textTertiary} />}
-            title={editable ? 'Você ainda não publicou reviews' : 'Sem reviews ainda'}
-            text={
-              editable ? 'Avalie um lugar para começar seu histórico.' : undefined
-            }
+            icon={(c, s) => <StarIcon size={s} color={c} />}
+            title={editable ? 'Você ainda não publicou avaliações' : 'Sem avaliações ainda'}
+            text={editable ? 'Avalie um lugar para começar seu histórico.' : undefined}
             actionLabel={editable ? 'Avaliar um lugar' : undefined}
-            onActionPress={
+            onAction={
               editable
                 ? () => router.push({ pathname: '/review/search', params: { mode: 'review' } })
                 : undefined
             }
           />
         ) : (
-          <View style={{ gap: spacing.sm }}>
+          <View style={styles.stack}>
             {reviews.map((r) => (
               <CompactReviewCard key={r.id} review={r} visit={visits.get(r.id)} detailed />
             ))}
@@ -414,307 +383,23 @@ export function ProfileBody({
   );
 }
 
+function Stat({ value, label }: { value: string; label: string }) {
+  return (
+    <View style={styles.stat}>
+      <Text style={[styles.statValue, tabularNums]}>{value}</Text>
+      <Text style={styles.statLabel}>{label}</Text>
+    </View>
+  );
+}
+
 export default ProfileBody;
 
-const styles = themed((colors) => ({
-  favCard: {
-    width: 168,
-  },
-  favImg: {
-    width: '100%',
-    height: '100%',
-  },
-  favName: {
-    ...typography['body-lg'],
-    fontSize: 15,
-    fontWeight: '400',
-    color: colors['charcoal-ink'] ?? colors.textPrimary,
-  },
-  favMeta: {
-    ...typography['body-md'],
-    fontSize: 13,
-    color: colors['on-surface-variant'] ?? colors.textSecondary,
-    marginTop: 2,
-  },
-  favImgWrap: {
-    width: '100%',
-    aspectRatio: 1,
-    borderRadius: 20,
-    overflow: 'hidden',
-    marginBottom: spacing.sm,
-  },
-  favRatingPill: {
-    position: 'absolute',
-    top: 8,
-    right: 8,
-    flexDirection: 'row',
+const styles = styled((t) => ({
+  // ── Identidade ────────────────────────────────────────────────────
+  identity: {
     alignItems: 'center',
-    gap: 3,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 999,
-    backgroundColor: 'rgba(255,255,255,0.94)',
-  },
-  favVisits: {
-    ...typography['meta-data'],
-    fontSize: 12,
-    fontWeight: '400',
-    color: colors.bordeaux ?? colors.accent,
-    marginTop: 3,
-  },
-  curated: {
-    minHeight: 112,
-    borderRadius: 14,
-    overflow: 'hidden',
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: spacing.md,
-    gap: spacing.sm,
-    backgroundColor: colors.primary ?? colors.bordeaux,
-  },
-  curatedImg: {
-    ...StyleSheet.absoluteFill,
-    width: '100%',
-    height: '100%',
-  },
-  // Véu mais leve que antes (0.80): a foto da capa precisa aparecer.
-  curatedScrim: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(63,14,26,0.52)',
-  },
-  curatedBody: {
-    flex: 1,
-    minWidth: 0,
-  },
-  curatedTitle: {
-    ...typography['display-hero'],
-    fontSize: 19,
-    lineHeight: 24,
-    color: '#FFFFFF',
-    marginTop: 3,
-  },
-  curatedMeta: {
-    ...typography['body-md'],
-    fontSize: 13,
-    color: 'rgba(255,255,255,0.72)',
-    marginTop: 4,
-  },
-  curatedLikes: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    alignSelf: 'flex-end',
-  },
-  curatedLikesText: {
-    ...typography['meta-data'],
-    fontSize: 12,
-    fontWeight: '400',
-    color: 'rgba(255,255,255,0.8)',
-  },
-  achievementGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.md,
-  },
-  achievementGridCell: {
-    // Duas por linha, descontando o gap entre as colunas.
-    width: '48%',
-    flexGrow: 1,
-    flexDirection: 'row',
-  },
-  displayName: {
-    ...typography['display-hero'],
-    fontSize: 27,
-    lineHeight: 33,
-    letterSpacing: -0.4,
-    textAlign: 'center',
-    color: colors['charcoal-ink'] ?? colors.textPrimary,
-  },
-  handle: {
-    ...typography['body-lg'],
-    fontSize: 15,
-    textAlign: 'center',
-    color: colors['on-surface-variant'] ?? colors.textSecondary,
-    marginTop: 2,
-  },
-  followRow: {
-    flexDirection: 'row',
-    borderRadius: 14,
-    paddingVertical: spacing.md,
-    marginBottom: spacing.md,
-    backgroundColor: colors['surface-container'] ?? colors.surfaceAlt,
-  },
-  followItem: {
-    flex: 1,
-    alignItems: 'center',
-    gap: 2,
-  },
-  followValue: {
-    ...typography['headline-lg'],
-    fontSize: 25,
-    color: colors.primary ?? colors.bordeaux,
-  },
-  followLabel: {
-    ...typography['meta-caps'],
-    fontSize: 10,
-    letterSpacing: 1,
-    color: colors['on-surface-variant'] ?? colors.textSecondary,
-  },
-  editBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
-    paddingVertical: 15,
-    borderRadius: 14,
-    marginBottom: spacing.xl,
-    backgroundColor: colors.primary ?? colors.bordeaux,
-  },
-  editBtnText: {
-    ...typography['body-lg'],
-    fontSize: 16,
-    fontWeight: '400',
-    color: '#FFFFFF',
-  },
-  statsCard: {
-    backgroundColor: colors['surface-container-lowest'] ?? colors.surface,
-    borderRadius: 16,
-    padding: spacing.lg,
-  },
-  statsOverline: {
-    ...typography['label-caps'],
-    fontSize: 10,
-    letterSpacing: 1,
-    color: colors['on-surface-variant'] ?? colors.textSecondary,
-    marginBottom: spacing.sm,
-  },
-  statsHeadRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  statsAveragePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 999,
-    marginBottom: spacing.sm,
-    backgroundColor: colors['surface-container'] ?? colors.surfaceAlt,
-  },
-  statsAverage: {
-    ...typography['body-md'],
-    fontSize: 13,
-    color: colors['on-surface-variant'] ?? colors.textSecondary,
-  },
-  statsAverageValue: {
-    ...typography['body-md'],
-    fontSize: 13,
-    fontWeight: '400',
-    color: colors['charcoal-ink'] ?? colors.textPrimary,
-  },
-  tasteName: {
-    ...typography['body-lg'],
-    fontSize: 16,
-    flex: 1,
-    minWidth: 0,
-    color: colors['charcoal-ink'] ?? colors.textPrimary,
-  },
-  statsInner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    padding: spacing.sm,
-    borderRadius: 12,
-    backgroundColor: colors['surface-container'] ?? colors.surfaceAlt,
-  },
-  statsThumb: {
-    width: 72,
-    height: 62,
-  },
-  statsNameRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  statsName: {
-    ...typography['body-lg'],
-    fontSize: 17,
-    fontWeight: '400',
-    color: colors['charcoal-ink'] ?? colors.textPrimary,
-    flex: 1,
-  },
-  statsRating: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-  },
-  statsRatingText: {
-    ...typography['body-md'],
-    fontWeight: '400',
-    color: colors.bordeaux ?? colors.accent,
-  },
-  statsMeta: {
-    ...typography['body-md'],
-    fontSize: 13,
-    color: colors['on-surface-variant'] ?? colors.textSecondary,
-    marginTop: 2,
-  },
-  statsVisitRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    marginTop: 6,
-  },
-  favVisitPill: {
-    position: 'absolute',
-    right: spacing.sm,
-    bottom: spacing.sm,
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: 999,
-    backgroundColor: colors.bordeauxSoft ?? colors.surfaceAlt,
-  },
-  visitPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: 999,
-    backgroundColor: colors.bordeauxSoft ?? colors.surfaceAlt,
-  },
-  visitPillText: {
-    ...typography['meta-data'],
-    fontSize: 11,
-    fontWeight: '400',
-    color: colors.bordeaux ?? colors.accent,
-  },
-  statsHint: {
-    ...typography['meta-data'],
-    fontStyle: 'italic',
-    color: colors.textTertiary,
-  },
-  statsDivider: {
-    height: 1,
-    marginVertical: spacing.lg,
-    backgroundColor: colors['divider-silk'] ?? colors.divider,
-  },
-  tasteIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.bordeauxSoft ?? colors.surfaceAlt,
-  },
-  // Foto centralizada com o @ logo abaixo — nada de cabeçalho em duas colunas.
-  // Foto centralizada, nome logo abaixo: a identidade antes dos números.
-  userBlock: {
-    alignItems: 'center',
-    gap: spacing.md,
-    marginBottom: spacing.lg,
+    gap: spacing.xs,
+    paddingBottom: spacing.xl,
   },
   avatarWrap: {
     position: 'relative',
@@ -723,69 +408,189 @@ const styles = themed((colors) => ({
     position: 'absolute',
     right: -2,
     bottom: -2,
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: colors.accent,
+    width: 30,
+    height: 30,
+    borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: t.accent.fill,
     borderWidth: 2,
-    borderColor: colors.background,
+    borderColor: t.bg.canvas,
   },
-  userText: {
-    alignSelf: 'stretch',
-    minWidth: 0,
-    alignItems: 'center',
-  },
-  bio: {
-    ...typography['body-md'],
-    fontSize: 14,
-    lineHeight: 20,
+  name: {
+    ...typography.h1,
+    color: t.text.primary,
     textAlign: 'center',
-    color: colors['on-surface-variant'] ?? colors.textSecondary,
-    marginTop: 6,
-  },
-  actions: {
     marginTop: spacing.md,
   },
-  section: {
-    marginTop: spacing['2xl'],
+  handle: {
+    ...typography.body,
+    color: t.text.secondary,
   },
-  // Sem altura fixa: estica até a altura dos cards preenchidos ao lado.
-  addFavoriteCard: {
-    width: 160,
-    minHeight: 150,
-    borderRadius: radius.md,
-    borderWidth: 1.5,
-    borderColor: colors.bordeaux ?? colors.accent,
-    borderStyle: 'dashed',
-    backgroundColor: colors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
+  bio: {
+    ...typography.body,
+    color: t.text.secondary,
+    textAlign: 'center',
+    maxWidth: 320,
+    marginTop: spacing.xs,
   },
-  addFavoriteIconWrap: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: colors.bordeaux ?? colors.accent,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  addFavoriteIcon: {
-    color: colors.textInverse,
-    fontSize: 30,
-    lineHeight: 30,
-    fontWeight: '500',
-  },
-  favRating: {
+
+  numbers: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 3,
+    justifyContent: 'center',
+    paddingVertical: spacing.lg,
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+    borderColor: t.border.subtle,
   },
-  // Same treatment as the rating in "Seus reviews" (CompactReviewCard).
-  favRatingText: {
-    ...typography['meta-data'],
-    color: colors['charcoal-ink'] || colors.textPrimary,
-    fontSize: 12,
+  numbersDivider: {
+    width: 1,
+    height: 28,
+    backgroundColor: t.border.subtle,
+  },
+  stat: {
+    flex: 1,
+    alignItems: 'center',
+  },
+  statValue: {
+    ...typography.h3,
+    color: t.text.primary,
+  },
+  statLabel: {
+    ...typography.micro,
+    color: t.text.muted,
+  },
+  editBtn: {
+    marginTop: spacing.lg,
+  },
+  actions: {
+    marginTop: spacing.lg,
+  },
+
+  // ── Seções ────────────────────────────────────────────────────────
+  section: {
+    marginTop: spacing['3xl'],
+  },
+  stack: {
+    gap: spacing.md,
+  },
+  card: {
+    padding: spacing.lg,
+    borderRadius: radius.md,
+    backgroundColor: t.bg.surface,
+    borderWidth: 1,
+    borderColor: t.border.subtle,
+    gap: spacing.md,
+  },
+  cardHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
+  },
+  overline: {
+    ...typography.micro,
+    textTransform: 'uppercase',
+    letterSpacing: 0.8,
+    color: t.text.muted,
+  },
+  divider: {
+    height: 1,
+    backgroundColor: t.border.subtle,
+  },
+  meta: {
+    ...typography.caption,
+    color: t.text.secondary,
+  },
+
+  favRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  favThumb: {
+    width: 64,
+    height: 64,
+  },
+  favBody: {
+    flex: 1,
+    minWidth: 0,
+    gap: 2,
+  },
+  favTitle: {
+    ...typography.cardTitle,
+    color: t.text.primary,
+  },
+  pill: {
+    ...typography.micro,
+    color: t.accent.ink,
+    alignSelf: 'flex-start',
+    paddingVertical: 2,
+    paddingHorizontal: spacing.sm,
+    borderRadius: radius.pill,
+    backgroundColor: t.accent.subtle,
+    marginTop: 2,
+  },
+
+  tasteRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  tasteIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: t.accent.subtle,
+  },
+
+  grid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.md,
+  },
+  gridCell: {
+    width: '48%',
+    flexGrow: 1,
+  },
+
+  favStrip: {
+    gap: spacing.md,
+    paddingRight: spacing.lg,
+  },
+  favCard: {
+    width: 132,
+    gap: spacing.xs,
+  },
+  favImg: {
+    width: 132,
+    height: 132,
+  },
+  favName: {
+    ...typography.bodyMedium,
+    color: t.text.primary,
+  },
+  favVisits: {
+    ...typography.micro,
+    color: t.text.muted,
+    marginTop: -2,
+  },
+  favSlot: {
+    width: 132,
+    height: 132,
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: t.border.strong,
+    backgroundColor: t.bg.surfaceAlt,
+  },
+  favSlotPlus: {
+    ...typography.h1,
+    color: t.text.muted,
   },
 }));
