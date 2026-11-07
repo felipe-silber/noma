@@ -11,6 +11,7 @@
     "check:contrast": "tsc scripts/check-contrast.ts --ignoreConfig --ignoreDeprecations 6.0 --outDir .cache/ds --module commonjs --target es2020 --moduleResolution node --skipLibCheck && node .cache/ds/scripts/check-contrast.js"
   },
   "dependencies": {
+    "@gorhom/bottom-sheet": "^5.2.14",
     "@react-native-async-storage/async-storage": "2.2.0",
     "buffer": "^6.0.3",
     "expo": "~58.0.0",

@@ -1,178 +1,179 @@
-export const lightColors = {
-  // Core surfaces
-  background: '#fdf9f5',
-  surface: '#FBF7F3',
-  surfaceAlt: '#f5f0eb',
-  surfaceDark: '#1C1B17',
-  'surface-dim': '#ddd9d6',
-  'surface-bright': '#fdf9f5',
-  'surface-container-lowest': '#ffffff',
-  'surface-container-low': '#f7f3ef',
-  'surface-container': '#f1ede9',
-  'surface-container-high': '#ebe7e4',
-  'surface-container-highest': '#e5e2de',
+import {
+  darkTheme,
+  elevationDark,
+  elevationLight,
+  getTheme,
+  lightTheme,
+  setActiveScheme,
+  type ActiveTheme,
+  type ColorScheme,
+} from '@/design-system';
 
-  // Text / on-surface
-  'on-surface': '#1c1c19',
-  'on-surface-variant': '#544244',
-  'inverse-surface': '#31302e',
-  'inverse-on-surface': '#f4f0ec',
-
-  // Borders / dividers
-  outline: '#877273',
-  'outline-variant': '#dac0c2',
-  divider: '#E8E0DA',
-
-  // Primary / accents
-  'surface-tint': '#9a414f',
-  primary: '#5d1223',
-  'on-primary': '#ffffff',
-  'primary-container': '#7b2938',
-  'on-primary-container': '#ff95a3',
-  'inverse-primary': '#ffb2ba',
-
-  secondary: '#99452d',
-  'on-secondary': '#ffffff',
-  'secondary-container': '#ff9477',
-  'on-secondary-container': '#762b16',
-
-  tertiary: '#00381b',
-  'on-tertiary': '#ffffff',
-  'tertiary-container': '#00512a',
-  'on-tertiary-container': '#7dc391',
-
-  // Errors / semantic
-  error: '#ba1a1a',
-  'on-error': '#ffffff',
-  'error-container': '#ffdad6',
-  'on-error-container': '#93000a',
-
-  // Utility / legacy tokens (kept for compatibility)
-  textPrimary: '#1c1c19',
-  textSecondary: '#544244',
-  textTertiary: '#A39C8D',
-  textInverse: '#f4f0ec',
-
-  border: '#E8E0DA',
-  borderStrong: '#877273',
-
-  // Named accents from DESIGN
-  bordeaux: '#7B2938',
-  accent: '#7B2938',
-  accentDark: '#6E3528',
-  accentSoft: '#F0E2D8',
-  /** Rosé translúcido do bordô — fundo dos cards de nota na tela de review. */
-  bordeauxSoft: '#F8EDEE',
-  bordeauxSoftStrong: '#F3E2E4',
-  'paper-cream': '#FBF7F3',
-  'charcoal-ink': '#282324',
-  'divider-silk': '#E8E0DA',
-
-  olive: '#5E6B4A',
-  oliveSoft: '#E4E5D6',
-
-  // Tons dos ícones de conquista: fundo claro do círculo + cor do ícone.
-  tintPeach: '#F7E6DC',
-  tintPeachInk: '#7B2938',
-  tintRose: '#F6E3E6',
-  tintRoseInk: '#7B2938',
-  tintMint: '#DDEFE7',
-  tintMintInk: '#1F5A45',
-  tintLavender: '#E7E5F4',
-  tintLavenderInk: '#35336B',
-  tintGold: '#F5ECD6',
-  tintGoldInk: '#7A5B14',
-  /** Amarelo das estrelas de nota. Vale para todo o sistema de avaliação. */
-  star: '#F0B429',
-  /** Estrela vazia / trilho da meia estrela. */
-  starTrack: '#DED4C8',
-  success: '#5E6B4A',
-  danger: '#ba1a1a',
-  info: '#6E93A4',
-
-  // misc
-  overlay: 'rgba(28, 27, 23, 0.5)',
-  overlayLight: 'rgba(28, 27, 23, 0.08)',
-  shadow: 'rgba(28, 27, 23, 0.06)',
-};
+/**
+ * ─────────────────────────────────────────────────────────────────────────
+ * CAMADA DE COMPATIBILIDADE — temporária
+ *
+ * Os nomes de token exportados daqui são os três sistemas que o app
+ * acumulou antes do redesign: Material (`surface-container-lowest`), legado
+ * (`textPrimary`) e meio-DS (`bordeaux`, `charcoal-ink`). Cada um é agora
+ * apenas um apelido para um token semântico de `@/design-system`.
+ *
+ * Isto existe por um motivo só: as 25 telas ainda não redesenhadas importam
+ * estes nomes. Em vez de reescrevê-las todas de uma vez, elas passam a
+ * desenhar com as cores novas sem nenhuma edição.
+ *
+ * NÃO USE ESTES NOMES EM CÓDIGO NOVO. Importe de `@/design-system`:
+ *
+ *     import { styled, theme } from '@/design-system';
+ *
+ * Este arquivo encolhe conforme as telas migram, e some quando a última
+ * sair. Para ver o que falta:
+ *
+ *     grep -rl "@/theme" src app
+ * ─────────────────────────────────────────────────────────────────────────
+ */
 
 export type ColorToken = string;
 export type Palette = Record<string, string>;
+export type { ColorScheme };
 
 /**
- * Dark theme — soft graphite background, dark gray cards, off-white text and the
- * terracotta/gold accent kept. `surfaceDark` flips to an off-white so elements
- * built as "inverted" surfaces (primary buttons, badges, active tab underline)
- * stay legible with `textInverse`.
+ * Mapeia os tokens antigos sobre o tema novo.
+ *
+ * Onde o nome antigo não tem equivalente semântico — `olive`, os `tint*` das
+ * conquistas — ele cai no token mais próximo em papel, não em matiz. O
+ * resultado é uma paleta mais contida do que a anterior, o que é a intenção.
  */
-export const darkColors: Palette = {
-  background: '#141310',
-  surface: '#1F1D18',
-  surfaceAlt: '#2B2823',
-  surfaceDark: '#ECE6D8',
+function buildPalette(t: ActiveTheme): Palette {
+  const dark = t.scheme === 'dark';
 
-  textPrimary: '#F2ECDF',
-  textSecondary: '#A8A294',
-  textTertiary: '#746F63',
-  textInverse: '#1C1B17',
+  return {
+    // ── Superfícies ──────────────────────────────────────────────────────
+    background: t.bg.canvas,
+    surface: t.bg.surface,
+    surfaceAlt: t.bg.surfaceAlt,
+    /** Superfície "invertida": fundo escuro no claro, claro no escuro. */
+    surfaceDark: dark ? t.text.primary : t.text.primary,
+    'paper-cream': t.bg.surface,
+    'surface-container-lowest': t.bg.surface,
+    'surface-container-low': t.bg.surface,
+    'surface-container': t.bg.canvas,
+    'surface-container-high': t.bg.surfaceAlt,
+    'surface-container-highest': t.bg.surfaceAlt,
+    'surface-dim': t.bg.surfaceAlt,
+    'surface-bright': t.bg.surface,
+    'surface-tint': t.accent.ink,
+    'inverse-surface': t.text.primary,
+    'inverse-on-surface': t.bg.surface,
 
-  border: '#2E2A24',
-  borderStrong: '#3A352D',
-  divider: '#262320',
+    // ── Texto ────────────────────────────────────────────────────────────
+    textPrimary: t.text.primary,
+    textSecondary: t.text.secondary,
+    textTertiary: t.text.muted,
+    textInverse: t.bg.surface,
+    'on-surface': t.text.primary,
+    'on-surface-variant': t.text.secondary,
+    'charcoal-ink': t.text.primary,
 
-  accent: '#B86A54',
-  accentDark: '#D79B80',
-  accentSoft: '#382A24',
+    // ── Bordas ───────────────────────────────────────────────────────────
+    border: t.border.subtle,
+    borderStrong: t.border.strong,
+    divider: t.border.subtle,
+    'divider-silk': t.border.subtle,
+    outline: t.border.strong,
+    'outline-variant': t.border.subtle,
 
-  bordeaux: '#D98A96',
-  bordeauxSoft: '#33252A',
-  bordeauxSoftStrong: '#3D2C31',
+    // ── Acento ───────────────────────────────────────────────────────────
+    // `accent` e `bordeaux` eram usados tanto como fundo quanto como texto,
+    // sem distinção. Apontam para `ink`: é o uso mais frequente e o único
+    // dos dois em que apontar para o token errado reprova em contraste.
+    primary: t.accent.ink,
+    accent: t.accent.ink,
+    bordeaux: t.accent.ink,
+    accentDark: t.accent.strong,
+    'primary-container': t.accent.strong,
+    'primary-fixed': t.accent.fill,
+    'inverse-primary': t.accent.subtle,
+    'on-primary': t.text.onAccent,
+    'on-primary-container': t.text.onAccent,
+    accentSoft: t.accent.subtle,
+    bordeauxSoft: t.accent.subtle,
+    bordeauxSoftStrong: t.accent.subtle,
 
-  olive: '#8A9A6F',
-  oliveSoft: '#2C3324',
+    secondary: t.accent.ink,
+    'on-secondary': t.text.onAccent,
+    'secondary-container': t.accent.subtle,
+    'on-secondary-container': t.accent.ink,
+    tertiary: t.status.success,
+    'on-tertiary': t.text.onAccent,
+    'tertiary-container': t.accent.subtle,
+    'on-tertiary-container': t.status.success,
 
-  tintPeach: '#3A2A24',
-  tintPeachInk: '#E6A28F',
-  tintRose: '#3A2629',
-  tintRoseInk: '#E59AA6',
-  tintMint: '#1F3129',
-  tintMintInk: '#8FCBB0',
-  tintLavender: '#2A2940',
-  tintLavenderInk: '#B3B0E6',
-  tintGold: '#3A3220',
-  tintGoldInk: '#D9BC6E',
+    // ── Semânticos ───────────────────────────────────────────────────────
+    success: t.status.success,
+    warning: t.status.warning,
+    danger: t.status.error,
+    error: t.status.error,
+    info: t.status.info,
+    'on-error': t.text.onAccent,
+    'error-container': t.accent.subtle,
+    'on-error-container': t.status.error,
 
-  star: '#F7C948',
-  starTrack: '#4A443B',
-  success: '#8A9A6F',
-  danger: '#D9776E',
-  info: '#6E93A4',
+    // `olive` era um verde paralelo sem papel definido. O DS não tem verde
+    // de marca; o único verde com significado é o de confirmação.
+    olive: t.status.success,
+    oliveSoft: t.bg.surfaceAlt,
 
-  overlay: 'rgba(0, 0, 0, 0.6)',
-  overlayLight: 'rgba(255, 255, 255, 0.08)',
-  shadow: 'rgba(0, 0, 0, 0.4)',
-};
+    // ── Avaliação ────────────────────────────────────────────────────────
+    star: t.rating.fill,
+    starTrack: t.rating.track,
 
-export type ColorScheme = 'light' | 'dark';
+    // ── Tons das conquistas ──────────────────────────────────────────────
+    // Eram cinco pares pastel fora de qualquer sistema. Reduzidos a dois
+    // tokens reais; a distinção entre medalhas passa a ser do ícone, que é o
+    // que o §11 pede de qualquer forma (não diferenciar só por cor).
+    tintPeach: t.accent.subtle,
+    tintPeachInk: t.accent.ink,
+    tintRose: t.accent.subtle,
+    tintRoseInk: t.accent.ink,
+    tintMint: t.bg.surfaceAlt,
+    tintMintInk: t.status.success,
+    tintLavender: t.bg.surfaceAlt,
+    tintLavenderInk: t.status.info,
+    tintGold: t.bg.surfaceAlt,
+    tintGoldInk: t.rating.fill,
 
-let activePalette: Palette = lightColors;
+    // ── Diversos ─────────────────────────────────────────────────────────
+    overlay: t.overlay.scrim,
+    overlayLight: dark ? 'rgba(255,255,255,0.08)' : 'rgba(20,13,15,0.06)',
+    shadow: dark ? 'rgba(0,0,0,0.4)' : 'rgba(20,13,15,0.08)',
+    white: '#FFFFFF',
+  };
+}
 
-export function setActivePalette(scheme: ColorScheme) {
-  activePalette = scheme === 'dark' ? darkColors : lightColors;
+let activePalette: Palette = buildPalette(getTheme());
+
+export function setActivePalette(scheme: ColorScheme): void {
+  // Mantém os dois sistemas em sincronia: a troca de tema entra por aqui
+  // (ThemeContext) mas precisa chegar ao runtime novo também.
+  setActiveScheme(scheme);
+  activePalette = buildPalette(getTheme());
 }
 
 export function getActivePalette(): Palette {
   return activePalette;
 }
 
+/** Paletas estáticas, para quem precisa de uma sem trocar a ativa. */
+export const lightColors: Palette = buildPalette({ ...lightTheme, elevation: elevationLight });
+export const darkColors: Palette = buildPalette({ ...darkTheme, elevation: elevationDark });
+
 /**
- * Live color tokens. Reading a property always returns the value for the
- * currently active palette, so inline `colors.x` usages reflect the theme at
- * render time. Module-level StyleSheets must go through `themed()` to pick up
- * theme changes (see ./themed).
+ * Tokens de cor ao vivo. Ler uma propriedade devolve sempre o valor da
+ * paleta ativa, então `colors.x` em linha reflete o tema do render.
  */
 export const colors: Palette = new Proxy({} as Palette, {
-  get: (_t, prop: string) => (activePalette as Record<string, string>)[prop],
-  ownKeys: () => Reflect.ownKeys(lightColors),
+  get: (_t, prop: string) => activePalette[prop],
+  ownKeys: () => Reflect.ownKeys(activePalette),
   getOwnPropertyDescriptor: () => ({ enumerable: true, configurable: true }),
 });

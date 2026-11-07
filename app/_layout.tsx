@@ -115,18 +115,28 @@ export default function RootLayout() {
     let mounted = true;
     (async () => {
       try {
+        // As chaves aqui são os nomes de família que `design-system/tokens/
+        // typography.ts` referencia. Mudar uma chave sem mudar o token quebra
+        // o peso no Android em silêncio — lá o peso vem do nome do arquivo,
+        // não de `fontWeight`.
         await Font.loadAsync({
-          // Expects font files at /assets/fonts/*.ttf — if missing, we continue.
           Fraunces: require('../assets/fonts/Fraunces-Regular.ttf'),
+          'Fraunces-SemiBold': require('../assets/fonts/Fraunces-SemiBold.ttf'),
           'Fraunces-Bold': require('../assets/fonts/Fraunces-Bold.ttf'),
           Inter: require('../assets/fonts/Inter-Regular.ttf'),
+          'Inter-Medium': require('../assets/fonts/Inter-Medium.ttf'),
+          'Inter-SemiBold': require('../assets/fonts/Inter-SemiBold.ttf'),
           'Inter-Bold': require('../assets/fonts/Inter-Bold.ttf'),
         });
       } catch (e) {
-        // If files are absent, fall back to platform fonts defined in typography.
-        // This avoids blocking the app while still attempting to load custom fonts.
+        // Sem as fontes o app ainda abre, mas toda a hierarquia tipográfica
+        // do §3 cai na fonte do sistema — vale gritar, não sussurrar.
         // eslint-disable-next-line no-console
-        console.warn('Font files not found in /assets/fonts — using system fonts');
+        console.error(
+          '[noma] Fontes não carregaram de /assets/fonts. A tipografia do ' +
+            'design system não vai renderizar corretamente.',
+          e,
+        );
       } finally {
         if (mounted) setFontsLoaded(true);
       }

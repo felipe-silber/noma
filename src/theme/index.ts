@@ -1,3 +1,19 @@
+/**
+ * ─────────────────────────────────────────────────────────────────────────
+ * CAMADA DE COMPATIBILIDADE — temporária.
+ *
+ * Este módulo era o sistema de tema do app. Agora é só uma fachada sobre
+ * `@/design-system`, mantida enquanto as telas ainda não redesenhadas
+ * importam daqui.
+ *
+ * CÓDIGO NOVO NÃO DEVE IMPORTAR DESTE ARQUIVO:
+ *
+ *     import { styled, theme, typography, spacing, radius } from '@/design-system';
+ *
+ * Para ver quanto falta para apagá-lo:  grep -rl "@/theme" src app
+ * ─────────────────────────────────────────────────────────────────────────
+ */
+
 export {
   colors,
   lightColors,
@@ -9,14 +25,15 @@ export type { ColorToken, Palette, ColorScheme } from './colors';
 export { themed } from './themed';
 export { typography } from './typography';
 export type { TypographyVariant } from './typography';
-export { spacing, radius, elevation } from './spacing';
+export { spacing, radius, elevation, design } from './spacing';
 export type { SpacingToken, RadiusToken } from './spacing';
-export { design } from './spacing';
+
+import { layout as dsLayout } from '@/design-system';
 
 export const layout = {
-  screenPaddingH: 20,
+  screenPaddingH: dsLayout.screenPaddingH,
   screenPaddingV: 16,
-  hairline: 0.5,
-  tabBarHeight: 78,
+  hairline: dsLayout.hairline,
+  tabBarHeight: dsLayout.navBarHeight,
   headerHeight: 56,
 };

@@ -1,106 +1,53 @@
-import { Platform, TextStyle } from 'react-native';
+import type { TextStyle } from 'react-native';
+import { typography as ds } from '@/design-system';
 
-const serif = Platform.select({
-  ios: 'Fraunces',
-  android: 'Fraunces',
-  default: 'Fraunces',
-});
+/**
+ * CAMADA DE COMPATIBILIDADE — ver `./colors.ts`.
+ *
+ * Os nomes antigos (`display-hero`, `body-lg`, `meta-data`…) apontam para a
+ * escala do §3. A escala antiga tinha nove degraus construídos por tentativa;
+ * esta tem doze, definidos. Alguns nomes antigos colapsam no mesmo token
+ * novo — era o caso deles já serem o mesmo tamanho com outro nome.
+ *
+ * Em código novo, importe de `@/design-system`:
+ *
+ *     import { typography } from '@/design-system';
+ */
 
-const sans = Platform.select({
-  ios: 'Inter',
-  android: 'Inter',
-  default: 'Inter',
-});
+const compat = {
+  // Antes: Fraunces 32/36. Agora o `display` do §3.
+  'display-hero': ds.display,
+  // Antes: Fraunces 24/30 — bate com `h2`.
+  'headline-lg': ds.h2,
+  'headline-lg-mobile': ds.h3,
+  // Antes: Fraunces 18/24 — bate com `cardTitle`.
+  'headline-md': ds.cardTitle,
+  // Antes: Inter 15/22. O §3 não tem 15 em corpo; `bodyLg` (16/24) é o degrau.
+  'body-lg': ds.bodyLg,
+  // Antes: Inter 13/18.
+  'body-md': ds.body,
+  'label-caps': { ...ds.micro, textTransform: 'uppercase', letterSpacing: 0.8 },
+  'meta-data': ds.caption,
+  'meta-caps': { ...ds.micro, textTransform: 'uppercase', letterSpacing: 0.8 },
+  // Era a única coisa em monoespaçada no app, para alinhar notas. O §3 resolve
+  // isso com algarismos tabulares, sem trocar de família.
+  rating: { ...ds.bodyMedium, fontVariant: ['tabular-nums'] },
+} as const satisfies Record<string, TextStyle>;
 
-const mono = Platform.select({
-  ios: 'Menlo',
-  android: 'monospace',
-  default: 'Menlo',
-});
-
-const baseTypography = {
-  'display-hero': {
-    fontFamily: serif,
-    fontSize: 32,
-    lineHeight: 36,
-    letterSpacing: -0.02,
-    fontWeight: '400',
-  } as TextStyle,
-  'headline-lg': {
-    fontFamily: serif,
-    fontSize: 24,
-    lineHeight: 30,
-    letterSpacing: -0.01,
-    fontWeight: '400',
-  } as TextStyle,
-  'headline-lg-mobile': {
-    fontFamily: serif,
-    fontSize: 22,
-    lineHeight: 28,
-    fontWeight: '400',
-  } as TextStyle,
-  'headline-md': {
-    fontFamily: serif,
-    fontSize: 18,
-    lineHeight: 24,
-    fontWeight: '400',
-  } as TextStyle,
-  'body-lg': {
-    fontFamily: sans,
-    fontSize: 15,
-    lineHeight: 22,
-    fontWeight: '400',
-  } as TextStyle,
-  'body-md': {
-    fontFamily: sans,
-    fontSize: 13,
-    lineHeight: 18,
-    fontWeight: '400',
-  } as TextStyle,
-  'label-caps': {
-    fontFamily: sans,
-    fontSize: 10,
-    fontWeight: '400',
-    lineHeight: 12,
-    letterSpacing: 0.12,
-    textTransform: 'uppercase',
-  } as TextStyle,
-  'meta-data': {
-    fontFamily: sans,
-    fontSize: 11,
-    fontWeight: '400',
-    lineHeight: 15,
-  } as TextStyle,
-  'meta-caps': {
-    fontFamily: sans,
-    fontSize: 9,
-    fontWeight: '400',
-    lineHeight: 12,
-    letterSpacing: 0.08,
-    textTransform: 'uppercase',
-  } as TextStyle,
-  rating: {
-    fontFamily: mono,
-    fontSize: 13,
-    fontWeight: '400',
-    letterSpacing: 0,
-  } as TextStyle,
+export const typography: typeof compat & Record<string, TextStyle> = {
+  ...compat,
+  display: ds.display,
+  h1: ds.h1,
+  h2: ds.h2,
+  h3: ds.h3,
+  title: ds.cardTitle,
+  body: ds.bodyLg,
+  bodySmall: ds.body,
+  subtitle: ds.body,
+  caption: ds.caption,
+  small: ds.caption,
+  overline: { ...ds.micro, textTransform: 'uppercase', letterSpacing: 0.8 },
+  button: ds.button,
 };
 
-export const typography: typeof baseTypography & Record<string, TextStyle> = {
-  ...baseTypography,
-  display: baseTypography['display-hero'],
-  h1: baseTypography['headline-lg'],
-  h2: baseTypography['headline-md'],
-  h3: baseTypography['headline-md'],
-  body: baseTypography['body-lg'],
-  bodySmall: baseTypography['body-md'],
-  caption: baseTypography['meta-data'],
-  overline: baseTypography['label-caps'],
-  small: baseTypography['meta-data'],
-  subtitle: baseTypography['body-md'],
-  button: baseTypography['body-md'],
-  title: baseTypography['headline-md'],
-};
-
-export type TypographyVariant = keyof typeof baseTypography;
+export type TypographyVariant = keyof typeof compat;
