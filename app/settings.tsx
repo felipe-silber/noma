@@ -1,26 +1,39 @@
 import React from 'react';
-import {
-  Alert,
-  Linking,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Switch,
-  Text,
-  View,
-} from 'react-native';
+import { Alert, Linking, Pressable, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { themed, colors, layout, radius, spacing, typography } from '@/theme';
-import { ScreenHeader } from '@/components/ScreenHeader';
-import { ChevronRightIcon, EditIcon } from '@/components/icons/Icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ArrowLeftIcon, CheckIcon, ChevronRightIcon, EditIcon } from '@/components/icons/Icons';
+import {
+  NomaIconButton,
+  NomaSectionHeader,
+  layout,
+  radius,
+  spacing,
+  styled,
+  theme,
+  typography,
+} from '@/design-system';
 import { useApp } from '@/store/AppContext';
-import { useTheme } from '@/store/ThemeContext';
+import { useTheme, type ThemePreference } from '@/store/ThemeContext';
 
+const THEME_OPTIONS: { value: ThemePreference; label: string; hint: string }[] = [
+  { value: 'system', label: 'Sistema', hint: 'Acompanha o aparelho' },
+  { value: 'light', label: 'Claro', hint: 'Creme e bordô' },
+  { value: 'dark', label: 'Escuro', hint: 'Tinta e rosé' },
+];
+
+/**
+ * Configurações.
+ *
+ * O seletor de tema cumpre o §11: "opção explícita Sistema / Claro /
+ * Escuro". Ele não existia — o tema escuro estava inteiro no código, com os
+ * 35 pares de contraste validados, e não havia como chegar nele pelo app.
+ */
 export default function SettingsScreen() {
   const { signOut } = useApp();
-  const { scheme, toggleScheme } = useTheme();
-  const isDark = scheme === 'dark';
+  const { preference, setPreference } = useTheme();
+  const insets = useSafeAreaInsets();
+  const t = theme;
 
   const confirmLogout = () => {
     Alert.alert('Deslogar', 'Tem certeza que deseja encerrar a sessão?', [
@@ -30,159 +43,238 @@ export default function SettingsScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
-      <ScreenHeader showBack title="Configurações" />
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        {/* Aparência (removido Dark Mode conforme solicitado) */}
+    <View style={styles.screen}>
+      <View style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
+        <NomaIconButton
+          icon={(c, s) => <ArrowLeftIcon size={s} color={c} />}
+          onPress={() => router.back()}
+          accessibilityLabel="Voltar"
+        />
+        <Text style={styles.title}>Configurações</Text>
+      </View>
 
-        {/* Conta */}
-        <Text style={styles.section}>Conta</Text>
-        <View style={styles.card}>
-          <Pressable
-            onPress={() => router.push('/edit-profile')}
-            style={({ pressed }) => [styles.row, { opacity: pressed ? 0.6 : 1 }]}
+      <ScrollView
+        contentContainerStyle={[
+          styles.scroll,
+          { paddingBottom: insets.bottom + spacing['4xl'] },
+        ]}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* ── Aparência ──────────────────────────────────────────────── */}
+        <View style={styles.section}>
+          <NomaSectionHeader title="Aparência" />
+          <View
+            style={styles.card}
+            accessibilityRole="radiogroup"
+            accessibilityLabel="Tema do aplicativo"
           >
-            <View style={styles.rowIcon}>
-              <EditIcon size={16} color={colors.textPrimary} />
-            </View>
-            <Text style={styles.rowAction}>Editar perfil</Text>
-            <ChevronRightIcon size={18} color={colors.textTertiary} />
-          </Pressable>
+            {THEME_OPTIONS.map((opt, i) => {
+              const active = preference === opt.value;
+              return (
+                <Pressable
+                  key={opt.value}
+                  onPress={() => setPreference(opt.value)}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: active }}
+                  accessibilityLabel={`${opt.label}. ${opt.hint}`}
+                  style={({ pressed }) => [
+                    styles.row,
+                    i > 0 && styles.rowDivided,
+                    { opacity: pressed ? 0.7 : 1 },
+                  ]}
+                >
+                  <View style={styles.rowBody}>
+                    <Text style={[styles.rowLabel, active && styles.rowLabelActive]}>
+                      {opt.label}
+                    </Text>
+                    <Text style={styles.rowHint}>{opt.hint}</Text>
+                  </View>
+                  {/* Marca de seleção além da cor — o §11 não aceita estado
+                      comunicado só por tom. */}
+                  {active && (
+                    <View style={styles.check}>
+                      <CheckIcon size={14} color={t.text.onAccent} />
+                    </View>
+                  )}
+                </Pressable>
+              );
+            })}
+          </View>
         </View>
 
-        {/* Catálogo de componentes (§14). Só em desenvolvimento: é
-            ferramenta de construção do design system, não função do app, e
+        {/* ── Conta ──────────────────────────────────────────────────── */}
+        <View style={styles.section}>
+          <NomaSectionHeader title="Conta" />
+          <View style={styles.card}>
+            <Row
+              label="Editar perfil"
+              icon={(c, s) => <EditIcon size={s} color={c} />}
+              onPress={() => router.push('/edit-profile')}
+            />
+          </View>
+        </View>
+
+        {/* Ferramenta de construção do design system, não função do app.
             `__DEV__` é false em qualquer build de produção. */}
         {__DEV__ && (
-          <>
-            <Text style={styles.section}>Desenvolvimento</Text>
+          <View style={styles.section}>
+            <NomaSectionHeader title="Desenvolvimento" />
             <View style={styles.card}>
-              <Pressable
-                onPress={() => router.push('/_design')}
-                style={({ pressed }) => [styles.row, { opacity: pressed ? 0.6 : 1 }]}
-              >
-                <Text style={styles.rowAction}>Catálogo de design</Text>
-                <ChevronRightIcon size={18} color={colors.textTertiary} />
-              </Pressable>
+              <Row label="Catálogo de design" onPress={() => router.push('/_design')} />
             </View>
-          </>
+          </View>
         )}
 
-        {/* Sessão */}
-        <Text style={styles.section}>Sessão</Text>
-        <View style={styles.card}>
-          <Pressable
-            onPress={confirmLogout}
-            style={({ pressed }) => [styles.row, { opacity: pressed ? 0.6 : 1 }]}
-          >
-            <Text style={[styles.rowAction, styles.danger]}>Deslogar</Text>
-          </Pressable>
+        {/* ── Créditos ───────────────────────────────────────────────── */}
+        <View style={styles.section}>
+          <NomaSectionHeader
+            title="Créditos"
+            subtitle="Atribuição exigida pelas licenças das fontes"
+          />
+          <View style={styles.card}>
+            <Row
+              label="Dados de lugares"
+              hint="© colaboradores do OpenStreetMap (ODbL)"
+              onPress={() => Linking.openURL('https://www.openstreetmap.org/copyright')}
+            />
+            <Row
+              divided
+              label="Base de lugares"
+              hint="© Overture Maps Foundation (CDLA-Permissive-2.0)"
+              onPress={() => Linking.openURL('https://docs.overturemaps.org/attribution/')}
+            />
+            <Row
+              divided
+              label="Distritos de São Paulo"
+              hint="GeoSampa / Prefeitura de São Paulo (CC BY-SA 4.0)"
+              onPress={() => Linking.openURL('https://geosampa.prefeitura.sp.gov.br/')}
+            />
+            <Row
+              divided
+              label="Fotos dos lugares"
+              hint="Powered by Foursquare"
+              onPress={() => Linking.openURL('https://foursquare.com/')}
+            />
+          </View>
         </View>
 
-        {/* Atribuição exigida pelas licenças das fontes de dados. */}
-        <Text style={styles.section}>Créditos</Text>
-        <View style={styles.card}>
-          <Pressable
-            onPress={() => Linking.openURL('https://www.openstreetmap.org/copyright')}
-            style={({ pressed }) => [styles.row, { opacity: pressed ? 0.6 : 1 }]}
-          >
-            <View style={{ flex: 1 }}>
-              <Text style={styles.rowLabel}>Dados de lugares</Text>
-              <Text style={styles.rowHint}>© colaboradores do OpenStreetMap (ODbL)</Text>
-            </View>
-            <ChevronRightIcon size={18} color={colors.textTertiary} />
-          </Pressable>
-          <Pressable
-            onPress={() => Linking.openURL('https://docs.overturemaps.org/attribution/')}
-            style={({ pressed }) => [styles.row, { opacity: pressed ? 0.6 : 1 }]}
-          >
-            <View style={{ flex: 1 }}>
-              <Text style={styles.rowLabel}>Base de lugares</Text>
-              <Text style={styles.rowHint}>© Overture Maps Foundation (CDLA-Permissive-2.0)</Text>
-            </View>
-            <ChevronRightIcon size={18} color={colors.textTertiary} />
-          </Pressable>
-          <Pressable
-            onPress={() => Linking.openURL('https://geosampa.prefeitura.sp.gov.br/')}
-            style={({ pressed }) => [styles.row, { opacity: pressed ? 0.6 : 1 }]}
-          >
-            <View style={{ flex: 1 }}>
-              <Text style={styles.rowLabel}>Distritos de São Paulo</Text>
-              <Text style={styles.rowHint}>GeoSampa / Prefeitura de São Paulo (CC BY-SA 4.0)</Text>
-            </View>
-            <ChevronRightIcon size={18} color={colors.textTertiary} />
-          </Pressable>
-          <Pressable
-            onPress={() => Linking.openURL('https://foursquare.com/')}
-            style={({ pressed }) => [styles.row, { opacity: pressed ? 0.6 : 1 }]}
-          >
-            <View style={{ flex: 1 }}>
-              <Text style={styles.rowLabel}>Fotos dos lugares</Text>
-              <Text style={styles.rowHint}>Powered by Foursquare</Text>
-            </View>
-            <ChevronRightIcon size={18} color={colors.textTertiary} />
-          </Pressable>
+        {/* ── Sessão ─────────────────────────────────────────────────── */}
+        <View style={styles.section}>
+          <NomaSectionHeader title="Sessão" />
+          <View style={styles.card}>
+            <Pressable
+              onPress={confirmLogout}
+              accessibilityRole="button"
+              style={({ pressed }) => [styles.row, { opacity: pressed ? 0.7 : 1 }]}
+            >
+              <Text style={[styles.rowLabel, styles.danger]}>Deslogar</Text>
+            </Pressable>
+          </View>
         </View>
-
-        <View style={{ height: spacing['4xl'] }} />
       </ScrollView>
-    </SafeAreaView>
+    </View>
   );
 }
 
-const styles = themed((colors) => ({
-  container: {
+function Row({
+  label,
+  hint,
+  icon,
+  onPress,
+  divided,
+}: {
+  label: string;
+  hint?: string;
+  icon?: (color: string, size: number) => React.ReactNode;
+  onPress: () => void;
+  divided?: boolean;
+}) {
+  const t = theme;
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={hint ? `${label}. ${hint}` : label}
+      style={({ pressed }) => [styles.row, divided && styles.rowDivided, { opacity: pressed ? 0.7 : 1 }]}
+    >
+      {icon?.(t.text.secondary, 18)}
+      <View style={styles.rowBody}>
+        <Text style={styles.rowLabel}>{label}</Text>
+        {!!hint && <Text style={styles.rowHint}>{hint}</Text>}
+      </View>
+      <ChevronRightIcon size={18} color={t.text.muted} />
+    </Pressable>
+  );
+}
+
+const styles = styled((t) => ({
+  screen: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: t.bg.canvas,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: layout.screenPaddingH,
+    paddingBottom: spacing.md,
+  },
+  title: {
+    ...typography.h3,
+    color: t.text.primary,
   },
   scroll: {
     paddingHorizontal: layout.screenPaddingH,
-    paddingTop: spacing.lg,
   },
   section: {
-    ...typography.overline,
-    color: colors.textTertiary,
-    marginBottom: spacing.sm,
-    marginTop: spacing.lg,
+    marginTop: spacing.xl,
   },
   card: {
-    backgroundColor: colors.surface,
-    borderRadius: radius.lg,
+    borderRadius: radius.md,
+    backgroundColor: t.bg.surface,
     borderWidth: 1,
-    borderColor: colors.border,
-    paddingHorizontal: spacing.lg,
+    borderColor: t.border.subtle,
+    overflow: 'hidden',
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    paddingVertical: spacing.lg,
+    minHeight: layout.minTouchTarget + 8,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.lg,
+  },
+  rowDivided: {
+    borderTopWidth: 1,
+    borderTopColor: t.border.subtle,
+  },
+  rowBody: {
+    flex: 1,
+    minWidth: 0,
   },
   rowLabel: {
-    ...typography.h3,
-    fontSize: 15,
-    color: colors.textPrimary,
+    ...typography.bodyLg,
+    color: t.text.primary,
+  },
+  rowLabelActive: {
+    ...typography.bodyMedium,
+    fontSize: 16,
+    color: t.accent.ink,
   },
   rowHint: {
     ...typography.caption,
-    color: colors.textSecondary,
-    marginTop: 2,
+    color: t.text.secondary,
+    marginTop: 1,
   },
-  rowIcon: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: colors.surfaceAlt,
+  check: {
+    width: 24,
+    height: 24,
+    borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  rowAction: {
-    ...typography.h3,
-    fontSize: 15,
-    color: colors.textPrimary,
-    flex: 1,
+    backgroundColor: t.accent.fill,
   },
   danger: {
-    color: colors.danger,
+    color: t.status.error,
   },
 }));
