@@ -1,0 +1,145 @@
+import React, { forwardRef, useCallback, useImperativeHandle, useRef, useState } from 'react';
+import { StyleSheet } from 'react-native';
+import MapView, { Marker, PROVIDER_DEFAULT, type Region } from 'react-native-maps';
+import { NomaMapCluster, NomaMapPin } from '@/design-system';
+import type { Place } from '@/types';
+import { NEARBY_DELTA, SAO_PAULO, clusterPlaces, type MapItem } from './clustering';
+
+export interface ExploreMapHandle {
+  /** Desliza até o ponto preservando o zoom atual. */
+  panTo: (c: { latitude: number; longitude: number }) => void;
+  /** Vai até o ponto e troca o zoom. */
+  focus: (c: { latitude: number; longitude: number }, delta?: number) => void;
+}
+
+interface Props {
+  places: Place[];
+  selectedId: string | null;
+  initialCenter: { latitude: number; longitude: number } | null;
+  showUser: boolean;
+  onSelect: (place: Place) => void;
+  onPressEmpty: () => void;
+}
+
+/**
+ * O mapa e seus pins.
+ *
+ * Mantém o enquadramento em dois lugares de propósito:
+ *
+ * - `liveRegion` (ref) é o enquadramento real, atualizado a cada quadro;
+ * - `region` (estado) é represado, e só muda quando o movimento foi grande o
+ *   bastante para valer reagrupar os pins.
+ *
+ * Sem essa separação, arrastar o mapa reagrupava 500 lugares a cada quadro.
+ * Com ela, o `panTo` precisa ler `liveRegion` e não `region` — era daí que
+ * vinha o mapa "encolhendo" a cada toque num pin.
+ */
+export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMap(
+  { places, selectedId, initialCenter, showUser, onSelect, onPressEmpty },
+  ref,
+) {
+  const mapRef = useRef<MapView>(null);
+  const liveRegion = useRef<Region>(SAO_PAULO);
+  const [region, setRegion] = useState<Region>(SAO_PAULO);
+
+  // Um toque no pin também borbulha para o `onPress` do mapa. Registra o
+  // instante para o handler do mapa ignorar esse evento e não limpar a
+  // seleção que o usuário acabou de fazer.
+  const lastMarkerPress = useRef(0);
+
+  const focus = useCallback(
+    (coordinate: { latitude: number; longitude: number }, delta = 0.02) => {
+      const next = { ...coordinate, latitudeDelta: delta, longitudeDelta: delta };
+      liveRegion.current = next;
+      mapRef.current?.animateToRegion(next, 450);
+    },
+    [],
+  );
+
+  const panTo = useCallback((coordinate: { latitude: number; longitude: number }) => {
+    const { latitudeDelta, longitudeDelta } = liveRegion.current;
+    mapRef.current?.animateToRegion({ ...coordinate, latitudeDelta, longitudeDelta }, 320);
+  }, []);
+
+  useImperativeHandle(ref, () => ({ panTo, focus }), [panTo, focus]);
+
+  const onRegionChangeComplete = useCallback((next: Region) => {
+    liveRegion.current = next;
+    setRegion((prev) => {
+      const zoomChanged =
+        Math.abs(next.latitudeDelta - prev.latitudeDelta) / prev.latitudeDelta > 0.3;
+      const moved =
+        Math.abs(next.latitude - prev.latitude) > prev.latitudeDelta * 0.35 ||
+        Math.abs(next.longitude - prev.longitude) > prev.longitudeDelta * 0.35;
+      return zoomChanged || moved ? next : prev;
+    });
+  }, []);
+
+  const items = React.useMemo<MapItem[]>(() => {
+    const base = clusterPlaces(places, region);
+    if (!selectedId) return base;
+
+    // O lugar escolhido na folha de baixo pode não estar entre os mais
+    // relevantes da área — mas, tendo sido escolhido, precisa ter pin.
+    if (base.some((i) => i.type === 'place' && i.place.id === selectedId)) return base;
+    const place = places.find((p) => p.id === selectedId);
+    return place ? [...base, { type: 'place', place }] : base;
+  }, [places, region, selectedId]);
+
+  return (
+    <MapView
+      ref={mapRef}
+      provider={PROVIDER_DEFAULT}
+      style={StyleSheet.absoluteFill}
+      initialRegion={
+        initialCenter
+          ? { ...initialCenter, latitudeDelta: NEARBY_DELTA, longitudeDelta: NEARBY_DELTA }
+          : SAO_PAULO
+      }
+      onRegionChangeComplete={onRegionChangeComplete}
+      onPress={() => {
+        if (Date.now() - lastMarkerPress.current < 300) return;
+        onPressEmpty();
+      }}
+      showsUserLocation={showUser}
+      showsMyLocationButton={false}
+      showsPointsOfInterests={false}
+    >
+      {items.map((item) => {
+        if (item.type === 'cluster') {
+          return (
+            <Marker
+              key={`c-${item.id}-${item.count}`}
+              coordinate={item.coordinate}
+              onPress={() => focus(item.coordinate, item.zoomTo)}
+              tracksViewChanges={false}
+            >
+              <NomaMapCluster count={item.count} />
+            </Marker>
+          );
+        }
+
+        const p = item.place;
+        const selected = selectedId === p.id;
+        return (
+          <Marker
+            key={p.id}
+            coordinate={p.coordinates}
+            onPress={() => {
+              lastMarkerPress.current = Date.now();
+              onSelect(p);
+            }}
+            // O pino selecionado anima (cresce e ganha halo), então ele
+            // precisa que o marcador acompanhe as mudanças de view. Os demais
+            // são estáticos e ficam fora para o mapa não re-renderizar 30
+            // marcadores a cada quadro.
+            tracksViewChanges={selected}
+            zIndex={selected ? 10 : 1}
+          >
+            <NomaMapPin category={p.category} selected={selected} />
+          </Marker>
+        );
+      })}
+    </MapView>
+  );
+});
