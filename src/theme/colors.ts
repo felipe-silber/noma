@@ -1,13 +1,18 @@
+// Importa dos módulos profundos, NUNCA do barril `@/design-system`.
+//
+// O barril carrega os componentes, e vários deles importam `RestaurantImage`
+// e `Avatar`, que por sua vez importam `@/theme` — este arquivo. O ciclo
+// fecha e o módulo chega indefinido em tempo de execução. Os módulos abaixo
+// só dependem de tokens, então não há volta possível.
 import {
-  darkTheme,
-  elevationDark,
-  elevationLight,
   getTheme,
-  lightTheme,
   setActiveScheme,
   type ActiveTheme,
   type ColorScheme,
-} from '@/design-system';
+} from '@/design-system/runtime';
+import { lightTheme } from '@/design-system/themes/light';
+import { darkTheme } from '@/design-system/themes/dark';
+import { elevationDark, elevationLight } from '@/design-system/tokens/elevation';
 
 /**
  * ─────────────────────────────────────────────────────────────────────────

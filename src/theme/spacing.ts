@@ -1,9 +1,6 @@
-import {
-  elevationLight,
-  radius as dsRadius,
-  spacing as dsSpacing,
-  UNIT,
-} from '@/design-system';
+// Módulos profundos, não o barril — ver a nota em ./colors.ts.
+import { elevationLight } from '@/design-system/tokens/elevation';
+import { radius as dsRadius, spacing as dsSpacing, UNIT } from '@/design-system/tokens/layout';
 
 /**
  * CAMADA DE COMPATIBILIDADE — ver `./colors.ts`.

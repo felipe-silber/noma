@@ -8,7 +8,9 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
-    "check:contrast": "tsc scripts/check-contrast.ts --ignoreConfig --ignoreDeprecations 6.0 --outDir .cache/ds --module commonjs --target es2020 --moduleResolution node --skipLibCheck && node .cache/ds/scripts/check-contrast.js"
+    "check:contrast": "tsc scripts/check-contrast.ts --ignoreConfig --ignoreDeprecations 6.0 --outDir .cache/ds --module commonjs --target es2020 --moduleResolution node --skipLibCheck && node .cache/ds/scripts/check-contrast.js",
+    "check:cycles": "node scripts/check-cycles.mjs .",
+    "check": "npm run typecheck && npm run check:cycles && npm run check:contrast"
   },
   "dependencies": {
     "@gorhom/bottom-sheet": "^5.2.14",

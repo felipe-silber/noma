@@ -28,7 +28,8 @@ export type { TypographyVariant } from './typography';
 export { spacing, radius, elevation, design } from './spacing';
 export type { SpacingToken, RadiusToken } from './spacing';
 
-import { layout as dsLayout } from '@/design-system';
+// Módulo profundo, não o barril — ver a nota em ./colors.ts.
+import { layout as dsLayout } from '@/design-system/tokens/layout';
 
 export const layout = {
   screenPaddingH: dsLayout.screenPaddingH,

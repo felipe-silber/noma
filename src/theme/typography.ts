@@ -1,5 +1,6 @@
 import type { TextStyle } from 'react-native';
-import { typography as ds } from '@/design-system';
+// Módulo profundo, não o barril — ver a nota em ./colors.ts.
+import { typography as ds } from '@/design-system/tokens/typography';
 
 /**
  * CAMADA DE COMPATIBILIDADE — ver `./colors.ts`.
