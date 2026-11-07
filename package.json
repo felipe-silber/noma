@@ -7,7 +7,8 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "check:contrast": "tsc scripts/check-contrast.ts --ignoreConfig --ignoreDeprecations 6.0 --outDir .cache/ds --module commonjs --target es2020 --moduleResolution node --skipLibCheck && node .cache/ds/scripts/check-contrast.js"
   },
   "dependencies": {
     "@react-native-async-storage/async-storage": "2.2.0",
