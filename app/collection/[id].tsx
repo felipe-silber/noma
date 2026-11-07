@@ -101,6 +101,34 @@ export default function CollectionDetailScreen() {
     [id],
   );
 
+  /*
+   * TODOS OS HOOKS ANTES DE QUALQUER `return`.
+   *
+   * Estes dois ficavam abaixo dos returns de carregando / não encontrado.
+   * Enquanto a lista carregava o componente montava 4 hooks; quando os dados
+   * chegavam, 6 — e o React derrubava a tela com "Rendered more hooks than
+   * during the previous render".
+   *
+   * Por isso ambos usam encadeamento opcional em `collection`: aqui em cima
+   * ela ainda pode ser `undefined`.
+   */
+  React.useEffect(() => {
+    setLiked(!!collection?.likedByMe);
+    setLikes(collection?.likes ?? 0);
+  }, [collection?.likedByMe, collection?.likes]);
+
+  /** Curtir/descurtir com reversão se o servidor recusar. */
+  const onLike = React.useCallback(() => {
+    const next = !liked;
+    setLiked(next);
+    setLikes((n) => Math.max(0, n + (next ? 1 : -1)));
+    const call = next ? listsService.like : listsService.unlike;
+    call(id ?? '').catch(() => {
+      setLiked(!next);
+      setLikes((n) => Math.max(0, n + (next ? -1 : 1)));
+    });
+  }, [liked, id]);
+
   if (collectionLoading) {
     return (
       <SafeAreaView style={styles.container} edges={['top']}>
@@ -126,23 +154,6 @@ export default function CollectionDetailScreen() {
   const creator = collection.creator;
   const placeList = collection.placeList;
   const isMine = creator?.id === user.id || lists.some((l) => l.id === id && l.userId === user.id);
-
-  React.useEffect(() => {
-    setLiked(!!collection.likedByMe);
-    setLikes(collection.likes ?? 0);
-  }, [collection.likedByMe, collection.likes]);
-
-  /** Curtir/descurtir com reversão se o servidor recusar. */
-  const onLike = React.useCallback(() => {
-    const next = !liked;
-    setLiked(next);
-    setLikes((n) => Math.max(0, n + (next ? 1 : -1)));
-    const call = next ? listsService.like : listsService.unlike;
-    call(id ?? '').catch(() => {
-      setLiked(!next);
-      setLikes((n) => Math.max(0, n + (next ? -1 : 1)));
-    });
-  }, [liked, id]);
 
   /** Compartilhar gera a arte de story e abre a folha do sistema. */
   const shareStory = () => story.share(`noma-lista-${id}.png`);
