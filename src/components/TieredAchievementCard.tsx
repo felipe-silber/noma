@@ -1,6 +1,6 @@
 import React from 'react';
 import { Text, View } from 'react-native';
-import { themed, radius, spacing, typography } from '@/theme';
+import { radius, spacing, styled, tabularNums, typography } from '@/design-system';
 import { TIERS, TIER_COLORS, TIER_LABEL, TieredProgress } from '@/data/achievementTiers';
 import { AchievementMedal } from './AchievementMedal';
 
@@ -12,6 +12,12 @@ interface Props {
 
 /**
  * Uma trilha de conquista com os seus cinco níveis.
+ *
+ * `TIER_COLORS` fica fora do tema de propósito: bronze, prata, ouro,
+ * platina e diamante são materiais, não papéis de interface. Um token
+ * semântico não descreve "a cor do ouro" — e trocá-los pelo acento faria os
+ * cinco níveis ficarem indistinguíveis, que é justamente o oposto do que o
+ * §11 pede.
  *
  * A medalha mostra onde você está; a régua abaixo mostra a trilha inteira, com
  * os níveis já passados preenchidos. O número que falta é dito em unidades
@@ -78,13 +84,13 @@ export function TieredAchievementCard({ item, tile }: Props) {
   );
 }
 
-const styles = themed((colors) => ({
+const styles = styled((t) => ({
   card: {
     gap: spacing.md,
-    backgroundColor: colors['surface-container-lowest'] ?? colors.surface,
-    borderRadius: 18,
+    backgroundColor: t.bg.surface,
+    borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors['divider-silk'] ?? colors.border,
+    borderColor: t.border.subtle,
     padding: spacing.lg,
   },
   head: {
@@ -98,22 +104,20 @@ const styles = themed((colors) => ({
     gap: 2,
   },
   title: {
-    ...typography['body-lg'],
+    ...typography.cardTitle,
     fontSize: 17,
-    color: colors['charcoal-ink'] ?? colors.textPrimary,
+    color: t.text.primary,
   },
   description: {
-    ...typography['body-md'],
-    fontSize: 13,
-    lineHeight: 18,
-    color: colors['on-surface-variant'] ?? colors.textSecondary,
+    ...typography.caption,
+    color: t.text.secondary,
   },
   tierName: {
-    ...typography['label-caps'],
-    fontSize: 10,
-    letterSpacing: 1,
+    ...typography.micro,
+    textTransform: 'uppercase',
+    letterSpacing: 0.8,
     marginTop: 2,
-    color: colors.textTertiary,
+    color: t.text.muted,
   },
   ladder: {
     flexDirection: 'row',
@@ -123,12 +127,12 @@ const styles = themed((colors) => ({
     flex: 1,
     height: 6,
     borderRadius: radius.pill,
-    backgroundColor: colors['surface-container'] ?? colors.surfaceAlt,
+    backgroundColor: t.bg.surfaceAlt,
   },
   footnote: {
-    ...typography['meta-data'],
-    fontSize: 12,
-    color: colors['on-surface-variant'] ?? colors.textSecondary,
+    ...typography.caption,
+    ...tabularNums,
+    color: t.text.secondary,
   },
 
   // ---- grade do perfil ----
@@ -136,27 +140,28 @@ const styles = themed((colors) => ({
     flex: 1,
     minWidth: 0,
     alignItems: 'center',
-    gap: 6,
-    backgroundColor: colors['surface-container-lowest'] ?? colors.surface,
-    borderRadius: 16,
+    gap: spacing.xs + 2,
+    backgroundColor: t.bg.surface,
+    borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors['divider-silk'] ?? colors.border,
+    borderColor: t.border.subtle,
     paddingVertical: spacing.lg,
     paddingHorizontal: spacing.md,
   },
   tileEarned: {
-    backgroundColor: colors.bordeauxSoft ?? colors.surfaceAlt,
+    backgroundColor: t.accent.subtle,
+    borderColor: t.accent.subtle,
   },
   tileTitle: {
-    ...typography['body-lg'],
-    fontSize: 14,
+    ...typography.bodyMedium,
     textAlign: 'center',
-    color: colors['charcoal-ink'] ?? colors.textPrimary,
+    color: t.text.primary,
   },
   tileTier: {
-    ...typography['label-caps'],
-    fontSize: 9,
+    ...typography.micro,
+    fontSize: 10,
+    textTransform: 'uppercase',
     letterSpacing: 0.8,
-    color: colors.textTertiary,
+    color: t.text.muted,
   },
 }));

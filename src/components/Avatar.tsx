@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
-import { themed, colors } from '@/theme';
+import { styled, theme } from '@/design-system';
 
 interface Props {
   /** Sem URI (ou se ela falhar), entra a silhueta padrão. */
@@ -57,22 +57,22 @@ export function Avatar({ uri, size = 36, bordered = false }: Props) {
 function AvatarPlaceholder({ size }: { size: number }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 40 40">
-      <Circle cx={20} cy={20} r={20} fill={colors['surface-container-high'] ?? colors.surfaceAlt} />
+      <Circle cx={20} cy={20} r={20} fill={theme.bg.surfaceAlt} />
       {/* Cabeça */}
-      <Circle cx={20} cy={15.5} r={6.4} fill={colors['outline-variant'] ?? colors.textTertiary} />
+      <Circle cx={20} cy={15.5} r={6.4} fill={theme.border.strong} />
       {/* Ombros: um arco que o círculo de fora corta nas laterais. */}
       <Path
         d="M20 24c-6.3 0-11.4 4.3-11.4 9.6V40h22.8v-6.4C31.4 28.3 26.3 24 20 24z"
-        fill={colors['outline-variant'] ?? colors.textTertiary}
+        fill={theme.border.strong}
       />
     </Svg>
   );
 }
 
-const styles = themed((colors) => ({
+const styles = styled((t) => ({
   wrapper: {
-    borderColor: colors.border,
-    backgroundColor: colors['surface-container-high'] ?? colors.surfaceAlt,
+    borderColor: t.border.subtle,
+    backgroundColor: t.bg.surfaceAlt,
     overflow: 'hidden',
   },
   image: {

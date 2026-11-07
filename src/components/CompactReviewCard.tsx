@@ -1,15 +1,24 @@
 import React from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { themed, colors, spacing, typography } from '@/theme';
-import { Review } from '@/types';
-import { VisitInfo, visitLabel } from '@/utils/visits';
 import { Avatar } from './Avatar';
-import { HeartIcon, StarIcon, UsersIcon } from './icons/Icons';
-import { getUserById } from '@/data/users';
+import { RestaurantImage } from './RestaurantImage';
+import { HeartIcon, UsersIcon } from './icons/Icons';
+import {
+  NomaRatingBadge,
+  PressableScale,
+  radius,
+  spacing,
+  styled,
+  tabularNums,
+  theme,
+  typography,
+} from '@/design-system';
 import { getPlaceById } from '@/data/places';
+import { getUserById } from '@/data/users';
+import type { Review } from '@/types';
 import { relativeDate } from '@/utils/format';
-import { RestaurantImage } from '@/components/RestaurantImage';
+import { visitLabel, type VisitInfo } from '@/utils/visits';
 
 interface Props {
   review: Review;
@@ -19,49 +28,54 @@ interface Props {
    */
   visit?: VisitInfo;
   /**
-   * Cartão completo — foto grande, texto do review e curtidas. É o formato de
-   * "Últimas Avaliações" no perfil, onde o review é o conteúdo da seção e não
-   * um item de uma lista de atividade.
+   * Cartão completo — foto grande, texto e curtidas. É o formato de "Últimas
+   * avaliações" no perfil, onde a avaliação é o conteúdo da seção e não um
+   * item de uma lista de atividade.
    */
   detailed?: boolean;
 }
 
 /**
- * O review como uma linha de atividade.
+ * Uma avaliação, em dois formatos.
  *
- * Quadrado do lugar à esquerda, quem avaliou e quando acima, o nome do lugar em
- * destaque e a nota à direita. A linha responde "quem foi onde, e gostou?" sem
- * pedir uma rolagem inteira por item — é o formato que se repete no feed, nos
- * amigos e na página do lugar.
+ * A nota é sempre `individual`: é o que ESTA pessoa deu, não a média do
+ * lugar. O §8 trata confundir as duas como erro, e este componente aparece
+ * lado a lado com médias da comunidade na página do lugar — é justamente
+ * onde a confusão aconteceria.
+ *
+ * Diferente do `NomaFriendActivityCard`, que é a peça do feed: lá a pergunta
+ * é "o que meus amigos andaram fazendo", com curtir e salvar. Aqui a
+ * pergunta é "o que foi dito sobre este lugar" ou "o que eu escrevi", e a
+ * linha é mais densa de propósito.
  */
 export function CompactReviewCard({ review, visit, detailed }: Props) {
+  const t = theme;
   const user = review.user ?? getUserById(review.userId);
   const place = review.place ?? getPlaceById(review.placeId);
   if (!user || !place) return null;
 
   const photo = review.photos?.[0]?.uri;
   const companions = review.companions ?? [];
+  const open = () => router.push(`/review/${review.id}`);
 
   if (detailed) {
     return (
-      <Pressable
-        onPress={() => router.push(`/review/${review.id}`)}
-        style={({ pressed }) => [styles.card, { opacity: pressed ? 0.95 : 1 }]}
+      <PressableScale
+        onPress={open}
+        accessibilityRole="button"
+        accessibilityLabel={`Sua avaliação de ${place.name}`}
+        style={styles.card}
       >
         <View style={styles.cardHead}>
-          <View style={{ flex: 1, minWidth: 0 }}>
+          <View style={styles.cardHeadText}>
             <Text style={styles.cardPlace} numberOfLines={1}>
               {place.name}
-              <Text style={styles.cardWhen}>{'  ·  '}Há {relativeDate(review.createdAt)}</Text>
             </Text>
-            <Text style={styles.cardWhere} numberOfLines={1}>
-              {place.neighborhood}, {place.city}
+            <Text style={styles.meta} numberOfLines={1}>
+              {place.neighborhood} · há {relativeDate(review.createdAt)}
             </Text>
           </View>
-          <View style={styles.ratingPill}>
-            <StarIcon size={11} color={colors.star} />
-            <Text style={styles.ratingPillText}>{review.overallRating.toFixed(1)}</Text>
-          </View>
+          <NomaRatingBadge kind="individual" value={review.overallRating} size="md" />
         </View>
 
         <RestaurantImage
@@ -70,25 +84,29 @@ export function CompactReviewCard({ review, visit, detailed }: Props) {
           category={place.category}
           source={photo ? undefined : place.coverImageSource}
           style={styles.cardPhoto}
-          borderRadius={12}
+          borderRadius={radius.sm}
         />
 
         {!!review.reviewText && (
-          <Text style={styles.cardText} numberOfLines={6}>{review.reviewText}</Text>
+          <Text style={styles.cardText} numberOfLines={6}>
+            {review.reviewText}
+          </Text>
         )}
 
-        <View style={styles.cardLikes}>
-          <HeartIcon size={15} color={colors.textSecondary} />
-          <Text style={styles.cardLikesText}>{review.likes}</Text>
+        <View style={styles.likes}>
+          <HeartIcon size={15} color={t.text.muted} />
+          <Text style={[styles.sub, tabularNums]}>{review.likes}</Text>
         </View>
-      </Pressable>
+      </PressableScale>
     );
   }
 
   return (
-    <Pressable
-      onPress={() => router.push(`/review/${review.id}`)}
-      style={({ pressed }) => [styles.row, { opacity: pressed ? 0.9 : 1 }]}
+    <PressableScale
+      onPress={open}
+      accessibilityRole="button"
+      accessibilityLabel={`Avaliação de ${user.name} sobre ${place.name}`}
+      style={styles.row}
     >
       <RestaurantImage
         uri={photo ?? place.coverImage}
@@ -96,23 +114,25 @@ export function CompactReviewCard({ review, visit, detailed }: Props) {
         category={place.category}
         source={photo ? undefined : place.coverImageSource}
         style={styles.thumb}
-        borderRadius={14}
+        borderRadius={radius.sm}
       />
 
       <View style={styles.body}>
         <View style={styles.whoRow}>
-          <Avatar uri={user.avatar} size={22} />
+          <Avatar uri={user.avatar} size={20} />
           <Text style={styles.who} numberOfLines={1}>
             {user.username} · há {relativeDate(review.createdAt)}
           </Text>
         </View>
 
-        <Text style={styles.title} numberOfLines={1}>{place.name}</Text>
+        <Text style={styles.title} numberOfLines={1}>
+          {place.name}
+        </Text>
 
         {!!review.reviewText && (
-          // Uma linha só, com reticências: dá o tom da avaliação sem transformar
-          // a linha de atividade num cartão de texto.
-          <Text style={styles.excerpt} numberOfLines={1} ellipsizeMode="tail">
+          // Duas linhas, como o §5 pede para o card do feed. Uma só cortava
+          // quase toda frase no meio da primeira oração.
+          <Text style={styles.excerpt} numberOfLines={2}>
             {review.reviewText}
           </Text>
         )}
@@ -120,13 +140,13 @@ export function CompactReviewCard({ review, visit, detailed }: Props) {
         {(companions.length > 0 || (visit && visit.total > 1)) && (
           <View style={styles.subRow}>
             {visit && visit.total > 1 && (
-              <Text style={styles.sub} numberOfLines={1}>
+              <Text style={[styles.sub, tabularNums]} numberOfLines={1}>
                 {visitLabel(visit.number)} de {visit.total}
               </Text>
             )}
             {companions.length > 0 && (
               <>
-                <UsersIcon size={10} color={colors.textTertiary} />
+                <UsersIcon size={11} color={t.text.muted} />
                 <Text style={styles.sub} numberOfLines={1}>
                   {companions.length === 1
                     ? `Com ${companions[0].name}`
@@ -138,150 +158,99 @@ export function CompactReviewCard({ review, visit, detailed }: Props) {
         )}
       </View>
 
-      <View style={styles.rating}>
-        <StarIcon size={14} color={colors.star} />
-        <Text style={styles.ratingText}>
-          {review.overallRating.toFixed(1).replace('.', ',')}
-        </Text>
-      </View>
-    </Pressable>
+      <NomaRatingBadge kind="individual" value={review.overallRating} size="sm" />
+    </PressableScale>
   );
 }
 
-const styles = themed((colors) => ({
-  // ---- linha de atividade (padrão) ----
-  // Cartão branco sobre o creme da página: cada review se separa do vizinho
-  // sem precisar de uma régua entre eles.
+const styles = styled((t) => ({
+  // ── Linha compacta ────────────────────────────────────────────────
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
     padding: spacing.md,
-    borderRadius: 14,
+    borderRadius: radius.md,
+    backgroundColor: t.bg.surface,
     borderWidth: 1,
-    borderColor: colors['divider-silk'] ?? colors.border,
-    backgroundColor: colors['surface-container-lowest'] ?? colors.surface,
+    borderColor: t.border.subtle,
   },
   thumb: {
-    width: 68,
-    height: 68,
-    borderRadius: 14,
-    backgroundColor: colors.surfaceAlt,
+    width: 72,
+    height: 72,
   },
   body: {
     flex: 1,
     minWidth: 0,
-    gap: 3,
+    gap: 2,
   },
   whoRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: spacing.xs + 2,
   },
   who: {
-    ...typography['meta-data'],
-    fontSize: 13,
-    flex: 1,
-    minWidth: 0,
-    color: colors['on-surface-variant'] ?? colors.textSecondary,
+    ...typography.micro,
+    color: t.text.muted,
+    flexShrink: 1,
   },
   title: {
-    ...typography['body-lg'],
-    fontSize: 17,
-    fontWeight: '400',
-    color: colors['charcoal-ink'] ?? colors.textPrimary,
+    ...typography.cardTitle,
+    fontSize: 16,
+    color: t.text.primary,
   },
   excerpt: {
-    ...typography['body-md'],
-    fontSize: 13,
-    color: colors['on-surface-variant'] ?? colors.textSecondary,
+    ...typography.caption,
+    color: t.text.secondary,
   },
   subRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: spacing.xs,
+    marginTop: 1,
   },
   sub: {
-    ...typography['meta-data'],
-    fontSize: 11,
-    color: colors.textTertiary,
-  },
-  rating: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-    paddingLeft: spacing.sm,
-  },
-  ratingText: {
-    ...typography['body-lg'],
-    fontSize: 17,
-    color: colors.primary ?? colors.bordeaux,
+    ...typography.micro,
+    color: t.text.muted,
   },
 
-  // ---- cartão completo (perfil) ----
+  // ── Cartão completo ───────────────────────────────────────────────
   card: {
-    backgroundColor: colors['surface-container-lowest'] ?? colors.surface,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors['divider-silk'] ?? colors.border,
-    padding: spacing.md,
     gap: spacing.md,
+    padding: spacing.md,
+    borderRadius: radius.md,
+    backgroundColor: t.bg.surface,
+    borderWidth: 1,
+    borderColor: t.border.subtle,
   },
   cardHead: {
     flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: spacing.sm,
+    alignItems: 'center',
+    gap: spacing.md,
+  },
+  cardHeadText: {
+    flex: 1,
+    minWidth: 0,
   },
   cardPlace: {
-    ...typography['body-lg'],
-    fontSize: 15,
-    color: colors['charcoal-ink'] ?? colors.textPrimary,
+    ...typography.cardTitle,
+    color: t.text.primary,
   },
-  cardWhen: {
-    ...typography['meta-data'],
-    fontSize: 12,
-    color: colors.textTertiary,
-  },
-  cardWhere: {
-    ...typography['meta-data'],
-    fontSize: 12,
-    marginTop: 2,
-    color: colors['on-surface-variant'] ?? colors.textSecondary,
-  },
-  ratingPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 8,
-    backgroundColor: colors.bordeauxSoft ?? colors.surfaceAlt,
-  },
-  ratingPillText: {
-    ...typography['meta-data'],
-    fontSize: 12,
-    color: colors.primary ?? colors.bordeaux,
+  meta: {
+    ...typography.caption,
+    color: t.text.secondary,
   },
   cardPhoto: {
     width: '100%',
-    height: 180,
-    borderRadius: 12,
-    backgroundColor: colors.surfaceAlt,
+    aspectRatio: 16 / 10,
   },
   cardText: {
-    ...typography['body-md'],
-    fontSize: 14,
-    lineHeight: 21,
-    color: colors['on-surface-variant'] ?? colors.textSecondary,
+    ...typography.body,
+    color: t.text.primary,
   },
-  cardLikes: {
+  likes: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-  },
-  cardLikesText: {
-    ...typography['meta-data'],
-    fontSize: 13,
-    color: colors.textSecondary,
+    gap: spacing.xs,
   },
 }));

@@ -1,7 +1,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { LayoutChangeEvent, PanResponder, Text, View } from 'react-native';
-import { themed, colors, typography } from '@/theme';
+import { styled, tabularNums, typography } from '@/design-system';
 
 const THUMB = 24;
 
@@ -134,7 +134,7 @@ export function RangeSlider({ min, max, step = 1, low, high, onChange, formatLab
   );
 }
 
-const styles = themed(() => ({
+const styles = styled((t) => ({
   labels: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -147,9 +147,10 @@ const styles = themed(() => ({
   },
   // Mesmo tratamento das notas da home (RatingStars numberVariant="meta").
   labelText: {
-    ...typography['meta-data'],
+    ...typography.caption,
+    ...tabularNums,
     fontSize: 12,
-    color: colors['charcoal-ink'] ?? colors.textPrimary,
+    color: t.text.primary,
   },
   track: {
     height: THUMB,
@@ -158,22 +159,22 @@ const styles = themed(() => ({
   rail: {
     height: 4,
     borderRadius: 2,
-    backgroundColor: colors.border,
+    backgroundColor: t.bg.surfaceAlt,
   },
   railFill: {
     position: 'absolute',
     height: 4,
     borderRadius: 2,
-    backgroundColor: colors.bordeaux ?? colors.accent,
+    backgroundColor: t.accent.fill,
   },
   thumb: {
     position: 'absolute',
     width: THUMB,
     height: THUMB,
     borderRadius: THUMB / 2,
-    backgroundColor: colors.surface,
+    backgroundColor: t.bg.surface,
     borderWidth: 2,
-    borderColor: colors.bordeaux ?? colors.accent,
+    borderColor: t.accent.fill,
     ...({
       shadowColor: '#1C1B17',
       shadowOffset: { width: 0, height: 1 },

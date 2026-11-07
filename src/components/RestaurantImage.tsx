@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { Image, type ImageStyle } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { radius, typography } from '@/theme';
+import { radius, typography } from '@/design-system';
 import { Place, PlaceCategory } from '@/types';
 import { ForkKnifeIcon, GlassIcon, PlateIcon } from './icons/Icons';
 
@@ -71,7 +71,7 @@ export function RestaurantImage({
   category = 'restaurant',
   source,
   style,
-  borderRadius = radius.sm ?? 8,
+  borderRadius = radius.sm,
   priority = false,
   capture = false,
 }: Props) {
@@ -124,7 +124,7 @@ export function RestaurantImageFallback({
   name,
   category = 'restaurant',
   style,
-  borderRadius = radius.sm ?? 8,
+  borderRadius = radius.sm,
 }: Pick<Props, 'name' | 'category' | 'style' | 'borderRadius'>) {
   const Icon = CATEGORY_ICON[category] ?? ForkKnifeIcon;
   return (
@@ -178,15 +178,17 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   fallbackName: {
-    ...typography['headline-md'],
+    ...typography.cardTitle,
     fontSize: 13,
     lineHeight: 17,
     textAlign: 'center',
     color: FALLBACK_INK,
   },
   fallbackBrand: {
-    ...typography['label-caps'],
+    ...typography.micro,
+    textTransform: 'uppercase',
     fontSize: 8,
+    // Tracking maior que o padrão de versalete: em 8pt as letras colam.
     letterSpacing: 1.8,
     color: FALLBACK_INK_SOFT,
   },

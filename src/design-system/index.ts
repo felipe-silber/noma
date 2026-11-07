@@ -73,3 +73,4 @@ export { NomaSelectedVenueSheet } from './components/NomaSelectedVenueSheet';
 export { NomaMapPin, NomaMapCluster } from './components/NomaMapPin';
 export { NomaVenueHero } from './components/NomaVenueHero';
 export { NomaSectionHeader } from './components/NomaSectionHeader';
+export { mix, ramp } from './tokens/mix';

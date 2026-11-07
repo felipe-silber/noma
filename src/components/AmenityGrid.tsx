@@ -1,9 +1,15 @@
 import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { themed, colors, spacing, typography } from '@/theme';
 import { placeAmenities, resolveAmenities } from '@/data/amenities';
 import { Place } from '@/types';
-import { EmptyState } from './EmptyState';
+import {
+  NomaEmptyState,
+  radius,
+  spacing,
+  styled,
+  theme,
+  typography,
+} from '@/design-system';
 import { ChevronRightIcon } from './icons/Icons';
 
 /** Quantos cards ficam visíveis antes do "Ver mais". */
@@ -18,12 +24,13 @@ interface Props {
  * itens a lista começa recolhida, com o botão de "Ver mais / Ver menos".
  */
 export function AmenityGrid({ place }: Props) {
+  const t = theme;
   const [expanded, setExpanded] = useState(false);
   const all = resolveAmenities(placeAmenities(place));
 
   if (all.length === 0) {
     return (
-      <EmptyState
+      <NomaEmptyState
         compact
         title="Sem informações extras"
         text="Quem avaliar este lugar pode contar o que tem por lá."
@@ -43,7 +50,7 @@ export function AmenityGrid({ place }: Props) {
                 ícone e texto nos dois eixos. */}
             <View style={styles.content}>
               <View style={styles.iconWrap}>
-                <Icon size={24} color={colors.bordeaux ?? colors.accent} />
+                <Icon size={24} color={t.accent.ink} />
               </View>
               <Text style={styles.label} numberOfLines={2}>{label}</Text>
             </View>
@@ -60,7 +67,7 @@ export function AmenityGrid({ place }: Props) {
             {expanded ? 'Ver menos' : `Ver mais (${all.length - PREVIEW})`}
           </Text>
           <View style={expanded ? styles.caretUp : styles.caretDown}>
-            <ChevronRightIcon size={15} color={colors.bordeaux ?? colors.accent} />
+            <ChevronRightIcon size={15} color={t.accent.ink} />
           </View>
         </Pressable>
       )}
@@ -68,7 +75,7 @@ export function AmenityGrid({ place }: Props) {
   );
 }
 
-const styles = themed((colors) => ({
+const styles = styled((t) => ({
   wrapper: {
     // Sem gap: o botão "Ver mais" encosta na grade (ele traz o próprio
     // respiro mínimo no paddingTop).
@@ -87,8 +94,8 @@ const styles = themed((colors) => ({
     padding: spacing.md,
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: colors['divider-silk'] ?? colors.border,
-    backgroundColor: colors.surface,
+    borderColor: t.border.subtle,
+    backgroundColor: t.bg.surface,
   },
   content: {
     flex: 1,
@@ -103,11 +110,11 @@ const styles = themed((colors) => ({
     borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.bordeauxSoft ?? colors.accentSoft,
+    backgroundColor: t.accent.subtle,
   },
   label: {
-    ...typography['body-md'],
-    color: colors['charcoal-ink'] ?? colors.textPrimary,
+    ...typography.caption,
+    color: t.text.primary,
     textAlign: 'center',
   },
   toggle: {
@@ -120,9 +127,9 @@ const styles = themed((colors) => ({
     paddingHorizontal: spacing.lg,
   },
   toggleText: {
-    ...typography['body-md'],
+    ...typography.caption,
     fontWeight: '400',
-    color: colors.bordeaux ?? colors.accent,
+    color: t.accent.ink,
   },
   caretDown: {
     transform: [{ rotate: '90deg' }],
