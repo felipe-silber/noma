@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Image,
-  FlatList,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -16,12 +15,15 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { themed, colors, layout, radius, spacing, typography } from '@/theme';
 import { Alert } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
+import * as Haptics from 'expo-haptics';
+import DraggableFlatList, {
+  ScaleDecorator,
+  type RenderItemParams,
+} from 'react-native-draggable-flatlist';
 import { ListCover } from '@/components/ListCover';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
   CameraIcon,
-  ChevronDownIcon,
-  ChevronUpIcon,
   CloseIcon,
   CollectionIcon,
   DotsVerticalIcon,
@@ -44,6 +46,17 @@ import { PlaceImage } from '@/components/RestaurantImage';
 /** Limites dos campos de texto — os contadores do layout usam estes números. */
 const MAX_TITLE = 60;
 const MAX_DESCRIPTION = 300;
+
+/** Alça de arraste: três filetes. Lê como "pegue aqui" melhor que um ícone. */
+function DragHandleIcon({ color }: { color: string }) {
+  return (
+    <View style={styles.handleIcon}>
+      {[0, 1, 2].map((i) => (
+        <View key={i} style={[styles.handleBar, { backgroundColor: color }]} />
+      ))}
+    </View>
+  );
+}
 
 export default function NewListScreen() {
   const params = useLocalSearchParams<{ placeId?: string; listId?: string }>();
@@ -95,20 +108,33 @@ export default function NewListScreen() {
 
   const canSave = title.trim().length > 1 && selected.length > 0;
 
-  // Como a foto de perfil, a capa guarda o URI local escolhido na galeria.
+  /*
+   * Como a foto de perfil, a capa guarda o URI local escolhido na galeria.
+   *
+   * Sem pedir permissão antes: `launchImageLibraryAsync` já pede sozinho
+   * quando precisa. O pedido separado consumia o primeiro toque mostrando o
+   * diálogo do sistema e voltava sem abrir a galeria — o usuário tocava de
+   * novo para abrir de fato.
+   *
+   * A trava evita que dois toques rápidos enfileirem duas galerias.
+   */
+  const picking = useRef(false);
   const pickCover = async () => {
-    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!perm.granted) {
-      Alert.alert('Permissão necessária', 'Permita o acesso à galeria para escolher uma capa.');
-      return;
+    if (picking.current) return;
+    picking.current = true;
+    try {
+      const res = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ['images'],
+        allowsEditing: true,
+        aspect: [16, 9],
+        quality: 0.8,
+      });
+      if (!res.canceled && res.assets[0]) setCoverImage(res.assets[0].uri);
+    } catch {
+      Alert.alert('Não foi possível abrir a galeria', 'Verifique a permissão de fotos nos ajustes.');
+    } finally {
+      picking.current = false;
     }
-    const res = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      allowsEditing: true,
-      aspect: [16, 9],
-      quality: 0.8,
-    });
-    if (!res.canceled && res.assets[0]) setCoverImage(res.assets[0].uri);
   };
 
   const openPicker = () =>
@@ -137,45 +163,39 @@ export default function NewListScreen() {
     router.replace(`/collection/${id}`);
   };
 
-  /** Move um lugar uma posição para cima ou para baixo. */
-  const move = useCallback((from: number, direction: -1 | 1) => {
-    setSelected((current) => {
-      const to = from + direction;
-      if (to < 0 || to >= current.length) return current;
-      const next = [...current];
-      [next[from], next[to]] = [next[to], next[from]];
-      return next;
-    });
+  /**
+   * Reordenar arrastando.
+   *
+   * A lista tinha duas setas por linha — subir e descer, um toque por
+   * posição. Mover um lugar do fim para o topo numa lista de dez custava
+   * nove toques. O `react-native-draggable-flatlist` já estava instalado e
+   * não era usado em lugar nenhum.
+   *
+   * O arraste começa no toque longo sobre a alça, não em qualquer ponto da
+   * linha: a linha inteira também é tocável (remover, abrir), e um arraste
+   * que dispara em qualquer lugar rouba esses toques.
+   */
+  const onDragEnd = useCallback(({ data }: { data: Place[] }) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    setSelected(data.map((p) => p.id));
   }, []);
 
   const renderRanked = useCallback(
-    ({ item, index }: { item: Place; index: number }) => {
-      const position = index + 1;
-      const isFirst = index === 0;
-      const isLast = index === selectedPlaces.length - 1;
+    ({ item, getIndex, drag, isActive }: RenderItemParams<Place>) => {
+      const position = (getIndex() ?? 0) + 1;
       return (
-        <View style={styles.rankRow}>
-          {/* Reordenar por toque: duas setas, sem gesto nenhum. */}
-          <View style={styles.moveCol}>
-            <Pressable
-              onPress={() => move(index, -1)}
-              disabled={isFirst}
-              hitSlop={6}
-              style={({ pressed }) => [styles.moveBtn, { opacity: isFirst ? 0.25 : pressed ? 0.6 : 1 }]}
-              accessibilityLabel={`Subir ${item.name}`}
-            >
-              <ChevronUpIcon size={16} color={colors['charcoal-ink'] ?? colors.textPrimary} />
-            </Pressable>
-            <Pressable
-              onPress={() => move(index, 1)}
-              disabled={isLast}
-              hitSlop={6}
-              style={({ pressed }) => [styles.moveBtn, { opacity: isLast ? 0.25 : pressed ? 0.6 : 1 }]}
-              accessibilityLabel={`Descer ${item.name}`}
-            >
-              <ChevronDownIcon size={16} color={colors['charcoal-ink'] ?? colors.textPrimary} />
-            </Pressable>
-          </View>
+        <ScaleDecorator activeScale={1.03}>
+        <View style={[styles.rankRow, isActive && styles.rankRowActive]}>
+          <Pressable
+            onLongPress={drag}
+            delayLongPress={120}
+            disabled={isActive}
+            hitSlop={8}
+            style={styles.dragHandle}
+            accessibilityLabel={`Arrastar ${item.name} para reordenar`}
+          >
+            <DragHandleIcon color={colors.textTertiary} />
+          </Pressable>
 
           {isRanked && <Text style={styles.rankNum}>{position}</Text>}
           <PlaceImage place={item} style={styles.rankImg} borderRadius={10} />
@@ -196,9 +216,10 @@ export default function NewListScreen() {
             <CloseIcon size={15} color={colors.textTertiary} />
           </Pressable>
         </View>
+        </ScaleDecorator>
       );
     },
-    [isRanked, move, selectedPlaces.length],
+    [isRanked, toggle],
   );
 
   const headerContent = (
@@ -315,21 +336,15 @@ export default function NewListScreen() {
    * o React remonta a subárvore e o teclado fecha a cada tecla digitada. Por
    * isso o componente é fixo e o conteúdo vem de um ref atualizado no render.
    */
-  const headerRef = useRef<React.ReactNode>(null);
-  const footerRef = useRef<React.ReactNode>(null);
-  headerRef.current = headerContent;
-  footerRef.current = footerContent;
-  const HeaderComponent = useCallback(() => <>{headerRef.current}</>, []);
-  const FooterComponent = useCallback(() => <>{footerRef.current}</>, []);
-  // Vale a mesma regra: elemento aqui quebra ao entrar no worklet.
-  const EmptyComponent = useCallback(
-    () => (
-      <Text style={styles.hint}>
-        Nenhum lugar ainda — busque acima para começar a montar a lista.
-      </Text>
-    ),
-    [],
-  );
+/*
+   * O cabeçalho e o rodapé vão como ELEMENTOS, direto.
+   *
+   * Antes eram componentes estáveis que liam `headerRef.current` durante o
+   * render. O ref muda a cada tecla digitada no título, e o React não tem
+   * como saber disso — o resultado era uma subárvore reconstruída fora do
+   * ciclo normal, que cancelava toques em andamento. Era por isso que o
+   * botão "Trocar capa" só respondia depois de várias tentativas.
+   */
 
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
@@ -349,19 +364,20 @@ export default function NewListScreen() {
           * de uns poucos lugares — e arrastar também faz sentido sem ranking,
           * porque a ordem de inserção é a ordem que aparece.
           */}
-        <FlatList
+        <DraggableFlatList
           // Sem `flex: 1` a lista cresce com o conteúdo e empurra a barra de
           // publicar para fora da tela — era por isso que o botão sumia.
           style={{ flex: 1 }}
           data={selectedPlaces}
+          onDragEnd={onDragEnd}
           keyExtractor={(item) => item.id}
           renderItem={renderRanked}
-          ListHeaderComponent={HeaderComponent}
-          ListFooterComponent={FooterComponent}
-          ListEmptyComponent={EmptyComponent}
+          ListHeaderComponent={headerContent}
+          ListFooterComponent={footerContent}
           contentContainerStyle={styles.scroll}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
+          activationDistance={12}
         />
 
         <View style={styles.bottomBar}>
@@ -446,11 +462,13 @@ const styles = themed((colors) => ({
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 999,
-    backgroundColor: 'rgba(255,255,255,0.93)',
+    backgroundColor: colors['charcoal-ink'] ?? colors.textPrimary,
   },
   coverBtnText: {
     ...typography['body-md'],
-    color: colors['charcoal-ink'] ?? colors.textPrimary,
+    // Era tinta sobre branco fixo — no tema escuro `text.primary` é quase
+    // branco, e a etiqueta virava branco no branco.
+    color: colors.surface,
   },
   field: {
     marginBottom: spacing.xl,
@@ -650,14 +668,23 @@ const styles = themed((colors) => ({
     ...typography.body,
     color: colors.textPrimary,
   },
-  moveCol: {
-    gap: 2,
+  handleIcon: {
+    gap: 3,
+    alignItems: 'center',
   },
-  moveBtn: {
-    width: 26,
-    height: 22,
+  handleBar: {
+    width: 16,
+    height: 1.5,
+    borderRadius: 1,
+  },
+  dragHandle: {
+    width: 32,
+    height: 44,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  rankRowActive: {
+    opacity: 0.95,
   },
   rankRow: {
     flexDirection: 'row',

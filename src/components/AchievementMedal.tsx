@@ -3,7 +3,7 @@ import { Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { styled, theme, typography } from '@/design-system';
 import { AchievementCategory } from '@/types';
-import { Tier, TIER_COLORS, TIER_LABEL } from '@/data/achievementTiers';
+import { Tier, TIER_COLORS, TIER_LABEL, tierTextColor } from '@/data/achievementTiers';
 import {
   CalendarIcon,
   CompassIcon,
@@ -73,8 +73,14 @@ export function AchievementMedal({ category, tier, size = 56, showLabel }: Props
       </LinearGradient>
 
       {showLabel && (
+        // O rótulo fica FORA da medalha, sobre a superfície do card — então
+        // precisa da cor resolvida pelo tema. Dentro da medalha o `ink`
+        // continua certo: lá o fundo é sempre o gradiente da própria medalha.
         <Text
-          style={[styles.label, { color: palette ? palette.ink : theme.text.muted }]}
+          style={[
+            styles.label,
+            { color: tier ? tierTextColor(tier, theme.scheme) : theme.text.muted },
+          ]}
           numberOfLines={1}
         >
           {tier ? TIER_LABEL[tier] : 'Bloqueada'}

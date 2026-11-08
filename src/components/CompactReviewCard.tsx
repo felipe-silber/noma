@@ -78,14 +78,20 @@ export function CompactReviewCard({ review, visit, detailed }: Props) {
           <NomaRatingBadge kind="individual" value={review.overallRating} size="md" />
         </View>
 
-        <RestaurantImage
-          uri={photo ?? place.coverImage}
-          name={place.name}
-          category={place.category}
-          source={photo ? undefined : place.coverImageSource}
-          style={styles.cardPhoto}
-          borderRadius={radius.sm}
-        />
+        {/* A proporção mora na caixa, não na imagem.
+            O estilo base do RestaurantImage traz `height: '100%'`, que vence
+            um `aspectRatio` passado por fora e resolve contra um pai sem
+            altura definida — a foto estourava o card. Aqui a caixa tem a
+            proporção e recorta, e a imagem só preenche. */}
+        <View style={styles.cardPhotoBox}>
+          <RestaurantImage
+            uri={photo ?? place.coverImage}
+            name={place.name}
+            category={place.category}
+            source={photo ? undefined : place.coverImageSource}
+            borderRadius={0}
+          />
+        </View>
 
         {!!review.reviewText && (
           <Text style={styles.cardText} numberOfLines={6}>
@@ -240,9 +246,12 @@ const styles = styled((t) => ({
     ...typography.caption,
     color: t.text.secondary,
   },
-  cardPhoto: {
+  cardPhotoBox: {
     width: '100%',
     aspectRatio: 16 / 10,
+    borderRadius: radius.sm,
+    overflow: 'hidden',
+    backgroundColor: t.bg.surfaceAlt,
   },
   cardText: {
     ...typography.body,

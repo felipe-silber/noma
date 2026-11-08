@@ -1,8 +1,7 @@
-import React, { useMemo, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import React, { useMemo } from 'react';
+import { Text, View } from 'react-native';
 import { StarIcon } from './icons/Icons';
 import {
-  radius,
   ramp,
   spacing,
   styled,
@@ -38,9 +37,6 @@ export function RatingHistogram({ data, title = 'Avaliações' }: Props) {
   const total = data.reduce((sum, item) => sum + item.count, 0);
   const max = Math.max(...data.map((item) => item.count), 1);
 
-  /** Nota cuja contagem está sendo exibida enquanto o dedo segura a barra. */
-  const [held, setHeld] = useState<number | null>(null);
-
   const colors = useMemo(
     () => ramp(t.accent.subtle, t.accent.fill, Math.max(data.length, 2)),
     [data.length, t.accent.subtle, t.accent.fill],
@@ -63,36 +59,20 @@ export function RatingHistogram({ data, title = 'Avaliações' }: Props) {
             <View style={styles.bars}>
               {data.map((item, i) => {
                 const height = Math.max((item.count / max) * BAR_AREA_HEIGHT, MIN_BAR_HEIGHT);
-                const showing = held === item.rating;
                 return (
-                  <Pressable
+                  // Só leitura. O toque-e-segure que revelava a contagem era
+                  // uma interação escondida: nada na tela dizia que existia,
+                  // e o número que ela mostrava não muda nenhuma decisão.
+                  <View
                     key={item.rating}
-                    // Toque e segure mostra só a contagem daquela barra.
-                    onLongPress={() => setHeld(item.rating)}
-                    onPressOut={() => setHeld(null)}
-                    delayLongPress={180}
                     accessibilityRole="text"
                     accessibilityLabel={`${item.rating.toFixed(1).replace('.', ',')} estrelas: ${
                       item.count
                     } ${item.count === 1 ? 'avaliação' : 'avaliações'}`}
                     style={styles.column}
                   >
-                    {showing && (
-                      <View style={styles.bubble} pointerEvents="none">
-                        <Text style={[styles.bubbleRating, tabularNums]}>
-                          {item.rating.toFixed(1).replace('.', ',')}
-                        </Text>
-                        <Text style={[styles.bubbleCount, tabularNums]}>{item.count}</Text>
-                      </View>
-                    )}
-                    <View
-                      style={[
-                        styles.bar,
-                        { height, backgroundColor: colors[i] },
-                        showing && styles.barHeld,
-                      ]}
-                    />
-                  </Pressable>
+                    <View style={[styles.bar, { height, backgroundColor: colors[i] }]} />
+                  </View>
                 );
               })}
             </View>
@@ -103,8 +83,6 @@ export function RatingHistogram({ data, title = 'Avaliações' }: Props) {
               ))}
             </View>
           </View>
-
-          <Text style={styles.hint}>Toque e segure uma barra para ver a contagem</Text>
         </>
       )}
     </View>
@@ -153,38 +131,9 @@ const styles = styled((t) => ({
     borderTopLeftRadius: 3,
     borderTopRightRadius: 3,
   },
-  barHeld: {
-    // O destaque é a borda, não mais opacidade: a rampa já usa o tom para
-    // informar, e mexer nele de novo confundiria as duas leituras.
-    borderWidth: 1.5,
-    borderColor: t.text.primary,
-  },
-  bubble: {
-    position: 'absolute',
-    bottom: '100%',
-    marginBottom: 6,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 4,
-    borderRadius: radius.xs,
-    backgroundColor: t.text.primary,
-    alignItems: 'center',
-  },
-  bubbleRating: {
-    ...typography.micro,
-    color: t.bg.surface,
-  },
-  bubbleCount: {
-    ...typography.bodyMedium,
-    fontSize: 13,
-    color: t.bg.surface,
-  },
   fiveStars: {
     flexDirection: 'row',
     gap: 1,
-  },
-  hint: {
-    ...typography.micro,
-    color: t.text.muted,
   },
   empty: {
     ...typography.body,

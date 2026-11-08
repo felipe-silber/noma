@@ -16,10 +16,16 @@ import {
 import { useApp } from '@/store/AppContext';
 import { useTheme, type ThemePreference } from '@/store/ThemeContext';
 
-const THEME_OPTIONS: { value: ThemePreference; label: string; hint: string }[] = [
-  { value: 'system', label: 'Sistema', hint: 'Acompanha o aparelho' },
-  { value: 'light', label: 'Claro', hint: 'Creme e bordô' },
-  { value: 'dark', label: 'Escuro', hint: 'Tinta e rosé' },
+/**
+ * Só claro e escuro.
+ *
+ * O §11 prevê também "Sistema", e o ThemeContext continua sabendo lidar com
+ * essa preferência — mas a escolha explícita é a que o produto expõe. Para
+ * reativar, basta devolver a linha `system` aqui.
+ */
+const THEME_OPTIONS: { value: ThemePreference; label: string }[] = [
+  { value: 'light', label: 'Claro' },
+  { value: 'dark', label: 'Escuro' },
 ];
 
 /**
@@ -76,7 +82,7 @@ export default function SettingsScreen() {
                   onPress={() => setPreference(opt.value)}
                   accessibilityRole="radio"
                   accessibilityState={{ selected: active }}
-                  accessibilityLabel={`${opt.label}. ${opt.hint}`}
+                  accessibilityLabel={opt.label}
                   style={({ pressed }) => [
                     styles.row,
                     i > 0 && styles.rowDivided,
@@ -87,7 +93,6 @@ export default function SettingsScreen() {
                     <Text style={[styles.rowLabel, active && styles.rowLabelActive]}>
                       {opt.label}
                     </Text>
-                    <Text style={styles.rowHint}>{opt.hint}</Text>
                   </View>
                   {/* Marca de seleção além da cor — o §11 não aceita estado
                       comunicado só por tom. */}

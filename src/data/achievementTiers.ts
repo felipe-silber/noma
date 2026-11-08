@@ -13,6 +13,13 @@ export const TIER_LABEL: Record<Tier, string> = {
 };
 
 /** Par de cores da medalha (clara → escura), para o degradê metálico. */
+/**
+ * Cores das medalhas.
+ *
+ * `ink` é a cor do rótulo SOBRE FUNDO CLARO — todas escuras por definição.
+ * No tema escuro elas ficam entre 1,4 e 2,3:1 e somem; use `tierTextColor()`
+ * em vez de ler `ink` direto.
+ */
 export const TIER_COLORS: Record<Tier, { light: string; dark: string; ink: string }> = {
   bronze: { light: '#D79A62', dark: '#8A5223', ink: '#4A2A10' },
   prata: { light: '#DFE3E8', dark: '#9AA3AD', ink: '#4C535B' },
@@ -20,6 +27,18 @@ export const TIER_COLORS: Record<Tier, { light: string; dark: string; ink: strin
   platina: { light: '#E6F0F2', dark: '#9DB4BB', ink: '#415156' },
   diamante: { light: '#BFEAF7', dark: '#5FA8C9', ink: '#1F4C61' },
 };
+
+/**
+ * A cor do rótulo do nível, pelo tema.
+ *
+ * Claro usa `ink` (escuro sobre creme); escuro usa `light`, que é o tom
+ * claro da mesma medalha — 5,7 a 11,8:1 sobre as superfícies escuras,
+ * contra os 1,4–2,3:1 que `ink` dava ali.
+ */
+export function tierTextColor(tier: Tier, scheme: 'light' | 'dark'): string {
+  const palette = TIER_COLORS[tier];
+  return scheme === 'dark' ? palette.light : palette.ink;
+}
 
 /**
  * Uma conquista com níveis.

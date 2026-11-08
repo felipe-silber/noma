@@ -1,7 +1,13 @@
 import React from 'react';
 import { Text, View } from 'react-native';
-import { radius, spacing, styled, tabularNums, typography } from '@/design-system';
-import { TIERS, TIER_COLORS, TIER_LABEL, TieredProgress } from '@/data/achievementTiers';
+import { radius, spacing, styled, tabularNums, theme, typography } from '@/design-system';
+import {
+  TIERS,
+  TIER_COLORS,
+  TIER_LABEL,
+  tierTextColor,
+  type TieredProgress,
+} from '@/data/achievementTiers';
 import { AchievementMedal } from './AchievementMedal';
 
 interface Props {
@@ -24,7 +30,8 @@ interface Props {
  * ("18 de 30 lugares"), não em porcentagem — é o que dá para agir em cima.
  */
 export function TieredAchievementCard({ item, tile }: Props) {
-  const palette = item.tier ? TIER_COLORS[item.tier] : null;
+  // `ink` das medalhas é cor para fundo claro; no escuro ela desaparece.
+  const tierColor = item.tier ? tierTextColor(item.tier, theme.scheme) : undefined;
 
   if (tile) {
     return (
@@ -34,10 +41,7 @@ export function TieredAchievementCard({ item, tile }: Props) {
       >
         <AchievementMedal category={item.category} tier={item.tier} size={52} />
         <Text style={styles.tileTitle} numberOfLines={1}>{item.title}</Text>
-        <Text
-          style={[styles.tileTier, { color: palette ? palette.ink : undefined }]}
-          numberOfLines={1}
-        >
+        <Text style={[styles.tileTier, tierColor ? { color: tierColor } : null]} numberOfLines={1}>
           {item.tier ? TIER_LABEL[item.tier] : 'Bloqueada'}
         </Text>
       </View>
@@ -54,7 +58,7 @@ export function TieredAchievementCard({ item, tile }: Props) {
         <View style={styles.headText}>
           <Text style={styles.title} numberOfLines={1}>{item.title}</Text>
           <Text style={styles.description} numberOfLines={2}>{item.description}</Text>
-          <Text style={[styles.tierName, { color: palette ? palette.ink : undefined }]}>
+          <Text style={[styles.tierName, tierColor ? { color: tierColor } : null]}>
             {item.tier ? TIER_LABEL[item.tier] : 'Sem nível ainda'}
           </Text>
         </View>

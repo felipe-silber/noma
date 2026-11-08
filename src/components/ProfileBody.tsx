@@ -131,12 +131,12 @@ export function ProfileBody({
         )}
       </View>
 
-      {/* Três números, tabulares. O §3 pede algarismos tabulares em dados —
-          sem eles as colunas dançam quando os valores mudam. */}
+      {/* Dois números, tabulares. "Lugares" saiu: era derivado das
+          avaliações e dizia quase a mesma coisa, com outro nome. O §3 pede
+          algarismos tabulares em dados — sem eles as colunas dançam quando
+          os valores mudam. */}
       <View style={styles.numbers}>
         <Stat value={compact(user.reviewCount)} label="avaliações" />
-        <View style={styles.numbersDivider} />
-        <Stat value={compact(user.placesVisited)} label="lugares" />
         <View style={styles.numbersDivider} />
         <Stat value={compact(user.followers)} label="seguidores" />
       </View>
