@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { themed, colors, layout, radius, spacing, typography } from '@/theme';
@@ -13,6 +13,7 @@ import { EmptyState } from '@/components/EmptyState';
 import {
   BookmarkIcon,
   ChevronLeftIcon,
+  EditIcon,
   HeartFilledIcon,
   HeartIcon,
   ListIcon,
@@ -86,7 +87,11 @@ export default function CollectionDetailScreen() {
     };
   }, [id, lists]);
 
-  const { data: collection, initialLoading: collectionLoading } = useApiData<DerivedCollection | undefined>(
+  const {
+    data: collection,
+    initialLoading: collectionLoading,
+    refetch,
+  } = useApiData<DerivedCollection | undefined>(
     () =>
       listsService.detail(id ?? '').then((l) => ({
         title: l.title,
@@ -113,6 +118,14 @@ export default function CollectionDetailScreen() {
    * Por isso ambos usam encadeamento opcional em `collection`: aqui em cima
    * ela ainda pode ser `undefined`.
    */
+  // Volta da edição com os dados novos. Sem isto a tela continuaria
+  // mostrando o título e a ordem de antes até o app ser reaberto.
+  useFocusEffect(
+    React.useCallback(() => {
+      refetch();
+    }, [refetch]),
+  );
+
   React.useEffect(() => {
     setLiked(!!collection?.likedByMe);
     setLikes(collection?.likes ?? 0);
@@ -181,13 +194,23 @@ export default function CollectionDetailScreen() {
           onPress={() => router.back()}
           accessibilityLabel="Voltar"
         />
-        <NomaIconButton
-          variant="glass"
-          icon={(c, sz) => <ShareIcon size={sz} color={c} />}
-          onPress={shareStory}
-          disabled={story.sharing}
-          accessibilityLabel="Compartilhar lista nos stories"
-        />
+        <View style={styles.coverActions}>
+          {isMine && (
+            <NomaIconButton
+              variant="glass"
+              icon={(c, sz) => <EditIcon size={sz} color={c} />}
+              onPress={() => router.push({ pathname: '/list/new', params: { listId: id ?? '' } })}
+              accessibilityLabel="Editar lista"
+            />
+          )}
+          <NomaIconButton
+            variant="glass"
+            icon={(c, sz) => <ShareIcon size={sz} color={c} />}
+            onPress={shareStory}
+            disabled={story.sharing}
+            accessibilityLabel="Compartilhar lista nos stories"
+          />
+        </View>
       </View>
 
       <ScrollView
@@ -311,6 +334,10 @@ const styles = themed((colors) => ({
     alignSelf: 'stretch',
     marginHorizontal: -layout.screenPaddingH,
     backgroundColor: colors.primary ?? colors.bordeaux,
+  },
+  coverActions: {
+    flexDirection: 'row',
+    gap: spacing.sm,
   },
   coverControls: {
     position: 'absolute',

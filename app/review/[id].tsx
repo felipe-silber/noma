@@ -26,6 +26,7 @@ import {
   HeartFilledIcon,
   PlateIcon,
   ArrowLeftIcon,
+  EditIcon,
   ShareIcon,
   SofaIcon,
   StarIcon,
@@ -255,13 +256,25 @@ function ReviewDetail({
           onPress={() => router.back()}
           accessibilityLabel="Voltar"
         />
-        <NomaIconButton
-          variant="glass"
-          icon={(c, sz) => <ShareIcon size={sz} color={c} />}
-          onPress={() => story.share(`noma-review-${review.id}.png`)}
-          disabled={story.sharing}
-          accessibilityLabel="Compartilhar avaliação nos stories"
-        />
+        <View style={styles.topRight}>
+          {isMe && (
+            <NomaIconButton
+              variant="glass"
+              icon={(c, sz) => <EditIcon size={sz} color={c} />}
+              onPress={() =>
+                router.push({ pathname: '/review/new', params: { reviewId: review.id } })
+              }
+              accessibilityLabel="Editar avaliação"
+            />
+          )}
+          <NomaIconButton
+            variant="glass"
+            icon={(c, sz) => <ShareIcon size={sz} color={c} />}
+            onPress={() => story.share(`noma-review-${review.id}.png`)}
+            disabled={story.sharing}
+            accessibilityLabel="Compartilhar avaliação nos stories"
+          />
+        </View>
       </View>
 
       <ScrollView
@@ -801,6 +814,10 @@ const styles = themed((colors) => ({
   },
 
   // ---------------- barra inferior ----------------
+  topRight: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+  },
   topChrome: {
     position: 'absolute',
     top: 0,
