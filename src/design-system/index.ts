@@ -76,3 +76,4 @@ export { NomaSectionHeader } from './components/NomaSectionHeader';
 export { mix, ramp } from './tokens/mix';
 export { NomaReorderableList } from './components/NomaReorderableList';
 export type { ReorderRenderArgs } from './components/NomaReorderableList';
+export { NomaPersonCard } from './components/NomaPersonCard';

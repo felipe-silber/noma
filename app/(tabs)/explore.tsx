@@ -12,18 +12,22 @@ import {
 } from '@/components/icons/Icons';
 import { ScreenLoader } from '@/components/ScreenLoader';
 import { priceSliderBounds } from '@/components/RangeSlider';
-import { categoriesService, mapService, type ApiCategory } from '@/api';
+import { categoriesService, listsService, mapService, type ApiCategory } from '@/api';
 import { useApiData } from '@/api/useApiData';
 import { exploreCategories } from '@/data/categories';
 import { places as seedPlaces } from '@/data/places';
+import { communityUsers } from '@/data/users';
 import {
   NomaCategoryCard,
   NomaEmptyState,
   NomaFilterChip,
   NomaIconButton,
+  NomaPersonCard,
   NomaSearchTrigger,
+  NomaSectionHeader,
   NomaSegmentedControl,
   NomaSelectedVenueSheet,
+  NomaTrendingListCard,
   NomaVenueListCard,
   layout,
   radius,
@@ -105,6 +109,26 @@ export default function ExploreScreen() {
   const { data: categories, initialLoading: categoriesLoading } = useApiData(
     () => categoriesService.list(),
     seedCategories,
+  );
+
+  // Listas e pessoas alimentam a aba de descoberta.
+  const { data: lists } = useApiData(
+    () => listsService.recommended(1, 10).then((r) => r.data),
+    [],
+  );
+
+  /*
+   * "Pessoas relevantes" não tem endpoint.
+   *
+   * O backend não expõe sugestão de perfis; o que existe é busca por nome e
+   * o ranking de quem você já segue. Até haver um endpoint de verdade, a
+   * seção mostra os perfis de maior volume de avaliações que o app conhece
+   * — e o título diz exatamente isso, "quem avalia muito", em vez de
+   * prometer uma recomendação personalizada que não existe.
+   */
+  const people = useMemo(
+    () => [...communityUsers].sort((a, b) => b.reviewCount - a.reviewCount).slice(0, 8),
+    [],
   );
 
   const filters = useExploreFilters();
@@ -240,42 +264,107 @@ export default function ExploreScreen() {
     );
   }
 
-  // ── Lista: categorias fotográficas ────────────────────────────────────
+  // ── Lista: descoberta ────────────────────────────────────────────────
 
+  /*
+   * A aba deixou de ser só a grade de categorias.
+   *
+   * Categoria responde "quero japonês"; listas e pessoas respondem "não sei
+   * o que quero, me mostra algo". A grade completa continua existindo em
+   * /categories — aqui entra só uma prévia, porque ela é o caminho mais
+   * estreito dos três.
+   */
   if (view === 'list') {
     return (
       <View style={styles.screen}>
         <ScrollView
           contentContainerStyle={[
             styles.listContent,
-            // 132 reservava espaço para o toggle, que agora está na linha da
-            // busca — sobrava um vão grande antes do título.
             { paddingTop: insets.top + 84, paddingBottom: layout.navBarHeight + spacing['4xl'] },
           ]}
           showsVerticalScrollIndicator={false}
         >
-          <Text style={styles.sectionTitle}>Categorias</Text>
-
-          {categories.length === 0 ? (
-            <NomaEmptyState
-              compact
-              icon={(c, s) => <MapPinIcon size={s} color={c} />}
-              title="Nenhuma categoria disponível"
-              text="Volte em instantes — estamos carregando as cozinhas."
+          {/* ── Listas ─────────────────────────────────────────────── */}
+          <View style={styles.section}>
+            <NomaSectionHeader
+              title="Listas para explorar"
+              subtitle="Curadoria de quem usa o noma"
             />
-          ) : (
-            <View style={styles.grid}>
-              {categories.map((c) => (
-                <NomaCategoryCard
-                  key={c.id}
-                  title={c.label}
-                  image={c.image}
-                  onPress={() => router.push(`/category/${c.id}`)}
-                  style={styles.gridItem}
-                />
-              ))}
+            {lists.length === 0 ? (
+              <NomaEmptyState
+                compact
+                icon={(c, s) => <ListIcon size={s} color={c} />}
+                title="Nenhuma lista ainda"
+                text="As listas publicadas pela comunidade aparecem aqui."
+              />
+            ) : (
+              <View style={styles.stack}>
+                {lists.slice(0, 4).map((l) => (
+                  <NomaTrendingListCard
+                    key={l.id}
+                    title={l.title}
+                    authorName={l.creator?.name}
+                    coverImage={l.coverImage ?? undefined}
+                    placeCount={l.placeIds.length}
+                    savedCount={l.likes ?? undefined}
+                    onPress={() => router.push(`/collection/${l.id}`)}
+                  />
+                ))}
+              </View>
+            )}
+          </View>
+
+          {/* ── Pessoas ────────────────────────────────────────────── */}
+          {people.length > 0 && (
+            <View style={styles.section}>
+              <NomaSectionHeader
+                title="Quem avalia muito"
+                subtitle="Perfis com histórico para seguir"
+              />
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.peopleRow}
+              >
+                {people.map((u) => (
+                  <NomaPersonCard
+                    key={u.id}
+                    user={u}
+                    onPress={() => router.push(`/user/${u.id}`)}
+                  />
+                ))}
+              </ScrollView>
             </View>
           )}
+
+          {/* ── Categorias (prévia) ────────────────────────────────── */}
+          <View style={styles.section}>
+            <NomaSectionHeader
+              title="Por cozinha"
+              actionLabel="Ver todas"
+              onActionPress={() => router.push('/categories')}
+            />
+            {categories.length === 0 ? (
+              <NomaEmptyState
+                compact
+                icon={(c, s) => <MapPinIcon size={s} color={c} />}
+                title="Nenhuma categoria disponível"
+                text="Volte em instantes — estamos carregando as cozinhas."
+              />
+            ) : (
+              <View style={styles.grid}>
+                {categories.slice(0, 4).map((c) => (
+                  <NomaCategoryCard
+                    key={c.id}
+                    title={c.label}
+                    image={c.image}
+                    onPress={() => router.push(`/category/${c.id}`)}
+                    style={styles.gridItem}
+                  />
+                ))}
+              </View>
+            )}
+          </View>
         </ScrollView>
 
         {topChrome}
@@ -522,10 +611,15 @@ const styles = styled((t) => ({
   listContent: {
     paddingHorizontal: layout.screenPaddingH,
   },
-  sectionTitle: {
-    ...typography.h2,
-    color: t.text.primary,
-    marginBottom: spacing.lg,
+  section: {
+    marginBottom: spacing['3xl'],
+  },
+  stack: {
+    gap: spacing.md,
+  },
+  peopleRow: {
+    gap: spacing.md,
+    paddingRight: layout.screenPaddingH,
   },
   grid: {
     flexDirection: 'row',

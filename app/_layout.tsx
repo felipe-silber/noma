@@ -94,6 +94,7 @@ function RootNavigator() {
         <Stack.Screen name="list/new" options={{ animation: 'slide_from_bottom' }} />
         <Stack.Screen name="collection/[id]" />
         <Stack.Screen name="category/[id]" />
+        <Stack.Screen name="categories" />
         <Stack.Screen name="stats" />
         <Stack.Screen name="ranking" />
         <Stack.Screen name="location-search" />
