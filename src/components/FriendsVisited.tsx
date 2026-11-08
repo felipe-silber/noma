@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { themed, colors, spacing, typography } from '@/theme';
+import { spacing, styled, typography } from '@/design-system';
 import { Place, User } from '@/types';
 import { Avatar } from './Avatar';
 import { getVisitedFriends } from '@/data/users';
@@ -48,7 +48,7 @@ export function FriendsVisited({ place, avatarSize = 16, style }: Props) {
   );
 }
 
-const styles = themed((colors) => ({
+const styles = styled((t) => ({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -59,8 +59,10 @@ const styles = themed((colors) => ({
   },
   text: {
     ...typography.caption,
-    color: colors.accentDark,
-    fontWeight: '400',
+    // `accent.ink` e não `accent.strong`: no tema escuro o strong é
+    // `wine[700]`, bordô fechado sobre fundo tinta — 1,5:1, ilegível. O ink
+    // existe exatamente para acento usado como texto, e passa em 6,3:1.
+    color: t.accent.ink,
     flexShrink: 1,
   },
 }));

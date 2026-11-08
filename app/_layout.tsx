@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import '@/buffer-polyfill';
 import * as Font from 'expo-font';
 import { View } from 'react-native';
-import { Stack } from 'expo-router';
+import { Stack, router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -24,6 +24,22 @@ const SPLASH_MAX_MS = 8000;
 
 function RootNavigator() {
   const { isAuthenticated, hydrated } = useApp();
+
+  /*
+   * Ao deslogar, sair da rota protegida.
+   *
+   * Quem desloga está em /settings. Quando `isAuthenticated` vira false o
+   * `Stack.Protected` tira essa tela do ar, mas o estado de navegação
+   * continua apontando para ela — e o app cai na tela "Unmatched Route" do
+   * Expo Router em vez de voltar ao login.
+   *
+   * O efeito roda depois que o guard já virou, então `/sign-in` existe no
+   * momento do replace. `replace` e não `push`: a pilha autenticada acabou
+   * de deixar de existir, e não há para onde voltar.
+   */
+  useEffect(() => {
+    if (hydrated && !isAuthenticated) router.replace('/sign-in');
+  }, [hydrated, isAuthenticated]);
 
   // Restaurar a sessão é a última etapa do carregamento: agora sim sai o splash.
   useEffect(() => {

@@ -2,24 +2,21 @@ import React from 'react';
 import { Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
 import { Avatar } from '@/components/Avatar';
-import { BookmarkIcon, HeartIcon } from '@/components/icons/Icons';
+import { HeartIcon } from '@/components/icons/Icons';
 import type { Review } from '@/types';
 import { relativeDate } from '@/utils/format';
 import { styled, theme } from '../runtime';
 import { radius, spacing } from '../tokens/layout';
 import { tabularNums, typography } from '../tokens/typography';
-import { NomaIconButton } from './NomaIconButton';
 import { NomaRatingBadge } from './NomaRatingBadge';
 import { PressableScale } from './PressableScale';
 
 interface Props {
   review: Review;
-  saved?: boolean;
+  /** Abre a avaliação. O card inteiro é o alvo. */
   onPress?: () => void;
   onPressPlace?: () => void;
   onPressUser?: () => void;
-  onToggleLike?: () => void;
-  onToggleSave?: () => void;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -43,22 +40,28 @@ interface Props {
  */
 export function NomaFriendActivityCard({
   review,
-  saved,
   onPress,
   onPressPlace,
   onPressUser,
-  onToggleLike,
-  onToggleSave,
   style,
 }: Props) {
-  const t = theme;
   const user = review.user;
   const place = review.place;
   const photo = review.photos?.[0]?.uri;
   const hasText = !!review.reviewText?.trim();
 
   return (
-    <View style={[styles.card, style]}>
+    // O card inteiro abre a avaliação. Antes só a foto e o texto eram
+    // tocáveis, então uma avaliação só com nota — sem texto e sem foto —
+    // não tinha nenhuma área de toque e era impossível de abrir.
+    <PressableScale
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`Avaliação de ${user?.name ?? 'alguém'} sobre ${
+        place?.name ?? 'um lugar'
+      }`}
+      style={[styles.card, style]}
+    >
       <View style={styles.header}>
         <PressableScale
           onPress={onPressUser}
@@ -90,58 +93,32 @@ export function NomaFriendActivityCard({
       </View>
 
       {photo && (
-        <PressableScale onPress={onPress} accessibilityRole="imagebutton" accessibilityLabel="Ver avaliação">
-          <Image
-            source={{ uri: photo }}
-            style={styles.photo}
-            contentFit="cover"
-            transition={180}
-            accessibilityIgnoresInvertColors
-          />
-        </PressableScale>
+        <Image
+          source={{ uri: photo }}
+          style={styles.photo}
+          contentFit="cover"
+          transition={180}
+          accessibilityIgnoresInvertColors
+        />
       )}
 
       {hasText && (
-        <Text style={styles.text} numberOfLines={2} onPress={onPress}>
+        <Text style={styles.text} numberOfLines={2}>
           {review.reviewText}
         </Text>
       )}
 
-      <View style={styles.actions}>
-        <NomaIconButton
-          icon={(c, s) => (
-            <HeartIcon
-              size={s}
-              color={review.likedByMe ? t.status.error : c}
-              fill={review.likedByMe ? t.status.error : undefined}
-            />
-          )}
-          onPress={onToggleLike}
-          active={review.likedByMe}
-          size="sm"
-          accessibilityLabel={review.likedByMe ? 'Remover curtida' : 'Curtir'}
-        />
-        {review.likes > 0 && (
+      {/* Curtidas como número, não como botão.
+          Curtir e salvar vivem na página da avaliação: no feed eles
+          transformavam cada card num painel de controles e competiam com o
+          toque que importa aqui, que é abrir a avaliação. */}
+      {review.likes > 0 && (
+        <View style={styles.likes}>
+          <HeartIcon size={14} color={styles.likeIcon.color} />
           <Text style={[styles.count, tabularNums]}>{review.likes}</Text>
-        )}
-
-        <View style={{ flex: 1 }} />
-
-        <NomaIconButton
-          icon={(c, s) => (
-            <BookmarkIcon
-              size={s}
-              color={saved ? t.accent.ink : c}
-              fill={saved ? t.accent.ink : undefined}
-            />
-          )}
-          onPress={onToggleSave}
-          active={saved}
-          size="sm"
-          accessibilityLabel={saved ? 'Remover dos salvos' : 'Salvar lugar'}
-        />
-      </View>
-    </View>
+        </View>
+      )}
+    </PressableScale>
   );
 }
 
@@ -195,10 +172,14 @@ const styles = styled((t) => ({
     ...typography.body,
     color: t.text.primary,
   },
-  actions: {
+  likes: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
+  },
+  // Lida pelo JSX: o ícone recebe `color`, não `style`.
+  likeIcon: {
+    color: t.text.muted,
   },
   count: {
     ...typography.caption,

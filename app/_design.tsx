@@ -472,19 +472,18 @@ export default function DesignCatalogue() {
 
         <Section
           title="NomaFriendActivityCard"
-          note="Curtir e salvar. Sem comentários (§7, §9, §14). Nota individual."
+          note="Nota individual, sem comentários (§7, §9, §14). Curtir e salvar vivem na página da avaliação."
         >
           <View style={s.stackGap}>
-            <NomaFriendActivityCard review={review} onPress={() => {}} onToggleLike={() => {}} onToggleSave={() => {}} />
+            <NomaFriendActivityCard review={review} onPress={() => {}} />
             <NomaFriendActivityCard
               review={{ ...review, reviewText: '', photos: [] }}
               onPress={() => {}}
-              onToggleLike={() => {}}
-              onToggleSave={() => {}}
             />
           </View>
           <Text style={s.caption}>
-            O segundo card não tem texto nem foto — e não deixa buraco (§5).
+            O segundo card não tem texto nem foto — não deixa buraco (§5), e
+            continua inteiro tocável.
           </Text>
         </Section>
 

@@ -22,6 +22,7 @@ import {
   NomaEmptyState,
   NomaFriendActivityCard,
   NomaHighlightCard,
+  NomaIconButton,
   NomaRankingRow,
   NomaSearchTrigger,
   NomaSectionHeader,
@@ -311,11 +312,9 @@ export default function HomeScreen() {
                 <NomaFriendActivityCard
                   key={r.id}
                   review={r}
-                  saved={r.place ? savedIds.has(r.place.id) : false}
                   onPress={() => router.push(`/review/${r.id}`)}
                   onPressUser={() => r.user && router.push(`/user/${r.user.id}`)}
                   onPressPlace={() => r.place && router.push(`/place/${r.place.id}`)}
-                  onToggleSave={() => r.place && toggleSaved(r.place.id)}
                 />
               ))}
             </View>
@@ -413,7 +412,12 @@ export default function HomeScreen() {
         </Animated.View>
         <View style={[styles.headerRow, { paddingTop: insets.top }]}>
           <Text style={styles.brand}>noma</Text>
-          <TrophyIcon size={20} color={theme.accent.ink} />
+          {/* Era um ícone solto, sem ação. */}
+          <NomaIconButton
+            icon={(c, s) => <TrophyIcon size={s} color={c} />}
+            onPress={() => router.push('/ranking')}
+            accessibilityLabel="Ver ranking"
+          />
         </View>
       </View>
     </View>
