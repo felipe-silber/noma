@@ -1,17 +1,6 @@
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { Gesture } from 'react-native-gesture-handler';
-
-/**
- * Ref de um componente que o arraste precisa bloquear — na prática, o
- * ScrollView que contém a lista.
- *
- * Tipado largo de propósito: o `blocksExternalGesture` do gesture-handler
- * declara `RefObject<ComponentType>`, e o ref de um `ScrollView` do RN 0.88
- * é `RefObject<ScrollViewInstance | null>`. Em tempo de execução é o mesmo
- * objeto e funciona; só as declarações não se encontram.
- */
-type GestureRef = React.RefObject<unknown>;
 import Animated, {
   runOnJS,
   useAnimatedStyle,
@@ -19,6 +8,19 @@ import Animated, {
 } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { styled } from '../runtime';
+
+/**
+ * Ref de um componente que o arraste precisa bloquear — na prática, o
+ * ScrollView que contém a lista.
+ *
+ * Tem que ser um `ScrollView` do `react-native-gesture-handler`. O do React
+ * Native não é registrado, e `blocksExternalGesture` sobre ele vira no-op
+ * silencioso: a rolagem segue ganhando a disputa pelo gesto vertical.
+ *
+ * Tipado largo porque as declarações dos dois pacotes não se encontram,
+ * embora em tempo de execução seja o mesmo objeto.
+ */
+type GestureRef = React.RefObject<unknown>;
 
 export interface ReorderRenderArgs<T> {
   item: T;
@@ -36,18 +38,15 @@ export interface ReorderRenderArgs<T> {
 interface Props<T> {
   data: readonly T[];
   keyExtractor: (item: T) => string;
-  /** Altura fixa de cada linha. É o que permite calcular a posição alvo. */
+  /**
+   * Altura de cada linha EM PONTOS, intervalo incluído. As linhas são
+   * posicionadas em absoluto a partir dela: um valor diferente do layout
+   * real faz as linhas se sobreporem ou abrirem buraco.
+   */
   rowHeight: number;
   renderItem: (args: ReorderRenderArgs<T>) => React.ReactNode;
   onReorder: (next: T[]) => void;
-  /**
-   * Ref do ScrollView que contém a lista. OBRIGATÓRIO quando há um.
-   *
-   * Sem ele o arraste simplesmente não acontece: a rolagem e o arraste são
-   * os dois gestos verticais, o ScrollView é o gesto de fora e ganha a
-   * disputa sempre. `blocksExternalGesture` inverte essa prioridade depois
-   * que o toque longo ativa o arraste.
-   */
+  /** Ref do ScrollView que contém a lista. Ver `GestureRef`. */
   scrollRef?: GestureRef;
   style?: StyleProp<ViewStyle>;
 }
@@ -56,18 +55,22 @@ interface Props<T> {
  * Lista reordenável por arraste.
  *
  * ──────────────────────────────────────────────────────────────────────────
- * POR QUE NÃO `react-native-draggable-flatlist`.
+ * O GESTO É CRIADO UMA VEZ E NUNCA RECRIADO.
  *
- * A biblioteca estava instalada e foi usada por um commit. Ela é da era da
- * arquitetura antiga do React Native, e o Expo 58 liga a New Architecture
- * por padrão: a lista não monta: nem as linhas, nem o cabeçalho, nem o
- * rodapé. A tela de criar lista ficou mostrando só a barra de publicar.
+ * Foi a causa de o arraste não funcionar em duas versões seguidas. O gesto
+ * vinha de um `useMemo` que dependia dos callbacks, e quem chama passa
+ * `onReorder={(next) => ...}` inline — função nova a cada render. O objeto
+ * do gesto era novo a cada render, o `GestureDetector` desmontava e
+ * remontava o handler continuamente, e nenhum pan chegava a ativar: a
+ * linha não se movia um pixel.
  *
- * Isto aqui não virtualiza, de propósito. Uma lista curada tem dezenas de
- * itens, não milhares, e sem virtualização a altura de cada linha é
- * conhecida — que é exatamente o que torna o cálculo do arraste simples e
- * previsível.
+ * Tudo que muda — índice, total, callbacks — é lido de refs de dentro do
+ * gesto, que por isso tem lista de dependências vazia.
  * ──────────────────────────────────────────────────────────────────────────
+ *
+ * Não virtualiza, de propósito: uma lista curada tem dezenas de itens, e
+ * sem virtualização a altura de cada linha é conhecida, que é o que torna o
+ * cálculo da posição alvo simples.
  */
 export function NomaReorderableList<T>({
   data,
@@ -80,22 +83,21 @@ export function NomaReorderableList<T>({
 }: Props<T>) {
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
-  // A ordem mais recente, legível de dentro do gesto sem recriá-lo.
+  // Lidos de dentro do gesto; nunca entram em lista de dependências.
   const order = useRef(data);
   order.current = data;
+  const reorderRef = useRef(onReorder);
+  reorderRef.current = onReorder;
 
-  const commit = useCallback(
-    (from: number, to: number) => {
-      setActiveIndex(null);
-      if (from === to) return;
-      const next = [...order.current];
-      const [moved] = next.splice(from, 1);
-      next.splice(to, 0, moved);
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-      onReorder(next);
-    },
-    [onReorder],
-  );
+  const commit = useCallback((from: number, to: number) => {
+    setActiveIndex(null);
+    if (from === to) return;
+    const next = [...order.current];
+    const [moved] = next.splice(from, 1);
+    next.splice(to, 0, moved);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    reorderRef.current(next);
+  }, []);
 
   return (
     <View style={[{ height: data.length * rowHeight }, style]}>
@@ -105,11 +107,11 @@ export function NomaReorderableList<T>({
           index={index}
           count={data.length}
           rowHeight={rowHeight}
-          activeIndex={activeIndex}
+          isActive={activeIndex === index}
           onActivate={setActiveIndex}
           onCommit={commit}
           scrollRef={scrollRef}
-          render={(isActive, drag) => renderItem({ item, index, isActive, drag })}
+          render={(active, drag) => renderItem({ item, index, isActive: active, drag })}
         />
       ))}
     </View>
@@ -120,8 +122,8 @@ interface RowProps {
   index: number;
   count: number;
   rowHeight: number;
-  activeIndex: number | null;
-  onActivate: (i: number | null) => void;
+  isActive: boolean;
+  onActivate: (i: number) => void;
   onCommit: (from: number, to: number) => void;
   scrollRef?: GestureRef;
   render: (isActive: boolean, drag: ReturnType<typeof Gesture.Pan>) => React.ReactNode;
@@ -131,65 +133,59 @@ function Row({
   index,
   count,
   rowHeight,
-  activeIndex,
+  isActive,
   onActivate,
   onCommit,
   scrollRef,
   render,
 }: RowProps) {
-  const isActive = activeIndex === index;
-
-  /** Deslocamento do dedo, só na linha arrastada. */
   const offset = useSharedValue(0);
 
-  const drag = React.useMemo(() => {
-    const pan = Gesture.Pan()
-        /*
-         * Sem `activateAfterLongPress`.
-         *
-         * O gesto vive numa ALÇA dedicada, não na linha inteira — ali não há
-         * nada com que competir, e exigir um toque sustentado só adicionava
-         * uma forma de o arraste não começar. É também o comportamento das
-         * alças de reordenar do iOS: pegou, moveu.
-         */
-        .onStart(() => {
-          runOnJS(onActivate)(index);
-          runOnJS(tapFeedback)();
-        })
-        .onUpdate((e) => {
-          offset.value = e.translationY;
-        })
-        .onEnd(() => {
-          const moved = Math.round(offset.value / rowHeight);
-          const to = Math.max(0, Math.min(count - 1, index + moved));
-          // Volta ao trilho antes de commitar: a lista reordenada já põe a
-          // linha na posição certa, e sem zerar aqui ela saltaria.
-          offset.value = 0;
-          runOnJS(onCommit)(index, to);
-        })
-        .onFinalize(() => {
-          offset.value = 0;
-        });
+  // Índice e total mudam a cada reordenação; o gesto lê daqui para
+  // continuar sendo o mesmo objeto.
+  const live = useRef({ index, count, rowHeight });
+  live.current = { index, count, rowHeight };
 
-    // Prioridade sobre a rolagem. Sem isto o ScrollView engole o arraste.
+  const activateRef = useRef(onActivate);
+  activateRef.current = onActivate;
+  const commitRef = useRef(onCommit);
+  commitRef.current = onCommit;
+
+  const drag = useMemo(() => {
+    const pan = Gesture.Pan()
+      .onStart(() => {
+        runOnJS(startDrag)(activateRef.current, live.current.index);
+      })
+      .onUpdate((e) => {
+        offset.value = e.translationY;
+      })
+      .onEnd(() => {
+        const { index: from, count: total, rowHeight: h } = live.current;
+        const moved = Math.round(offset.value / h);
+        const to = Math.max(0, Math.min(total - 1, from + moved));
+        // Zera antes de commitar: a lista reordenada já coloca a linha na
+        // posição certa, e sem isto ela aplicaria o deslocamento duas vezes.
+        offset.value = 0;
+        runOnJS(commitRef.current)(from, to);
+      })
+      .onFinalize(() => {
+        offset.value = 0;
+      });
+
     return scrollRef
-      ? pan.blocksExternalGesture(
-          scrollRef as Parameters<typeof pan.blocksExternalGesture>[0],
-        )
+      ? pan.blocksExternalGesture(scrollRef as Parameters<typeof pan.blocksExternalGesture>[0])
       : pan;
-  }, [index, count, rowHeight, offset, onActivate, onCommit, scrollRef]);
+    // Dependências vazias de propósito — ver o bloco no topo do arquivo.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   /*
-   * As linhas vizinhas NÃO abrem espaço durante o arraste — só a linha
-   * puxada se move, e a lista se reorganiza ao soltar. É menos elaborado
-   * que o "abrir espaço" do iOS, e é o que dá para fazer sem medir cada
-   * linha em tempo real. A alça e a elevação deixam claro o que está
-   * acontecendo.
+   * As linhas vizinhas NÃO abrem espaço durante o arraste: só a puxada se
+   * move, e a lista se reorganiza ao soltar. A alça e a elevação deixam
+   * claro o que está acontecendo.
    */
   const animated = useAnimatedStyle(() => ({
-    transform: [{ translateY: isActive ? offset.value : 0 }],
-    zIndex: isActive ? 20 : 1,
-    elevation: isActive ? 8 : 0,
+    transform: [{ translateY: offset.value }],
   }));
 
   return (
@@ -198,6 +194,9 @@ function Row({
         styles.row,
         { top: index * rowHeight, height: rowHeight },
         animated,
+        // `zIndex` fora do estilo animado: no Android ele não é animável, e
+        // mudá-lo na thread de UI não reordena as camadas.
+        isActive ? styles.active : null,
       ]}
     >
       {render(isActive, drag)}
@@ -205,8 +204,9 @@ function Row({
   );
 }
 
-/** Fora do worklet: `Haptics` não roda na thread de UI. */
-function tapFeedback() {
+/** Fora do worklet: `Haptics` e `setState` não rodam na thread de UI. */
+function startDrag(activate: (i: number) => void, index: number) {
+  activate(index);
   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
 }
 
@@ -215,5 +215,9 @@ const styles = styled(() => ({
     position: 'absolute',
     left: 0,
     right: 0,
+  },
+  active: {
+    zIndex: 20,
+    elevation: 8,
   },
 }));

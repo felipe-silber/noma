@@ -16,6 +16,12 @@ interface Props {
   placeCount: number;
   savedCount?: number;
   saved?: boolean;
+  /**
+   * Por que esta lista está sendo mostrada. Só em recomendação — substitui
+   * o nome do autor na linha de cima, porque o motivo normalmente JÁ cita
+   * o autor ("De Helena, que você segue") e repetir seria redundante.
+   */
+  reason?: string;
   onPress?: () => void;
   onToggleSave?: () => void;
   width?: number;
@@ -37,6 +43,7 @@ export function NomaTrendingListCard({
   placeCount,
   savedCount,
   saved,
+  reason,
   onPress,
   onToggleSave,
   width,
@@ -68,10 +75,16 @@ export function NomaTrendingListCard({
       </View>
 
       <View style={styles.body}>
-        {!!authorName && (
+        {reason ? (
           <Text style={styles.author} numberOfLines={1}>
-            Por {authorName}
+            {reason}
           </Text>
+        ) : (
+          !!authorName && (
+            <Text style={styles.author} numberOfLines={1}>
+              Por {authorName}
+            </Text>
+          )
         )}
 
         <Text style={styles.title} numberOfLines={2}>

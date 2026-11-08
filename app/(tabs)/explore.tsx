@@ -12,11 +12,21 @@ import {
 } from '@/components/icons/Icons';
 import { ScreenLoader } from '@/components/ScreenLoader';
 import { priceSliderBounds } from '@/components/RangeSlider';
-import { categoriesService, listsService, mapService, type ApiCategory } from '@/api';
+import {
+  categoriesService,
+  listsService,
+  mapService,
+  profileService,
+  statsService,
+  type ApiCategory,
+} from '@/api';
 import { useApiData } from '@/api/useApiData';
 import { exploreCategories } from '@/data/categories';
-import { places as seedPlaces } from '@/data/places';
-import { communityUsers } from '@/data/users';
+import { getPlaceById, places as seedPlaces } from '@/data/places';
+import { userStats as seedStats } from '@/data/stats';
+import { scoreLists } from '@/features/recommendations/score';
+import { cuisineLabel } from '@/utils/format';
+import { communityUsers, friends as seedFriends } from '@/data/users';
 import {
   NomaCategoryCard,
   NomaEmptyState,
@@ -86,7 +96,7 @@ type ExploreView = 'list' | 'map';
  * ──────────────────────────────────────────────────────────────────────────
  */
 export default function ExploreScreen() {
-  const { toggleSaved, saved } = useApp();
+  const { toggleSaved, saved, savedLists, user } = useApp();
   const insets = useSafeAreaInsets();
   const userLocation = useUserLocation();
 
@@ -116,10 +126,64 @@ export default function ExploreScreen() {
   );
 
   // Listas e pessoas alimentam a aba de descoberta.
-  const { data: lists } = useApiData(
-    () => listsService.recommended(1, 10).then((r) => r.data),
+  const { data: rawLists } = useApiData(
+    () => listsService.recommended(1, 20).then((r) => r.data),
     [],
   );
+  const { data: myStats } = useApiData(() => statsService.me(), seedStats);
+
+  // Quem a pessoa segue — é o sinal que mais pesa na ordem das listas.
+  const { data: following } = useApiData(
+    () => profileService.following(user.id).then((r) => r.data),
+    seedFriends,
+    [user.id],
+  );
+
+  /*
+   * Listas ordenadas por AUTORIA, não por gosto.
+   *
+   * A melhor recomendação de lista é "de alguém que você segue" — curadoria
+   * vale pelo curador. O peso disso sozinho supera qualquer combinação de
+   * afinidade de cozinha, por isso uma lista de quem você segue sempre
+   * aparece antes de uma popular de um desconhecido.
+   */
+  const lists = useMemo(() => {
+    const followingIds = new Set<string>(following.map((u) => u.id));
+    const savedListIds = new Set<string>(savedLists.map((l) => l.id));
+
+    const scored = scoreLists(
+      rawLists.map((l) => ({
+        id: l.id,
+        title: l.title,
+        creatorId: l.creator?.id ?? l.userId,
+        creatorName: l.creator?.name,
+        coverImage: l.coverImage,
+        placeIds: l.placeIds,
+        likes: l.likes ?? undefined,
+      })),
+      getPlaceById,
+      { followingIds, savedListIds, viewerId: user.id, stats: myStats },
+      cuisineLabel,
+    );
+
+    // Sem sinal nenhum (ninguém seguido, sem estatísticas), a pontuação não
+    // separa nada — então cai na ordem que a API devolveu, que já é a
+    // recomendação do backend.
+    return scored.length > 0
+      ? scored
+      : rawLists.map((l) => ({
+          item: {
+            id: l.id,
+            title: l.title,
+            creatorName: l.creator?.name,
+            coverImage: l.coverImage,
+            placeIds: l.placeIds,
+            likes: l.likes ?? undefined,
+          },
+          score: 0,
+          reasons: [],
+        }));
+  }, [rawLists, following, savedLists, user.id, myStats]);
 
   /*
    * "Pessoas relevantes" não tem endpoint.
@@ -327,15 +391,16 @@ export default function ExploreScreen() {
               />
             ) : (
               <View style={styles.stack}>
-                {lists.slice(0, 4).map((l) => (
+                {lists.slice(0, 5).map(({ item, reasons }) => (
                   <NomaTrendingListCard
-                    key={l.id}
-                    title={l.title}
-                    authorName={l.creator?.name}
-                    coverImage={l.coverImage ?? undefined}
-                    placeCount={l.placeIds.length}
-                    savedCount={l.likes ?? undefined}
-                    onPress={() => router.push(`/collection/${l.id}`)}
+                    key={item.id}
+                    title={item.title}
+                    authorName={item.creatorName}
+                    coverImage={item.coverImage ?? undefined}
+                    placeCount={item.placeIds.length}
+                    savedCount={item.likes}
+                    reason={reasons[0]?.label}
+                    onPress={() => router.push(`/collection/${item.id}`)}
                   />
                 ))}
               </View>

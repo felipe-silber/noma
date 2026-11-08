@@ -40,6 +40,7 @@ import {
   mapService,
   placesService,
   reviewsService,
+  statsService,
   type RecommendedList,
 } from '@/api';
 import { useApiData } from '@/api/useApiData';
@@ -47,6 +48,9 @@ import { collections as seedCollections } from '@/data/collections';
 import { places as seedPlaces } from '@/data/places';
 import { registerUsers } from '@/data/runtime';
 import { friends } from '@/data/users';
+import { scorePlaces } from '@/features/recommendations/score';
+import { userStats as seedStats } from '@/data/stats';
+import { cuisineLabel } from '@/utils/format';
 import { useApp } from '@/store/AppContext';
 import { useDistanceKm, useUserLocation } from '@/store/location';
 import type { Collection, Place } from '@/types';
@@ -103,7 +107,7 @@ function timeGreeting(): string {
  * rodapé.
  */
 export default function HomeScreen() {
-  const { reviews, user, refreshProfile } = useApp();
+  const { reviews, user, refreshProfile, saved } = useApp();
   const insets = useSafeAreaInsets();
   const userLocation = useUserLocation();
 
@@ -158,6 +162,9 @@ export default function HomeScreen() {
     seedCollections,
   );
 
+  // Usado pela recomendação: não se sugere o que a pessoa já guardou.
+  const savedIds = useMemo(() => new Set(saved.map((s) => s.placeId)), [saved]);
+
   const [refreshing, setRefreshing] = useState(false);
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -167,6 +174,35 @@ export default function HomeScreen() {
     await refreshProfile();
     setRefreshing(false);
   }, [refetchPlaces, refetchFeed, refetchCollections, refreshProfile]);
+
+  /*
+   * Recomendações.
+   *
+   * Roda no cliente sobre os lugares que a tela já carregou. O módulo é
+   * puro e não sabe que está no app — quando o catálogo crescer, a mesma
+   * função vira uma consulta ordenada no backend e esta chamada some.
+   */
+  const { data: myStats } = useApiData(() => statsService.me(), seedStats);
+
+  const reviewedPlaceIds = useMemo(
+    () => new Set(reviews.filter((r) => r.userId === user.id).map((r) => r.placeId)),
+    [reviews, user.id],
+  );
+
+  const recommended = useMemo(
+    () =>
+      scorePlaces(
+        allPlaces,
+        {
+          stats: myStats,
+          location: userLocation,
+          reviewedPlaceIds,
+          savedPlaceIds: savedIds,
+        },
+        cuisineLabel,
+      ).slice(0, 5),
+    [allPlaces, myStats, userLocation, reviewedPlaceIds, savedIds],
+  );
 
   /** Destaques: as melhores notas da base, com volume de reviews no empate. */
   const highlights = useMemo(
@@ -283,6 +319,21 @@ export default function HomeScreen() {
             <View style={styles.dots}>
               {highlights.map((p, i) => (
                 <View key={p.id} style={[styles.dot, i === heroIndex && styles.dotActive]} />
+              ))}
+            </View>
+          </View>
+        )}
+
+        {/* Para você — recomendação com o motivo à mostra */}
+        {recommended.length > 0 && (
+          <View style={styles.section}>
+            <NomaSectionHeader
+              title="Para você"
+              subtitle="Pelo que seus amigos foram e pelo que você avalia"
+            />
+            <View style={styles.stack}>
+              {recommended.map(({ item, reasons }) => (
+                <RecommendedRow key={item.id} place={item} reason={reasons[0]?.label} />
               ))}
             </View>
           </View>
@@ -407,6 +458,19 @@ export default function HomeScreen() {
         </View>
       </View>
     </View>
+  );
+}
+
+/** Linha recomendada: igual à de "Próximos", com o motivo em cima. */
+function RecommendedRow({ place, reason }: { place: Place; reason?: string }) {
+  const distanceKm = useDistanceKm(place.coordinates);
+  return (
+    <NomaVenueListCard
+      place={place}
+      distanceKm={distanceKm}
+      reason={reason}
+      onPress={() => router.push(`/place/${place.id}`)}
+    />
   );
 }
 

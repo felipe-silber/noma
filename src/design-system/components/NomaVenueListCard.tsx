@@ -20,6 +20,14 @@ interface Props {
   onToggleSave?: () => void;
   /** Número do ranking, quando a lista é ordenada. */
   position?: number;
+  /**
+   * Por que este lugar está sendo mostrado.
+   *
+   * Só em contexto de recomendação. Aparece como etiqueta acima do nome,
+   * porque o motivo é o que justifica o card estar ali — e sem ele uma
+   * sugestão é indistinguível de uma lista qualquer.
+   */
+  reason?: string;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -44,6 +52,7 @@ export function NomaVenueListCard({
   onPress,
   onToggleSave,
   position,
+  reason,
   style,
 }: Props) {
   const t = theme;
@@ -66,6 +75,12 @@ export function NomaVenueListCard({
       <PlaceImage place={place} style={styles.image} borderRadius={radius.sm} />
 
       <View style={styles.body}>
+        {!!reason && (
+          <Text style={styles.reason} numberOfLines={1}>
+            {reason}
+          </Text>
+        )}
+
         <Text style={styles.name} numberOfLines={1}>
           {place.name}
         </Text>
@@ -157,6 +172,12 @@ const styles = styled((t) => ({
     flex: 1,
     minWidth: 0,
     gap: 3,
+  },
+  reason: {
+    ...typography.micro,
+    textTransform: 'uppercase',
+    letterSpacing: 0.8,
+    color: t.accent.ink,
   },
   name: {
     ...typography.cardTitle,

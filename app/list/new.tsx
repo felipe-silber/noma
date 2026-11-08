@@ -141,6 +141,13 @@ export default function NewListScreen() {
    * A trava evita que dois toques rápidos enfileirem duas galerias.
    */
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+
+  // Estável: o gesto do arraste lê os callbacks de refs, mas uma função
+  // nova a cada render ainda re-renderiza as linhas sem motivo.
+  const onReorder = useCallback(
+    (next: Place[]) => setSelected(next.map((p) => p.id)),
+    [],
+  );
   const picking = useRef(false);
   const pickCover = async () => {
     if (picking.current) return;
@@ -392,7 +399,7 @@ export default function NewListScreen() {
             data={selectedPlaces}
             keyExtractor={(item) => item.id}
             rowHeight={ROW_HEIGHT}
-            onReorder={(next) => setSelected(next.map((p) => p.id))}
+            onReorder={onReorder}
             renderItem={renderRanked}
             scrollRef={scrollRef}
             style={styles.reorderList}
