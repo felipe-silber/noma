@@ -69,6 +69,23 @@ export const ExploreFilterSheet = forwardRef<NomaBottomSheetRef, Props>(
         }
       >
         <View style={styles.body}>
+          {/* Preço primeiro: é o filtro que mais estreita a lista, e embaixo
+              obrigava a rolar a folha toda para chegar nele. */}
+          <Slider
+            title="Preço médio por pessoa"
+            onClear={filters.priceRange ? () => filters.setPriceRange(null) : undefined}
+          >
+            <RangeSlider
+              min={priceBounds.min}
+              max={priceBounds.max}
+              step={5}
+              low={filters.priceRange ? filters.priceRange[0] : priceBounds.min}
+              high={filters.priceRange ? filters.priceRange[1] : priceBounds.max}
+              onChange={(lo, hi) => filters.setPriceRange([lo, hi])}
+              formatLabel={formatCurrency}
+            />
+          </Slider>
+
           <Group title="Social">
             <NomaFilterChip
               label="Avaliado por amigos"
@@ -108,21 +125,6 @@ export const ExploreFilterSheet = forwardRef<NomaBottomSheetRef, Props>(
               />
             ))}
           </Group>
-
-          <Slider
-            title="Preço médio por pessoa"
-            onClear={filters.priceRange ? () => filters.setPriceRange(null) : undefined}
-          >
-            <RangeSlider
-              min={priceBounds.min}
-              max={priceBounds.max}
-              step={5}
-              low={filters.priceRange ? filters.priceRange[0] : priceBounds.min}
-              high={filters.priceRange ? filters.priceRange[1] : priceBounds.max}
-              onChange={(lo, hi) => filters.setPriceRange([lo, hi])}
-              formatLabel={formatCurrency}
-            />
-          </Slider>
 
           <Slider
             title="Nota da comunidade"

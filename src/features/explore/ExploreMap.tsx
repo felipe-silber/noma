@@ -1,4 +1,4 @@
-import React, { forwardRef, useCallback, useImperativeHandle, useRef, useState } from 'react';
+import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { StyleSheet } from 'react-native';
 import MapView, { Marker, PROVIDER_DEFAULT, type Region } from 'react-native-maps';
 import { NomaMapCluster, NomaMapPin } from '@/design-system';
@@ -46,6 +46,26 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
   // instante para o handler do mapa ignorar esse evento e não limpar a
   // seleção que o usuário acabou de fazer.
   const lastMarkerPress = useRef(0);
+
+  /*
+   * Janela de redesenho dos marcadores.
+   *
+   * O `react-native-maps` guarda um snapshot da view de cada marcador e só o
+   * atualiza enquanto `tracksViewChanges` está ligado. Com ele sempre
+   * ligado, 30 marcadores re-renderizam a cada quadro e o mapa engasga; com
+   * ele sempre desligado, o pino tocado nunca muda de aparência — que era o
+   * sintoma de "cliquei no pino e ele não expandiu".
+   *
+   * A saída é ligar por um instante a cada troca de seleção: tempo de
+   * desenhar os dois pinos que mudaram (o que saiu e o que entrou) e voltar
+   * a congelar.
+   */
+  const [tracking, setTracking] = useState(false);
+  useEffect(() => {
+    setTracking(true);
+    const timer = setTimeout(() => setTracking(false), 350);
+    return () => clearTimeout(timer);
+  }, [selectedId]);
 
   const focus = useCallback(
     (coordinate: { latitude: number; longitude: number }, delta = 0.02) => {
@@ -129,11 +149,9 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
               lastMarkerPress.current = Date.now();
               onSelect(p);
             }}
-            // O pino selecionado anima (cresce e ganha halo), então ele
-            // precisa que o marcador acompanhe as mudanças de view. Os demais
-            // são estáticos e ficam fora para o mapa não re-renderizar 30
-            // marcadores a cada quadro.
-            tracksViewChanges={selected}
+            tracksViewChanges={tracking}
+            // O selecionado por cima: as caixas dos marcadores se tocam, e
+            // sem isto o halo do escolhido fica atrás do pino vizinho.
             zIndex={selected ? 10 : 1}
           >
             <NomaMapPin category={p.category} selected={selected} />

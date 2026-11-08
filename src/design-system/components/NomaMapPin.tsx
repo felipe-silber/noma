@@ -1,23 +1,24 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { Text, View } from 'react-native';
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withSpring,
-  withTiming,
-} from 'react-native-reanimated';
-// `GlassIcon` é a taça do Lucide e `PlateIcon` é a xícara — os nomes do
-// wrapper não batem com os desenhos, mas trocá-los mexeria em 59 chamadas
-// fora deste redesign.
 import { ForkKnifeIcon, GlassIcon, PlateIcon } from '@/components/icons/Icons';
 import type { PlaceCategory } from '@/types';
 import { styled, theme } from '../runtime';
 import { radius } from '../tokens/layout';
 import { tabularNums, typography } from '../tokens/typography';
-import { useMotion } from '../useReducedMotion';
 
 const SIZE = 38;
-const SELECTED_SCALE = 1.28;
+const SELECTED_SIZE = 50;
+/**
+ * Caixa do marcador.
+ *
+ * Só o necessário para o pino selecionado e o halo caberem. Era 2,2× o
+ * tamanho do pino, o que criava uma área transparente de 84pt em volta de
+ * CADA pino — e num mapa com dezenas delas, as caixas se sobrepõem. O toque
+ * ia para a área invisível do pino vizinho, que estava por cima, e o pino
+ * que a pessoa mirou não reagia. Era a principal causa de "cliquei e não
+ * abriu".
+ */
+const BOX = SELECTED_SIZE + 8;
 
 const CATEGORY_ICON: Record<PlaceCategory, (c: string, s: number) => React.ReactNode> = {
   restaurant: (c, s) => <ForkKnifeIcon size={s} color={c} />,
@@ -37,37 +38,38 @@ interface PinProps {
 /**
  * Pino do mapa — §7 `NomaMapPin`.
  *
- * O §8 pede que o pino selecionado tenha "halo e elevação visual" e cresça
- * com mola discreta (§12). O halo é um anel de luz atrás do pino — sobre um
- * mapa cheio de pinos iguais, o aumento sozinho não basta para o olho achar
- * qual foi tocado.
+ * ──────────────────────────────────────────────────────────────────────────
+ * ESTÁTICO DE PROPÓSITO, SEM REANIMATED.
+ *
+ * O §8 pede que o pino selecionado cresça com mola. A primeira versão fazia
+ * isso, e o pino frequentemente não mudava ao ser tocado: o
+ * `react-native-maps` tira um snapshot da view do marcador e só o atualiza
+ * enquanto `tracksViewChanges` está ligado. A animação rodava na thread de
+ * UI, fora do ciclo que dispara o snapshot, então o mapa continuava
+ * desenhando o pino antigo.
+ *
+ * Aqui o selecionado é outro desenho, não o mesmo desenho animado — maior,
+ * mais escuro e com halo. O `ExploreMap` liga `tracksViewChanges` por uma
+ * janela curta a cada troca de seleção, o que basta para o mapa redesenhar.
+ * Um pino que responde sempre vale mais que um que às vezes tem mola.
+ * ──────────────────────────────────────────────────────────────────────────
  */
 export function NomaMapPin({ category, selected }: PinProps) {
   const t = theme;
-  const motion = useMotion();
-  const scale = useSharedValue(1);
-  const halo = useSharedValue(0);
-
-  useEffect(() => {
-    const target = selected ? SELECTED_SCALE : 1;
-    scale.value = motion.useSpring
-      ? withSpring(target, motion.spring)
-      : withTiming(target, motion.timing.fast);
-    halo.value = withTiming(selected ? 1 : 0, motion.timing.normal);
-  }, [selected, scale, halo, motion.useSpring, motion.spring, motion.timing.fast, motion.timing.normal]);
-
-  const pinStyle = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
-  const haloStyle = useAnimatedStyle(() => ({
-    opacity: halo.value * 0.3,
-    transform: [{ scale: 1 + halo.value * 0.95 }],
-  }));
+  const size = selected ? SELECTED_SIZE : SIZE;
 
   return (
-    <View style={styles.pinWrap}>
-      <Animated.View style={[styles.halo, haloStyle]} pointerEvents="none" />
-      <Animated.View style={[styles.pin, selected && styles.pinSelected, pinStyle]}>
-        {CATEGORY_ICON[category](t.text.onAccent, 18)}
-      </Animated.View>
+    <View style={styles.box}>
+      {selected && <View style={styles.halo} pointerEvents="none" />}
+      <View
+        style={[
+          styles.pin,
+          { width: size, height: size },
+          selected && styles.pinSelected,
+        ]}
+      >
+        {CATEGORY_ICON[category](t.text.onAccent, selected ? 24 : 18)}
+      </View>
     </View>
   );
 }
@@ -95,23 +97,21 @@ export function NomaMapCluster({ count }: ClusterProps) {
 }
 
 const styles = styled((t) => ({
-  pinWrap: {
+  box: {
+    width: BOX,
+    height: BOX,
     alignItems: 'center',
     justifyContent: 'center',
-    // Espaço para o halo crescer sem ser recortado pelo marcador do mapa.
-    width: SIZE * 2.2,
-    height: SIZE * 2.2,
   },
   halo: {
     position: 'absolute',
-    width: SIZE,
-    height: SIZE,
+    width: BOX,
+    height: BOX,
     borderRadius: radius.pill,
     backgroundColor: t.accent.fill,
+    opacity: 0.28,
   },
   pin: {
-    width: SIZE,
-    height: SIZE,
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
@@ -122,6 +122,7 @@ const styles = styled((t) => ({
   },
   pinSelected: {
     backgroundColor: t.accent.strong,
+    borderWidth: 3,
     ...t.elevation.floating,
   },
   cluster: {

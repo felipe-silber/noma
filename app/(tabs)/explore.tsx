@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Dimensions, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import BottomSheet, { BottomSheetFlatList } from '@gorhom/bottom-sheet';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -123,6 +123,10 @@ export default function ExploreScreen() {
 
   const savedIds = useMemo(() => new Set(saved.map((s) => s.placeId)), [saved]);
 
+  // A navbar flutua por cima da folha, então o estado recolhido precisa
+  // começar acima dela para a alça ficar alcançável.
+  const collapsedHeight = COLLAPSED_PEEK + layout.navBarHeight + insets.bottom;
+
   // Distância até o lugar selecionado. Chamado no topo e não dentro do JSX
   // condicional, porque é hook — com `undefined` ele devolve null sozinho.
   const selectedDistanceKm = useDistanceKm(selected?.coordinates);
@@ -170,6 +174,8 @@ export default function ExploreScreen() {
 
   const topChrome = (
     <View style={[styles.top, { paddingTop: insets.top + spacing.sm }]} pointerEvents="box-none">
+      {/* Busca e toggle na mesma linha: o toggle só com ícones, que é o que
+          permite os dois caberem sem espremer o campo. */}
       <View style={styles.topRow}>
         <NomaSearchTrigger
           glass={view === 'map'}
@@ -177,11 +183,6 @@ export default function ExploreScreen() {
           label="Buscar culinária, prato ou lugar"
           style={styles.search}
         />
-      </View>
-
-      {/* O toggle é o mesmo componente, na mesma posição, nas duas visões —
-          §8: "mesmo segmented control, proporção, radii e ícones". */}
-      <View style={styles.toggleRow}>
         <NomaSegmentedControl
           segments={[
             { value: 'list', label: 'Lista', icon: (c, s) => <ListIcon size={s} color={c} /> },
@@ -193,6 +194,7 @@ export default function ExploreScreen() {
             clearSelection();
           }}
           fullWidth={false}
+          iconOnly
           accessibilityLabel="Alternar entre lista e mapa"
         />
       </View>
@@ -298,7 +300,7 @@ export default function ExploreScreen() {
       {/* Cluster de controles à direita, no estilo Apple Maps. Fica acima da
           folha recolhida para não ser coberto por ela. */}
       <View
-        style={[styles.sideControls, { bottom: COLLAPSED_SHEET_HEIGHT + spacing.lg }]}
+        style={[styles.sideControls, { bottom: collapsedHeight + spacing.lg }]}
         pointerEvents="box-none"
       >
         <NomaIconButton
@@ -323,7 +325,7 @@ export default function ExploreScreen() {
           ref={listSheetRef}
           index={0}
           snapPoints={[
-            `${Math.round(sheetDetents.collapsed * 100)}%`,
+            collapsedHeight,
             `${Math.round(sheetDetents.medium * 100)}%`,
             `${Math.round(sheetDetents.expanded * 100)}%`,
           ]}
@@ -421,13 +423,17 @@ function VenueRow({
 }
 
 /**
- * Altura da folha recolhida, para posicionar o que flutua acima dela.
+ * Altura da folha recolhida.
  *
- * Derivada do mesmo detent que a folha usa — um número cravado aqui sairia
- * de sincronia na primeira vez que `sheetDetents.collapsed` mudasse.
+ * Em pontos, não em fração da tela. O detent de 14% dava ~120pt, e a navbar
+ * flutuante ocupa quase isso — a folha recolhida ficava inteira atrás dela,
+ * sem alça visível para arrastar.
+ *
+ * Agora é a altura da navbar mais o que o cabeçalho da folha precisa: alça,
+ * contagem de lugares e a primeira linha espiando, que é o que convida a
+ * puxar.
  */
-const COLLAPSED_SHEET_HEIGHT =
-  Dimensions.get('window').height * sheetDetents.collapsed;
+const COLLAPSED_PEEK = 148;
 
 const styles = styled((t) => ({
   screen: {
@@ -444,14 +450,13 @@ const styles = styled((t) => ({
     gap: spacing.sm,
   },
   topRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
     paddingHorizontal: layout.screenPaddingH,
   },
   search: {
     flex: 1,
-  },
-  toggleRow: {
-    paddingHorizontal: layout.screenPaddingH,
-    alignItems: 'flex-start',
   },
   chipRow: {
     gap: spacing.sm,

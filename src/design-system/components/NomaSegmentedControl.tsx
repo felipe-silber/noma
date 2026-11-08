@@ -30,6 +30,12 @@ interface Props<T extends string> {
   onChange: (value: T) => void;
   /** Ocupa a largura disponível. Desligue para o controle encolher ao conteúdo. */
   fullWidth?: boolean;
+  /**
+   * Só os ícones. O rótulo vira o nome acessível — some da tela, não da
+   * árvore de acessibilidade. Use onde o espaço é disputado (sobre o mapa,
+   * ao lado da busca) e os dois ícones já são inequívocos.
+   */
+  iconOnly?: boolean;
   style?: StyleProp<ViewStyle>;
   accessibilityLabel?: string;
 }
@@ -55,6 +61,7 @@ export function NomaSegmentedControl<T extends string>({
   value,
   onChange,
   fullWidth = true,
+  iconOnly = false,
   style,
   accessibilityLabel,
 }: Props<T>) {
@@ -127,16 +134,22 @@ export function NomaSegmentedControl<T extends string>({
             // O segmento tem 38pt; com o respiro da trilha a peça inteira dá
             // 46, mas o alvo de cada metade precisa dos 44 do §5.
             hitSlop={{ top: SLOP, bottom: SLOP }}
-            style={[styles.segment, { flex: fullWidth ? 1 : 0 }]}
+            style={[
+              styles.segment,
+              iconOnly && styles.segmentIconOnly,
+              { flex: fullWidth ? 1 : 0 },
+            ]}
           >
-            {s.icon?.(fg, 17)}
-            <Text
-              style={[styles.label, { color: fg }]}
-              numberOfLines={1}
-              maxFontSizeMultiplier={fontScaleCap.chrome}
-            >
-              {s.label}
-            </Text>
+            {s.icon?.(fg, iconOnly ? 20 : 17)}
+            {!iconOnly && (
+              <Text
+                style={[styles.label, { color: fg }]}
+                numberOfLines={1}
+                maxFontSizeMultiplier={fontScaleCap.chrome}
+              >
+                {s.label}
+              </Text>
+            )}
           </Pressable>
         );
       })}
@@ -168,6 +181,12 @@ const styles = styled((t) => ({
     gap: spacing.xs + 2,
     height: SEGMENT_HEIGHT,
     paddingHorizontal: spacing.lg,
+  },
+  segmentIconOnly: {
+    // Quadrado: sem rótulo, o respiro lateral de um chip de texto deixaria
+    // o ícone perdido no meio de um retângulo largo.
+    width: SEGMENT_HEIGHT,
+    paddingHorizontal: 0,
   },
   label: {
     ...typography.bodyMedium,

@@ -8,6 +8,7 @@ import { styled, theme } from '../runtime';
 import { radius, spacing } from '../tokens/layout';
 import { tabularNums, typography } from '../tokens/typography';
 import { NomaButton } from './NomaButton';
+import { NomaRatingBadge } from './NomaRatingBadge';
 import { PressableScale } from './PressableScale';
 
 interface Props {
@@ -16,6 +17,8 @@ interface Props {
   onPressDetails: () => void;
   style?: StyleProp<ViewStyle>;
 }
+
+const MAX_ADDRESS_LINES = 2;
 
 /**
  * Card do pino selecionado — §7 `NomaSelectedVenueSheet`.
@@ -33,9 +36,16 @@ interface Props {
  * responde "é este?" e nada mais. Rotas e telefone pertencem à página do
  * lugar, depois que a pessoa decidiu.
  * ──────────────────────────────────────────────────────────────────────────
+ *
+ * Endereço, nota da comunidade e "amigos foram" são acréscimos pedidos
+ * depois, fora da lista do §7. Não conflitam com a regra: o que o §9 proíbe
+ * aqui são AÇÕES que pertencem à página do lugar (ligar, rotas,
+ * compartilhar). Informação que ajuda a responder "é este?" é justamente o
+ * trabalho deste card.
  */
 export function NomaSelectedVenueSheet({ place, distanceKm, onPressDetails, style }: Props) {
   const cuisine = place.cuisine[0] ? cuisineLabel(place.cuisine[0]) : categoryLabel(place.category);
+  const friends = place.friendsVisitedIds?.length ?? 0;
 
   return (
     <View style={[styles.card, style]}>
@@ -56,11 +66,42 @@ export function NomaSelectedVenueSheet({ place, distanceKm, onPressDetails, styl
             {place.name}
           </Text>
 
-          {distanceKm != null && (
-            <Text style={[styles.distance, tabularNums]}>{formatDistance(distanceKm)}</Text>
+          {!!place.address && (
+            <Text style={styles.address} numberOfLines={MAX_ADDRESS_LINES}>
+              {place.address}
+            </Text>
           )}
+
+          <View style={styles.stats}>
+            {place.reviewCount > 0 && (
+              <NomaRatingBadge
+                kind="community"
+                value={place.averageOverallRating}
+                count={place.reviewCount}
+                size="sm"
+              />
+            )}
+            {distanceKm != null && (
+              <>
+                {place.reviewCount > 0 && <Text style={styles.dot}>·</Text>}
+                <Text style={[styles.distance, tabularNums]}>{formatDistance(distanceKm)}</Text>
+              </>
+            )}
+          </View>
         </View>
       </PressableScale>
+
+      {/* Tag de amigos em linha própria: o §11 pede ícone e texto, não só
+          cor, para separar o social da média da comunidade acima. */}
+      {friends > 0 && (
+        <NomaRatingBadge
+          kind="friends"
+          value={place.friendsOverallRating ?? place.averageOverallRating}
+          count={friends}
+          size="sm"
+          style={styles.friends}
+        />
+      )}
 
       <NomaButton
         label="Ver detalhes"
@@ -104,9 +145,27 @@ const styles = styled((t) => ({
     ...typography.h3,
     color: t.text.primary,
   },
-  distance: {
+  address: {
     ...typography.caption,
     color: t.text.secondary,
-    marginTop: 2,
+  },
+  stats: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs + 2,
+    marginTop: spacing.xs,
+    flexWrap: 'wrap',
+  },
+  distance: {
+    ...typography.caption,
+    color: t.text.primary,
+  },
+  dot: {
+    ...typography.caption,
+    color: t.text.muted,
+  },
+  friends: {
+    alignSelf: 'flex-start',
+    marginTop: -spacing.sm,
   },
 }));
