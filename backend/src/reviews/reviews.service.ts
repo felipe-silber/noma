@@ -77,6 +77,7 @@ export class ReviewsService {
         visitDate: new Date(dto.visitDate),
         companions: (dto.companions ?? []) as unknown as Prisma.InputJsonValue,
         photos: dto.photos ?? [],
+        tiktokUrl: dto.tiktokUrl,
         amenities: dto.amenities ?? [],
       },
     });
@@ -120,6 +121,9 @@ export class ReviewsService {
           ? (dto.companions as unknown as Prisma.InputJsonValue)
           : undefined,
         photos: dto.photos,
+        // `null` limpa o link; `undefined` deixa como está. Sem essa
+        // distinção não haveria como REMOVER um vídeo já associado.
+        tiktokUrl: dto.tiktokUrl === '' ? null : dto.tiktokUrl,
         amenities: dto.amenities,
       },
     });

@@ -26,7 +26,7 @@ import { getPlaceById, places as seedPlaces } from '@/data/places';
 import { userStats as seedStats } from '@/data/stats';
 import { scoreLists } from '@/features/recommendations/score';
 import { cuisineLabel } from '@/utils/format';
-import { communityUsers, friends as seedFriends } from '@/data/users';
+import { friends as seedFriends } from '@/data/users';
 import {
   NomaCategoryCard,
   NomaEmptyState,
@@ -186,17 +186,21 @@ export default function ExploreScreen() {
   }, [rawLists, following, savedLists, user.id, myStats]);
 
   /*
-   * "Pessoas relevantes" não tem endpoint.
+   * Pessoas — de quem o usuário segue, e só.
    *
-   * O backend não expõe sugestão de perfis; o que existe é busca por nome e
-   * o ranking de quem você já segue. Até haver um endpoint de verdade, a
-   * seção mostra os perfis de maior volume de avaliações que o app conhece
-   * — e o título diz exatamente isso, "quem avalia muito", em vez de
-   * prometer uma recomendação personalizada que não existe.
+   * A primeira versão desta seção mostrava `communityUsers`, que é SEED:
+   * gente inventada com foto de pravatar, renderizada sem passar pelo
+   * portão do `USE_MOCKS`. Era conteúdo fictício exibido como real, que é
+   * exatamente o que o app evita em todo o resto.
+   *
+   * Não existe endpoint de sugestão de perfis. Então a seção usa o que é
+   * verdadeiro e já está em mãos — quem a pessoa segue, ordenado por volume
+   * de avaliações — e o título diz isso. Vira descoberta de verdade no dia
+   * em que houver `/users/suggested`; aqui muda a fonte, nada mais.
    */
   const people = useMemo(
-    () => [...communityUsers].sort((a, b) => b.reviewCount - a.reviewCount).slice(0, 8),
-    [],
+    () => [...following].sort((a, b) => b.reviewCount - a.reviewCount).slice(0, 8),
+    [following],
   );
 
   const filters = useExploreFilters();
@@ -411,8 +415,10 @@ export default function ExploreScreen() {
           {people.length > 0 && (
             <View style={styles.section}>
               <NomaSectionHeader
-                title="Quem avalia muito"
-                subtitle="Perfis com histórico para seguir"
+                title="Quem você segue"
+                subtitle="Ordenado por quem mais avalia"
+                actionLabel="Ver perfil"
+                onActionPress={() => router.push('/profile')}
               />
               <ScrollView
                 horizontal

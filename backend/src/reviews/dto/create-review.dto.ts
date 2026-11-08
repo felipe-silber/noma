@@ -9,10 +9,22 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  IsUrl,
+  Matches,
   Max,
   Min,
+  ValidateIf,
   ValidateNested,
 } from 'class-validator';
+
+/**
+ * Hosts aceitos para o link de vídeo.
+ *
+ * Lista de permissão, não de bloqueio. Um campo de URL livre numa avaliação
+ * é vetor de spam: sem isto, qualquer link seria exibido pelo app com a
+ * mesma aparência de conteúdo legítimo.
+ */
+const TIKTOK_HOST = /^https:\/\/([a-z0-9-]+\.)?(tiktok\.com|vm\.tiktok\.com)\//i;
 
 export class CompanionDto {
   @ApiPropertyOptional({ description: 'userId quando o acompanhante é um amigo' })
@@ -81,6 +93,21 @@ export class CreateReviewDto {
   @IsArray()
   @IsString({ each: true })
   photos?: string[];
+
+  @ApiPropertyOptional({
+    description: 'Link de um vídeo do TikTok sobre a visita',
+    example: 'https://www.tiktok.com/@usuario/video/1234567890',
+  })
+  @IsOptional()
+  // String vazia é como o app diz "tire o vídeo desta avaliação". Sem este
+  // `ValidateIf`, as regras abaixo a rejeitariam e não haveria como
+  // remover um link já associado.
+  @ValidateIf((o: CreateReviewDto) => o.tiktokUrl !== '')
+  @IsUrl({ require_protocol: true, protocols: ['https'] })
+  @Matches(TIKTOK_HOST, {
+    message: 'O link precisa ser de um vídeo do TikTok.',
+  })
+  tiktokUrl?: string;
 
   @ApiPropertyOptional({ enum: Amenity, isArray: true, description: 'Comodidades que a pessoa viu no lugar' })
   @IsOptional()

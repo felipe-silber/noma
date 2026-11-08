@@ -199,6 +199,13 @@ export interface Review {
   photos: ReviewPhoto[];
   /** Comodidades que a pessoa viu no lugar. */
   amenities?: AmenityId[];
+  /**
+   * Link de um vídeo do TikTok sobre a visita.
+   *
+   * Só o link — o app abre o TikTok, não reproduz nada embutido. O backend
+   * valida o host; aqui é só transporte.
+   */
+  tiktokUrl?: string | null;
   createdAt: string;
   likes: number;
   likedByMe?: boolean;

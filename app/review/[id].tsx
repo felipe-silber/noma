@@ -6,6 +6,7 @@ import {
   ScrollView,
   Text,
   View,
+  Linking,
 } from 'react-native';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -26,6 +27,7 @@ import {
   HeartFilledIcon,
   PlateIcon,
   ArrowLeftIcon,
+  ChevronRightIcon,
   EditIcon,
   ShareIcon,
   SofaIcon,
@@ -39,12 +41,21 @@ import { badges as badgeCatalog } from '@/data/badges';
 import { categoryLabel, cuisineLabel, formatCurrency } from '@/utils/format';
 import { placesService, profileService, reviewsService } from '@/api';
 import { visitLabel, visitMap } from '@/utils/visits';
-import { NomaButton, NomaIconButton } from '@/design-system';
+import { NomaButton, NomaIconButton, PressableScale } from '@/design-system';
 import { ReviewStory } from '@/components/story/ReviewStory';
 import { StoryStage, useStoryShare } from '@/components/story/StoryStage';
 import { useApiData } from '@/api/useApiData';
 import { ScreenLoader } from '@/components/ScreenLoader';
 import { Companion, Place, PlaceCategory, Review } from '@/types';
+
+/** Só o domínio do link — o caminho de um vídeo não informa nada. */
+function hostOf(url: string): string {
+  try {
+    return new URL(url).host.replace(/^www\./, '');
+  } catch {
+    return 'tiktok.com';
+  }
+}
 
 const SCREEN_WIDTH = Dimensions.get('window').width;
 const GUTTER = spacing.md;
@@ -336,6 +347,29 @@ function ReviewDetail({
               </Text>
             ))}
 
+        {/* ---------------- vídeo ---------------- */}
+        {!!review.tiktokUrl && (
+          <PressableScale
+            onPress={() => Linking.openURL(review.tiktokUrl!).catch(() => undefined)}
+            accessibilityRole="link"
+            accessibilityLabel="Ver o vídeo desta avaliação no TikTok"
+            style={styles.tiktokCard}
+          >
+            <View style={styles.tiktokIcon}>
+              <Text style={styles.tiktokGlyph}>▶</Text>
+            </View>
+            <View style={styles.tiktokText}>
+              <Text style={styles.tiktokTitle}>Ver no TikTok</Text>
+              <Text style={styles.tiktokHint} numberOfLines={1}>
+                {/* O domínio, não a URL inteira: o caminho de um vídeo do
+                    TikTok é um número de 19 dígitos que não diz nada. */}
+                {hostOf(review.tiktokUrl)}
+              </Text>
+            </View>
+            <ChevronRightIcon size={18} color={styles.tiktokHint.color} />
+          </PressableScale>
+        )}
+
         {/* ---------------- fotos da visita ---------------- */}
         {photos.length > 0 && (
           <View style={styles.photoRow}>
@@ -511,6 +545,41 @@ const styles = themed((colors) => ({
     paddingBottom: spacing.sm,
     borderTopWidth: 1,
     borderTopColor: colors['divider-silk'] ?? colors.divider,
+  },
+  tiktokCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    marginTop: spacing.lg,
+    padding: spacing.lg,
+    borderRadius: radius.md,
+    backgroundColor: colors['surface-container-lowest'] ?? colors.surface,
+    borderWidth: 1,
+    borderColor: colors['divider-silk'] ?? colors.divider,
+  },
+  tiktokIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.accentSoft,
+  },
+  tiktokGlyph: {
+    fontSize: 16,
+    color: colors.primary ?? colors.bordeaux,
+  },
+  tiktokText: {
+    flex: 1,
+    minWidth: 0,
+  },
+  tiktokTitle: {
+    ...typography['body-lg'],
+    color: colors['charcoal-ink'] ?? colors.textPrimary,
+  },
+  tiktokHint: {
+    ...typography['meta-data'],
+    color: colors.textTertiary,
   },
   likesText: {
     ...typography['body-lg'],

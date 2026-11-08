@@ -41,6 +41,9 @@ import { PlaceImage } from '@/components/RestaurantImage';
 import { bandForValue, categoryLabel, cuisineLabel } from '@/utils/format';
 
 /** Teto do texto da review — o contador do topo do card usa o mesmo número. */
+/** Mesma regra do backend: lista de permissão, não de bloqueio. */
+const TIKTOK_URL = /^https:\/\/([a-z0-9-]+\.)?(tiktok\.com|vm\.tiktok\.com)\//i;
+
 const MAX_TEXT = 1000;
 
 /** "Ontem, 24 de outubro" — a forma que o layout usa para a data da visita. */
@@ -74,6 +77,7 @@ export default function NewReviewScreen() {
   const [atmosphere, setAtmosphere] = useState(0);
   const [price, setPrice] = useState(0);
   const [text, setText] = useState('');
+  const [tiktokUrl, setTiktokUrl] = useState('');
   const [photos, setPhotos] = useState<string[]>([]);
   const [companionsState, setCompanionsState] = useState<Companion[]>([]);
   const [amenities, setAmenities] = useState<AmenityId[]>([]);
@@ -104,6 +108,7 @@ export default function NewReviewScreen() {
     setAtmosphere(editing.atmosphereRating);
     setPrice(editing.pricePerPerson);
     setText(editing.reviewText ?? '');
+    setTiktokUrl(editing.tiktokUrl ?? '');
     setPhotos((editing.photos ?? []).map((p) => p.uri));
     setCompanionsState(editing.companions ?? []);
     setAmenities(editing.amenities ?? []);
@@ -174,7 +179,7 @@ export default function NewReviewScreen() {
   const [submitting, setSubmitting] = useState(false);
 
   const submit = async () => {
-    if (!canSubmit || !place || submitting) return;
+    if (!canSubmit || !place || submitting || tiktokError) return;
     setSubmitting(true);
     try {
       if (isEditing) {
@@ -188,6 +193,8 @@ export default function NewReviewScreen() {
           companions: companionsState,
           amenities,
           photos,
+          // String vazia é o sinal de "remova o vídeo" (ver o DTO).
+          tiktokUrl: trimmedTiktok,
           visitDate: formatVisitDate(visitDate),
         });
         router.back();
@@ -205,6 +212,7 @@ export default function NewReviewScreen() {
         companions: companionsState,
         amenities,
         photos: photos.map((uri) => ({ uri })),
+        tiktokUrl: trimmedTiktok || undefined,
         visitDate: formatVisitDate(visitDate),
       });
       router.back();
@@ -214,6 +222,19 @@ export default function NewReviewScreen() {
       setSubmitting(false);
     }
   };
+
+  /*
+   * Validação do link, espelhando a do backend.
+   *
+   * Checar aqui não substitui o servidor — é ele que decide. Mas descobrir
+   * que o link é inválido só depois de tocar em "Publicar", com o
+   * formulário todo preenchido, é o pior momento possível.
+   */
+  const trimmedTiktok = tiktokUrl.trim();
+  const tiktokError =
+    trimmedTiktok.length > 0 && !TIKTOK_URL.test(trimmedTiktok)
+      ? 'Cole um link de vídeo do TikTok.'
+      : null;
 
   const band = price > 0 ? bandForValue(price) : null;
 
@@ -379,6 +400,27 @@ export default function NewReviewScreen() {
               placeholderTextColor={colors.textTertiary}
               style={styles.textArea}
             />
+          </View>
+
+          {/* ---------------- vídeo ---------------- */}
+          <View style={styles.card}>
+            <View style={styles.cardHead}>
+              <Text style={styles.cardTitle}>Vídeo no TikTok</Text>
+              <Text style={styles.cardHint}>opcional</Text>
+            </View>
+            <TextInput
+              value={tiktokUrl}
+              onChangeText={setTiktokUrl}
+              placeholder="https://www.tiktok.com/@voce/video/..."
+              placeholderTextColor={colors.textTertiary}
+              keyboardType="url"
+              autoCapitalize="none"
+              autoCorrect={false}
+              style={[styles.linkInput, !!tiktokError && styles.linkInputError]}
+            />
+            <Text style={tiktokError ? styles.linkError : styles.linkHint}>
+              {tiktokError ?? 'Cole o link do vídeo. Ele abre no TikTok a partir da avaliação.'}
+            </Text>
           </View>
 
           {/* ---------------- fotos ---------------- */}
@@ -801,6 +843,29 @@ const styles = themed((colors) => ({
     height: 1,
     backgroundColor: colors.divider,
     marginVertical: 2,
+  },
+  linkInput: {
+    ...typography['body-lg'],
+    color: colors['charcoal-ink'] ?? colors.textPrimary,
+    borderWidth: 1,
+    borderColor: colors['divider-silk'] ?? colors.divider,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    minHeight: 48,
+  },
+  linkInputError: {
+    borderColor: colors.danger,
+  },
+  linkHint: {
+    ...typography['meta-data'],
+    color: colors.textTertiary,
+    marginTop: spacing.sm,
+  },
+  linkError: {
+    ...typography['meta-data'],
+    color: colors.danger,
+    marginTop: spacing.sm,
   },
   textArea: {
     ...typography.body,

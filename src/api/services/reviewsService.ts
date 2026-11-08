@@ -15,6 +15,8 @@ export interface CreateReviewInput {
   photos?: string[];
   /** Comodidades que a pessoa viu no lugar. */
   amenities?: AmenityId[];
+  /** Link do TikTok. String vazia remove o que estiver salvo. */
+  tiktokUrl?: string;
 }
 
 export type UpdateReviewInput = Partial<Omit<CreateReviewInput, 'placeId'>>;
