@@ -18,7 +18,6 @@ import {
   BookmarkIcon,
   EditIcon,
   MapPinIcon,
-  ShareIcon,
 } from '@/components/icons/Icons';
 import { ScreenLoader } from '@/components/ScreenLoader';
 import {
@@ -31,11 +30,11 @@ import {
   radius,
   spacing,
   styled,
+  tabularNums,
   theme,
   typography,
 } from '@/design-system';
 import { PlaceAbout } from '@/features/place/PlaceAbout';
-import { PlacePhotos } from '@/features/place/PlacePhotos';
 import { PlaceReviews } from '@/features/place/PlaceReviews';
 import { placesService } from '@/api';
 import { useApiData } from '@/api/useApiData';
@@ -43,9 +42,11 @@ import { getPlaceById } from '@/data/places';
 import { getVisitedFriends } from '@/data/users';
 import { useApp } from '@/store/AppContext';
 import { useDistanceKm } from '@/store/location';
+import { formatCurrency } from '@/utils/format';
+import { getHoursInfo } from '@/utils/hours';
 import { countVisits } from '@/utils/visits';
 
-type Tab = 'about' | 'reviews' | 'photos';
+type Tab = 'about' | 'reviews';
 
 /**
  * Página do lugar — §9.
@@ -102,6 +103,7 @@ export default function PlaceDetailScreen() {
   );
 
   const distanceKm = useDistanceKm(place?.coordinates);
+  const hours = place?.hours ? getHoursInfo(place.hours) : null;
 
   if (placeLoading || reviewsLoading) {
     return (
@@ -196,6 +198,34 @@ export default function PlaceDetailScreen() {
           height={340}
         />
 
+        {/* Faixa de contexto imediato: se dá para ir agora e quanto custa.
+            São as duas perguntas que vêm antes de qualquer avaliação, e
+            estavam enterradas na aba "Sobre". */}
+        <View style={styles.strip}>
+          {hours?.ok && (
+            <View style={[styles.statusTag, hours.isOpenNow ? styles.open : styles.closedTag]}>
+              {/* Ponto além da cor: o §11 não aceita aberto/fechado
+                  distinguidos só pelo tom. */}
+              <View
+                style={[styles.statusDot, hours.isOpenNow ? styles.dotOpen : styles.dotClosed]}
+              />
+              <Text
+                style={[styles.statusText, hours.isOpenNow ? styles.textOpen : styles.textClosed]}
+                numberOfLines={1}
+              >
+                {hours.isOpenNow ? `Aberto · ${hours.todayLabel}` : 'Fechado agora'}
+              </Text>
+            </View>
+          )}
+
+          <View style={styles.priceTag}>
+            <Text style={styles.priceLabel}>Média por pessoa</Text>
+            <Text style={[styles.priceValue, tabularNums]}>
+              {formatCurrency(place.averagePricePerPerson)}
+            </Text>
+          </View>
+        </View>
+
         <View style={styles.body}>
           {/* Lugar fechado continua existindo, para quem tem avaliação antiga
               — mas a tela precisa dizer isso antes de qualquer outra coisa. */}
@@ -229,7 +259,6 @@ export default function PlaceDetailScreen() {
             tabs={[
               { value: 'reviews', label: 'Avaliações', count: placeReviews.length || undefined },
               { value: 'about', label: 'Sobre' },
-              { value: 'photos', label: 'Fotos' },
             ]}
             value={tab}
             onChange={setTab}
@@ -240,9 +269,6 @@ export default function PlaceDetailScreen() {
             <PlaceReviews place={place} reviews={placeReviews} friends={visitedFriends} />
           )}
           {tab === 'about' && <PlaceAbout place={place} onDirections={openDirections} />}
-          {tab === 'photos' && (
-            <PlacePhotos place={place} reviews={placeReviews} onAddPhoto={goReview} />
-          )}
 
           <View style={styles.footer}>
             <Text
@@ -273,31 +299,19 @@ export default function PlaceDetailScreen() {
           onPress={() => router.back()}
           accessibilityLabel="Voltar"
         />
-        <View style={styles.topRight}>
-          <NomaIconButton
-            variant="glass"
-            icon={(c, s) => (
-              <BookmarkIcon
-                size={s}
-                color={saved ? t.accent.ink : c}
-                fill={saved ? t.accent.ink : undefined}
-              />
-            )}
-            active={saved}
-            onPress={() => toggleSaved(place.id, 'want_to_go')}
-            accessibilityLabel={saved ? 'Remover dos salvos' : 'Salvar lugar'}
-          />
-          <NomaIconButton
-            variant="glass"
-            icon={(c, s) => <ShareIcon size={s} color={c} />}
-            onPress={() =>
-              Linking.openURL(
-                `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place.name)}`,
-              ).catch(() => undefined)
-            }
-            accessibilityLabel="Compartilhar"
-          />
-        </View>
+        <NomaIconButton
+          variant="glass"
+          icon={(c, s) => (
+            <BookmarkIcon
+              size={s}
+              color={saved ? t.accent.ink : c}
+              fill={saved ? t.accent.ink : undefined}
+            />
+          )}
+          active={saved}
+          onPress={() => toggleSaved(place.id, 'want_to_go')}
+          accessibilityLabel={saved ? 'Remover dos salvos' : 'Salvar lugar'}
+        />
       </View>
 
       {/* Rodapé fixo com as duas ações do §9. */}
@@ -339,6 +353,64 @@ const styles = styled((t) => ({
     paddingTop: spacing.lg,
   },
 
+  strip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: spacing.md,
+    paddingHorizontal: layout.screenPaddingH,
+    paddingVertical: spacing.lg,
+    backgroundColor: t.bg.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: t.border.subtle,
+  },
+  statusTag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    borderRadius: radius.pill,
+  },
+  open: {
+    backgroundColor: t.bg.surfaceAlt,
+  },
+  closedTag: {
+    backgroundColor: t.bg.surfaceAlt,
+  },
+  statusDot: {
+    width: 8,
+    height: 8,
+    borderRadius: radius.pill,
+  },
+  dotOpen: {
+    backgroundColor: t.status.success,
+  },
+  dotClosed: {
+    backgroundColor: t.status.error,
+  },
+  statusText: {
+    ...typography.bodyMedium,
+  },
+  textOpen: {
+    color: t.status.success,
+  },
+  textClosed: {
+    color: t.status.error,
+  },
+  priceTag: {
+    alignItems: 'flex-end',
+  },
+  priceLabel: {
+    ...typography.micro,
+    color: t.text.muted,
+  },
+  priceValue: {
+    ...typography.h3,
+    color: t.text.primary,
+  },
+
   topChrome: {
     position: 'absolute',
     top: 0,
@@ -347,11 +419,6 @@ const styles = styled((t) => ({
     flexDirection: 'row',
     justifyContent: 'space-between',
   },
-  topRight: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-  },
-
   closed: {
     padding: spacing.lg,
     borderRadius: radius.md,

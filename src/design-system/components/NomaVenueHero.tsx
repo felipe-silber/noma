@@ -95,8 +95,10 @@ export function NomaVenueHero({
           {place.name}
         </Text>
 
-        <Text style={styles.location} numberOfLines={1}>
-          {place.neighborhood}
+        {/* Endereço logo abaixo do nome: é o que responde "onde é isso?"
+            sem precisar abrir outra aba. O bairro sozinho não localiza. */}
+        <Text style={styles.location} numberOfLines={2}>
+          {place.address || place.neighborhood}
           {distanceKm != null && (
             <Text style={tabularNums}> · {formatDistance(distanceKm)}</Text>
           )}

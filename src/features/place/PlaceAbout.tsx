@@ -14,7 +14,6 @@ import {
   typography,
 } from '@/design-system';
 import type { Place } from '@/types';
-import { formatCurrency } from '@/utils/format';
 import { getHoursInfo } from '@/utils/hours';
 
 interface Props {
@@ -55,13 +54,6 @@ export function PlaceAbout({ place, onDirections }: Props) {
   return (
     <View style={styles.wrap}>
       {!!place.description && <Text style={styles.description}>{place.description}</Text>}
-
-      <View style={styles.priceRow}>
-        <Text style={styles.priceLabel}>Preço médio por pessoa</Text>
-        <Text style={[styles.priceValue, tabularNums]}>
-          {formatCurrency(place.averagePricePerPerson)}
-        </Text>
-      </View>
 
       {!!place.amenities?.length && (
         <View style={styles.section}>
@@ -209,26 +201,6 @@ const styles = styled((t) => ({
   },
   section: {
     marginTop: spacing.lg,
-  },
-
-  priceRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.md,
-    padding: spacing.lg,
-    borderRadius: radius.md,
-    backgroundColor: t.bg.surface,
-    borderWidth: 1,
-    borderColor: t.border.subtle,
-  },
-  priceLabel: {
-    ...typography.body,
-    color: t.text.secondary,
-  },
-  priceValue: {
-    ...typography.cardTitle,
-    color: t.text.primary,
   },
 
   block: {
