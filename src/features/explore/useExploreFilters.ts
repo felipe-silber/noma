@@ -29,8 +29,9 @@ export interface ExploreFilters {
   setOpenNow: (v: boolean) => void;
   priceRange: [number, number] | null;
   setPriceRange: (v: [number, number] | null) => void;
-  ratingRange: [number, number] | null;
-  setRatingRange: (v: [number, number] | null) => void;
+  /** Nota mínima da comunidade. `null` = qualquer. */
+  minRating: number | null;
+  setMinRating: (v: number | null) => void;
   /** Quantos filtros estão aplicados — alimenta o contador do chip. */
   activeCount: number;
   clearAll: () => void;
@@ -42,7 +43,7 @@ export function useExploreFilters(): ExploreFilters {
   const [friendsOnly, setFriendsOnly] = useState(false);
   const [openNow, setOpenNow] = useState(false);
   const [priceRange, setPriceRange] = useState<[number, number] | null>(null);
-  const [ratingRange, setRatingRange] = useState<[number, number] | null>(null);
+  const [minRating, setMinRating] = useState<number | null>(null);
 
   const amenityIds = amenityRaw as AmenityId[];
 
@@ -52,7 +53,7 @@ export function useExploreFilters(): ExploreFilters {
     (friendsOnly ? 1 : 0) +
     (openNow ? 1 : 0) +
     (priceRange ? 1 : 0) +
-    (ratingRange ? 1 : 0);
+    (minRating ? 1 : 0);
 
   return {
     categoryIds,
@@ -65,8 +66,8 @@ export function useExploreFilters(): ExploreFilters {
     setOpenNow,
     priceRange,
     setPriceRange,
-    ratingRange,
-    setRatingRange,
+    minRating,
+    setMinRating,
     activeCount,
     clearAll: () => {
       setCategoryIds([]);
@@ -74,7 +75,7 @@ export function useExploreFilters(): ExploreFilters {
       setFriendsOnly(false);
       setOpenNow(false);
       setPriceRange(null);
-      setRatingRange(null);
+      setMinRating(null);
     },
   };
 }
@@ -85,7 +86,7 @@ export function applyFilters(
   categories: ApiCategory[],
   f: Pick<
     ExploreFilters,
-    'categoryIds' | 'amenityIds' | 'friendsOnly' | 'openNow' | 'priceRange' | 'ratingRange'
+    'categoryIds' | 'amenityIds' | 'friendsOnly' | 'openNow' | 'priceRange' | 'minRating'
   >,
 ): Place[] {
   const picked =
@@ -114,12 +115,9 @@ export function applyFilters(
       return false;
     }
 
-    if (
-      f.ratingRange &&
-      (p.averageOverallRating < f.ratingRange[0] || p.averageOverallRating > f.ratingRange[1])
-    ) {
-      return false;
-    }
+    // Nota mínima, não faixa: ninguém procura "entre 3 e 4 estrelas".
+    // Lugar sem avaliação não passa no filtro — não há nota para comparar.
+    if (f.minRating !== null && p.averageOverallRating < f.minRating) return false;
 
     return true;
   });
@@ -144,7 +142,7 @@ export function useFilteredPlaces(
       f.friendsOnly,
       f.openNow,
       f.priceRange,
-      f.ratingRange,
+      f.minRating,
     ],
   );
 }

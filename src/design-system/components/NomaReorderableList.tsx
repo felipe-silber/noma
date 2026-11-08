@@ -144,9 +144,14 @@ function Row({
 
   const drag = React.useMemo(() => {
     const pan = Gesture.Pan()
-        // Ativa só depois de um toque sustentado: um arraste imediato
-        // brigaria com a rolagem da página.
-        .activateAfterLongPress(180)
+        /*
+         * Sem `activateAfterLongPress`.
+         *
+         * O gesto vive numa ALÇA dedicada, não na linha inteira — ali não há
+         * nada com que competir, e exigir um toque sustentado só adicionava
+         * uma forma de o arraste não começar. É também o comportamento das
+         * alças de reordenar do iOS: pegou, moveu.
+         */
         .onStart(() => {
           runOnJS(onActivate)(index);
           runOnJS(tapFeedback)();

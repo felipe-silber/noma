@@ -44,7 +44,11 @@ import {
   NEARBY_DELTA,
   NEARBY_RADIUS_KM,
 } from '@/features/explore/clustering';
-import { useExploreFilters, useFilteredPlaces } from '@/features/explore/useExploreFilters';
+import {
+  CATEGORY_KEY,
+  useExploreFilters,
+  useFilteredPlaces,
+} from '@/features/explore/useExploreFilters';
 import { useApp } from '@/store/AppContext';
 import {
   getUserLocation,
@@ -193,6 +197,30 @@ export default function ExploreScreen() {
   }, []);
 
   const clearSelection = useCallback(() => setSelected(null), []);
+
+  /*
+   * Escolher culinária abre uma tela empilhada, e uma tela empilhada cobre
+   * a folha. Então a folha fecha na ida e volta sozinha quando a tela
+   * recupera o foco — sem isso, voltar da seleção deixaria o usuário no
+   * mapa, sem o filtro que ele estava montando.
+   */
+  const reopenFilters = useRef(false);
+  const openCuisinePicker = useCallback(() => {
+    reopenFilters.current = true;
+    filterSheetRef.current?.dismiss();
+    router.push({
+      pathname: '/filter-options',
+      params: { key: CATEGORY_KEY, type: 'categories', title: 'Culinária' },
+    });
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!reopenFilters.current) return;
+      reopenFilters.current = false;
+      filterSheetRef.current?.present();
+    }, []),
+  );
 
   // ── Chrome ────────────────────────────────────────────────────────────
 
@@ -487,6 +515,7 @@ export default function ExploreScreen() {
         resultCount={filtered.length}
         priceBounds={priceBounds}
         onApply={() => filterSheetRef.current?.dismiss()}
+        onOpenCuisines={openCuisinePicker}
       />
     </View>
   );

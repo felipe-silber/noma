@@ -1,10 +1,19 @@
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { themed, colors, layout, radius, spacing, typography } from '@/theme';
-import { ScreenHeader } from '@/components/ScreenHeader';
-import { CheckIcon } from '@/components/icons/Icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import {
+  NomaButton,
+  NomaIconButton,
+  layout,
+  radius,
+  spacing,
+  styled,
+  tabularNums,
+  theme,
+  typography,
+} from '@/design-system';
+import { ArrowLeftIcon, CheckIcon } from '@/components/icons/Icons';
 import { amenities as amenityCatalog } from '@/data/amenities';
 import { exploreCategories } from '@/data/categories';
 import { ApiCategory, categoriesService } from '@/api';
@@ -36,6 +45,8 @@ export default function FilterOptionsScreen() {
     type: FilterOptionsType;
     title?: string;
   }>();
+  const insets = useSafeAreaInsets();
+  const t = theme;
 
   const [draft, setDraft] = useState<string[]>(() => getSelection(key ?? ''));
 
@@ -53,142 +64,173 @@ export default function FilterOptionsScreen() {
     return source.map((c) => ({ id: String(c.id), label: c.label }));
   }, [type, apiCategories]);
 
+  const allSelected = options.length > 0 && draft.length === options.length;
+
   const toggle = (id: string) =>
     setDraft((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
+
+  const toggleAll = () => setDraft(allSelected ? [] : options.map((o) => o.id));
 
   const save = () => {
     setSelection(key ?? '', draft);
     router.back();
   };
 
-  if (categoriesLoading) {
-    return (
-      <SafeAreaView style={styles.container} edges={['top']}>
-        <ScreenHeader showBack title={title ?? 'Filtrar'} />
-        <ScreenLoader />
-      </SafeAreaView>
-    );
-  }
-
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
-      <ScreenHeader
-        showBack
-        title={title ?? 'Filtrar'}
-        right={
-          <Pressable
-            onPress={save}
-            hitSlop={8}
-            style={({ pressed }) => [{ opacity: pressed ? 0.6 : 1 }]}
-          >
-            <Text style={styles.save}>Salvar</Text>
-          </Pressable>
-        }
-      />
-
-      <View style={styles.summaryRow}>
-        <Text style={styles.summary}>
-          {draft.length === 0
-            ? 'Nenhuma opção selecionada'
-            : `${draft.length} ${draft.length === 1 ? 'selecionada' : 'selecionadas'}`}
+    <View style={styles.screen}>
+      <View style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
+        <NomaIconButton
+          icon={(c, s) => <ArrowLeftIcon size={s} color={c} />}
+          onPress={() => router.back()}
+          accessibilityLabel="Voltar sem salvar"
+        />
+        <Text style={styles.title} numberOfLines={1}>
+          {title ?? 'Filtrar'}
         </Text>
-        {draft.length > 0 && (
-          <Pressable onPress={() => setDraft([])} hitSlop={8}>
-            <Text style={styles.clear}>Limpar</Text>
-          </Pressable>
-        )}
       </View>
 
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        {options.map(({ id, label, icon: Icon }) => {
-          const active = draft.includes(id);
-          return (
-            <Pressable
-              key={id}
-              onPress={() => toggle(id)}
-              style={({ pressed }) => [styles.row, { opacity: pressed ? 0.7 : 1 }]}
-            >
-              {Icon && (
-                <View style={styles.iconWrap}>
-                  <Icon size={18} color={colors.bordeaux ?? colors.accent} />
-                </View>
-              )}
-              <Text style={styles.rowLabel} numberOfLines={1}>{label}</Text>
-              <View style={[styles.box, active && styles.boxActive]}>
-                {active && <CheckIcon size={13} color="#FFFFFF" />}
-              </View>
+      {categoriesLoading ? (
+        <ScreenLoader />
+      ) : (
+        <>
+          <View style={styles.summaryRow}>
+            <Text style={[styles.summary, tabularNums]}>
+              {draft.length === 0
+                ? 'Nenhuma selecionada'
+                : `${draft.length} ${draft.length === 1 ? 'selecionada' : 'selecionadas'}`}
+            </Text>
+            <Pressable onPress={toggleAll} hitSlop={10} accessibilityRole="button">
+              <Text style={styles.action}>
+                {allSelected ? 'Limpar tudo' : 'Selecionar todas'}
+              </Text>
             </Pressable>
-          );
-        })}
-        <View style={{ height: spacing['4xl'] }} />
-      </ScrollView>
-    </SafeAreaView>
+          </View>
+
+          <ScrollView
+            contentContainerStyle={styles.scroll}
+            showsVerticalScrollIndicator={false}
+          >
+            {options.map(({ id, label, icon: Icon }, i) => {
+              const active = draft.includes(id);
+              return (
+                <Pressable
+                  key={id}
+                  onPress={() => toggle(id)}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: active }}
+                  accessibilityLabel={label}
+                  style={({ pressed }) => [
+                    styles.row,
+                    i > 0 && styles.rowDivided,
+                    { opacity: pressed ? 0.7 : 1 },
+                  ]}
+                >
+                  {Icon && (
+                    <View style={styles.iconWrap}>
+                      <Icon size={18} color={t.accent.ink} />
+                    </View>
+                  )}
+                  <Text style={styles.rowLabel} numberOfLines={1}>
+                    {label}
+                  </Text>
+                  {/* Caixa marcada, não só cor de fundo: o §11 não aceita
+                      estado comunicado apenas pelo tom. */}
+                  <View style={[styles.box, active && styles.boxActive]}>
+                    {active && <CheckIcon size={13} color={t.text.onAccent} />}
+                  </View>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+
+          <View style={[styles.footer, { paddingBottom: insets.bottom + spacing.md }]}>
+            <NomaButton label="Confirmar" fullWidth onPress={save} />
+          </View>
+        </>
+      )}
+    </View>
   );
 }
 
-const styles = themed((colors) => ({
-  container: {
+const styles = styled((t) => ({
+  screen: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: t.bg.canvas,
   },
-  save: {
-    ...typography['body-lg'],
-    fontSize: 15,
-    fontWeight: '400',
-    color: colors.bordeaux ?? colors.accent,
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: layout.screenPaddingH,
+    paddingBottom: spacing.md,
+  },
+  title: {
+    ...typography.h3,
+    color: t.text.primary,
+    flex: 1,
   },
   summaryRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: spacing.md,
     paddingHorizontal: layout.screenPaddingH,
-    paddingTop: spacing.lg,
-    paddingBottom: spacing.sm,
+    paddingBottom: spacing.md,
   },
   summary: {
-    ...typography.overline,
-    color: colors.textTertiary,
+    ...typography.caption,
+    color: t.text.secondary,
   },
-  clear: {
-    ...typography.bodySmall,
-    fontWeight: '400',
-    color: colors.bordeaux ?? colors.accent,
+  action: {
+    ...typography.bodyMedium,
+    color: t.accent.ink,
   },
   scroll: {
     paddingHorizontal: layout.screenPaddingH,
+    paddingBottom: spacing['4xl'],
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    paddingVertical: spacing.lg,
-    borderBottomWidth: layout.hairline,
-    borderBottomColor: colors['divider-silk'] ?? colors.border,
+    minHeight: layout.minTouchTarget + 8,
+    paddingVertical: spacing.md,
+  },
+  rowDivided: {
+    borderTopWidth: 1,
+    borderTopColor: t.border.subtle,
   },
   iconWrap: {
-    width: 34,
-    height: 34,
-    borderRadius: 11,
+    width: 36,
+    height: 36,
+    borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.bordeauxSoft ?? colors.accentSoft,
+    backgroundColor: t.accent.subtle,
   },
   rowLabel: {
-    ...typography['body-lg'],
-    color: colors['charcoal-ink'] ?? colors.textPrimary,
+    ...typography.bodyLg,
+    color: t.text.primary,
     flex: 1,
   },
   box: {
-    width: 22,
-    height: 22,
-    borderRadius: radius.DEFAULT + 2,
+    width: 24,
+    height: 24,
+    borderRadius: radius.xs,
     borderWidth: 1.5,
-    borderColor: colors.borderStrong ?? colors.border,
+    borderColor: t.border.strong,
     alignItems: 'center',
     justifyContent: 'center',
   },
   boxActive: {
-    backgroundColor: colors.bordeaux ?? colors.accent,
-    borderColor: colors.bordeaux ?? colors.accent,
+    backgroundColor: t.accent.fill,
+    borderColor: t.accent.fill,
+  },
+  footer: {
+    paddingHorizontal: layout.screenPaddingH,
+    paddingTop: spacing.md,
+    backgroundColor: t.bg.surface,
+    borderTopWidth: 1,
+    borderTopColor: t.border.subtle,
   },
 }));

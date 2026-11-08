@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Image,
   KeyboardAvoidingView,
-  ScrollView,
   Platform,
   Pressable,
   StyleSheet,
@@ -16,7 +15,15 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { themed, colors, layout, radius, spacing, typography } from '@/theme';
 import { Alert } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
-import { GestureDetector } from 'react-native-gesture-handler';
+/*
+ * ScrollView do gesture-handler, não o do React Native.
+ *
+ * `blocksExternalGesture` só enxerga componentes registrados no
+ * gesture-handler. Com o ScrollView do RN o ref não resolve, a chamada vira
+ * no-op, a rolagem continua ganhando a disputa e o arraste nunca ativa —
+ * era por isso que arrastar não fazia nada.
+ */
+import { GestureDetector, ScrollView } from 'react-native-gesture-handler';
 import {
   NomaReorderableList,
   theme as dsTheme,
@@ -49,8 +56,18 @@ import { PlaceImage } from '@/components/RestaurantImage';
 const MAX_TITLE = 60;
 const MAX_DESCRIPTION = 300;
 
-/** Altura fixa da linha — o arraste calcula a posição alvo a partir dela. */
-const ROW_HEIGHT = 84;
+/*
+ * Altura da linha, em pontos.
+ *
+ * As linhas são posicionadas em absoluto, então `marginBottom` não cria
+ * espaço entre elas — o respiro tem que sair da diferença entre a altura do
+ * slot e a do cartão. E os dois números precisam bater com o layout real
+ * (miniatura de 58 + 8 de respiro em cima e embaixo), senão as linhas se
+ * sobrepõem ou ficam com buraco.
+ */
+const ROW_CARD = 58 + 8 * 2;
+const ROW_GAP = 10;
+const ROW_HEIGHT = ROW_CARD + ROW_GAP;
 
 /** Alça de arraste: três filetes. Lê como "pegue aqui" melhor que um ícone. */
 function DragHandleIcon({ color }: { color: string }) {
@@ -677,13 +694,13 @@ const styles = themed((colors) => ({
     alignItems: 'center',
   },
   handleBar: {
-    width: 16,
-    height: 1.5,
+    width: 18,
+    height: 2,
     borderRadius: 1,
   },
   dragHandle: {
-    width: 32,
-    height: 44,
+    width: 36,
+    height: ROW_CARD,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -700,8 +717,8 @@ const styles = themed((colors) => ({
     alignItems: 'center',
     gap: spacing.sm,
     padding: spacing.sm,
+    height: ROW_CARD,
     borderRadius: 14,
-    marginBottom: spacing.sm,
     backgroundColor: colors['surface-container-lowest'] ?? colors.surface,
   },
   rankRating: {
