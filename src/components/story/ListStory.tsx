@@ -1,120 +1,102 @@
 import React from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
-import { typography } from '@/theme';
-import { Place, User } from '@/types';
-import { PlaceImage } from '../RestaurantImage';
+import { StyleSheet, Text, View } from 'react-native';
+import { typography } from '@/design-system';
+import type { Place, User } from '@/types';
 import { Avatar } from '../Avatar';
+import { PlaceImage } from '../RestaurantImage';
 import { INK, INK_FAINT, INK_SOFT, RULE, StoryBackdrop } from './StoryBackdrop';
-import { STORY_HEIGHT } from './StoryStage';
 
-/** Quantos lugares do ranking cabem no card. */
-const MAX_ROWS = 10;
-
-/*
- * O card tem altura fixa, então as linhas são dimensionadas a partir do espaço
- * que sobra — em vez de faixas fixas que quebram quando a lista cresce. Os
- * valores abaixo são a altura do que não é linha, medida a partir do layout:
- * topo (padding + marca + régua + título de 2 linhas + "N lugares") e rodapé
- * (divisória + avatar + padding).
+/**
+ * Quantos lugares entram no card.
+ *
+ * Eram dez, com as linhas encolhendo para caber — a miniatura chegava a
+ * 20pt e o bairro sumia. Cinco cabem no tamanho certo, e o que fica de fora
+ * vira o convite para abrir a lista, que é o trabalho de um story.
  */
-const CHROME_TOP = 40 + 34 + 14 + 26 + 100 + 22;
-const CHROME_BOTTOM = 20 + 1 + 38 + 40;
-const ROWS_TOP = 24;
-/** Altura da linha "+ N lugares", com o respiro antes do rodapé. */
-const REST_BLOCK = 16 + 18 + 20;
+const MAX_ROWS = 5;
 
-const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
-
-/** Métricas das linhas para caber `rows` itens no espaço restante. */
-function density(rows: number, hasRest: boolean) {
-  const available =
-    STORY_HEIGHT - CHROME_TOP - CHROME_BOTTOM - ROWS_TOP - (hasRest ? REST_BLOCK : 0);
-  const perRow = available / Math.max(rows, 1);
-  const gap = perRow > 55 ? 12 : perRow > 42 ? 10 : perRow > 32 ? 8 : 5;
-  const thumb = clamp(Math.floor(perRow) - gap, 20, 56);
-  return {
-    gap,
-    thumb,
-    // O bairro só cabe quando a miniatura ainda é grande o bastante.
-    showMeta: thumb >= 42,
-    name: clamp(Math.round(thumb / 2.7), 13, 21),
-    rank: clamp(Math.round(thumb / 2.2), 13, 26),
-  };
-}
+const THUMB = 56;
 
 interface Props {
   title: string;
   places: Place[];
   author?: User;
-  /** Total real da lista — pode ser maior do que o que coube no card. */
+  /** Total real da lista — maior do que o que cabe no card. */
   totalPlaces: number;
 }
 
 /**
- * Story de uma lista: o título domina e embaixo vem o ranking dos lugares,
- * numerado. É a informação que faz alguém querer abrir a lista.
+ * Story de uma lista.
+ *
+ * Com cinco linhas de tamanho fixo some todo o cálculo de densidade que a
+ * versão anterior precisava: não há mais miniatura de 20pt nem fonte
+ * interpolada. O card tem a mesma hierarquia do app — Fraunces no título,
+ * numeração em bordô claro, metadados em Inter.
  */
 export function ListStory({ title, places, author, totalPlaces }: Props) {
   const rows = places.slice(0, MAX_ROWS);
-  const rest = totalPlaces - rows.length;
-  const d = density(rows.length, rest > 0);
+  const rest = Math.max(0, totalPlaces - rows.length);
 
   return (
     <StoryBackdrop>
       <View style={styles.frame}>
-        <Text style={styles.brand}>noma</Text>
-        <View style={styles.rule} />
+        <View style={styles.head}>
+          <Text style={styles.brand}>noma</Text>
+          <Text style={styles.kicker}>LISTA</Text>
+        </View>
 
-        {/* Duas linhas no máximo: é o que o cálculo de espaço acima assume. */}
-        <Text style={styles.title} numberOfLines={2}>{title}</Text>
-        <Text style={styles.meta}>
-          {totalPlaces} {totalPlaces === 1 ? 'lugar' : 'lugares'}
-        </Text>
+        <View style={styles.titleBlock}>
+          <Text style={styles.title} numberOfLines={3}>
+            {title}
+          </Text>
+          <Text style={styles.meta}>
+            {totalPlaces} {totalPlaces === 1 ? 'lugar' : 'lugares'}
+          </Text>
+        </View>
 
-        <View style={[styles.rows, { gap: d.gap }]}>
+        <View style={styles.rows}>
           {rows.map((place, i) => (
             <View key={place.id} style={styles.row}>
-              <Text style={[styles.rank, { fontSize: d.rank, lineHeight: d.rank + 4 }]}>
-                {String(i + 1).padStart(2, '0')}
-              </Text>
+              <Text style={styles.rank}>{String(i + 1).padStart(2, '0')}</Text>
               <PlaceImage
                 place={place}
-                style={[styles.thumb, { width: d.thumb, height: d.thumb }]}
-                borderRadius={d.thumb / 4}
+                style={styles.thumb}
+                borderRadius={14}
                 capture
               />
               <View style={styles.rowBody}>
-                <Text
-                  style={[styles.placeName, { fontSize: d.name, lineHeight: d.name + 6 }]}
-                  numberOfLines={1}
-                >
+                <Text style={styles.placeName} numberOfLines={1}>
                   {place.name}
                 </Text>
-                {d.showMeta && (
-                  <Text style={styles.rowMetaText} numberOfLines={1}>
-                    {place.neighborhood} · {place.city}
-                  </Text>
-                )}
+                <Text style={styles.rowMeta} numberOfLines={1}>
+                  {place.neighborhood}
+                </Text>
               </View>
             </View>
           ))}
         </View>
 
         {rest > 0 && (
-          <Text style={styles.rest}>
-            + {rest} {rest === 1 ? 'lugar' : 'lugares'} na lista completa
-          </Text>
+          <View style={styles.restBlock}>
+            <Text style={styles.restCount}>+{rest}</Text>
+            <Text style={styles.restText}>
+              {rest === 1 ? 'outro lugar na lista' : 'outros lugares na lista'}
+            </Text>
+          </View>
         )}
 
         <View style={styles.footer}>
           {author && (
             <View style={styles.avatar}>
-              <Avatar uri={author.avatar} size={38} />
+              <Avatar uri={author.avatar} size={40} />
             </View>
           )}
-          <Text style={styles.author} numberOfLines={1}>
-            {author ? `@${author.username}` : 'noma'}
-          </Text>
+          <View style={styles.footerText}>
+            <Text style={styles.footerLabel}>Lista de</Text>
+            <Text style={styles.author} numberOfLines={1}>
+              {author ? `@${author.username}` : 'noma'}
+            </Text>
+          </View>
         </View>
       </View>
     </StoryBackdrop>
@@ -124,52 +106,64 @@ export function ListStory({ title, places, author, totalPlaces }: Props) {
 const styles = StyleSheet.create({
   frame: {
     flex: 1,
-    paddingHorizontal: 28,
-    paddingTop: 40,
-    paddingBottom: 40,
+    paddingHorizontal: 32,
+    paddingTop: 44,
+    paddingBottom: 44,
+  },
+
+  head: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
   },
   brand: {
-    ...typography['display-hero'],
-    fontSize: 30,
-    lineHeight: 34,
-    letterSpacing: -1.4,
+    ...typography.h2,
+    fontSize: 28,
+    letterSpacing: -1,
     color: INK,
   },
-  rule: {
-    height: 1,
-    backgroundColor: RULE,
-    marginTop: 14,
-    marginBottom: 26,
+  kicker: {
+    ...typography.micro,
+    letterSpacing: 2.4,
+    color: INK_FAINT,
+  },
+
+  titleBlock: {
+    marginTop: 36,
+    gap: 6,
   },
   title: {
-    ...typography['display-hero'],
-    fontSize: 42,
+    ...typography.display,
+    fontSize: 44,
     lineHeight: 50,
     letterSpacing: -1.4,
     color: INK,
   },
   meta: {
-    ...typography['body-lg'],
-    fontSize: 15,
+    ...typography.bodyLg,
     color: INK_SOFT,
-    marginTop: 4,
   },
+
   rows: {
-    marginTop: ROWS_TOP,
-    // o gap vem de `density`.
+    marginTop: 40,
+    gap: 18,
   },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
+    gap: 16,
   },
   rank: {
-    ...typography['display-hero'],
-    letterSpacing: -0.5,
+    ...typography.h3,
+    fontSize: 18,
+    letterSpacing: 0,
     color: INK_FAINT,
-    width: 34,
+    width: 26,
+    fontVariant: ['tabular-nums'],
   },
   thumb: {
+    width: THUMB,
+    height: THUMB,
     backgroundColor: 'rgba(246,239,232,0.12)',
   },
   rowBody: {
@@ -177,46 +171,63 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   placeName: {
-    ...typography['display-hero'],
-    letterSpacing: -0.4,
+    ...typography.cardTitle,
+    fontSize: 19,
     color: INK,
   },
-  rowMetaText: {
-    ...typography['body-md'],
-    fontSize: 12,
+  rowMeta: {
+    ...typography.caption,
     color: INK_SOFT,
-    flexShrink: 1,
   },
-  rest: {
-    ...typography['body-md'],
-    fontSize: 12,
-    fontWeight: '400',
-    color: 'rgba(246,239,232,0.88)',
-    marginTop: 16,
-    // Respiro antes da linha do rodapé.
-    marginBottom: 20,
-  },
-  footer: {
+
+  restBlock: {
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    marginTop: 'auto',
+    alignItems: 'baseline',
+    gap: 8,
+    marginTop: 24,
     paddingTop: 20,
     borderTopWidth: 1,
     borderTopColor: RULE,
   },
+  restCount: {
+    ...typography.h3,
+    color: INK,
+    fontVariant: ['tabular-nums'],
+  },
+  restText: {
+    ...typography.body,
+    color: INK_SOFT,
+  },
+
+  footer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    marginTop: 'auto',
+    paddingTop: 24,
+    borderTopWidth: 1,
+    borderTopColor: RULE,
+  },
   avatar: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     overflow: 'hidden',
     backgroundColor: 'rgba(246,239,232,0.15)',
   },
-  author: {
-    ...typography['body-lg'],
-    fontSize: 17,
-    fontWeight: '400',
-    color: INK,
+  footerText: {
     flex: 1,
+    minWidth: 0,
+  },
+  footerLabel: {
+    ...typography.micro,
+    letterSpacing: 1.2,
+    textTransform: 'uppercase',
+    color: INK_FAINT,
+  },
+  author: {
+    ...typography.cardTitle,
+    fontSize: 18,
+    color: INK,
   },
 });

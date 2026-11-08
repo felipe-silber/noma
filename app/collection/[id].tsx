@@ -19,7 +19,7 @@ import {
   ShareIcon,
   StarIcon,
 } from '@/components/icons/Icons';
-import { NomaIconButton } from '@/design-system';
+import { NomaButton, NomaIconButton } from '@/design-system';
 import { ListStory } from '@/components/story/ListStory';
 import { ListCover } from '@/components/ListCover';
 import { StoryStage, useStoryShare } from '@/components/story/StoryStage';
@@ -248,20 +248,9 @@ export default function CollectionDetailScreen() {
         </View>
       </ScrollView>
 
+      {/* Compartilhar saiu daqui: já está no chrome de vidro sobre a capa,
+          e tê-lo nos dois lugares era a mesma ação duas vezes na tela. */}
       <View style={[styles.bottomBar, { paddingBottom: insets.bottom || spacing.md }]}>
-        {!isMine && (
-          <Pressable
-            onPress={onSave}
-            style={({ pressed }) => [styles.cta, { opacity: pressed ? 0.85 : 1 }]}
-          >
-            <BookmarkIcon
-              size={18}
-              color={colors.primary ?? colors.bordeaux}
-              fill={saved ? colors.primary ?? colors.bordeaux : undefined}
-            />
-            <Text style={styles.ctaText}>{saved ? 'Salvo' : 'Salvar'}</Text>
-          </Pressable>
-        )}
         <Pressable
           onPress={onLike}
           style={({ pressed }) => [styles.ctaIcon, { opacity: pressed ? 0.7 : 1 }]}
@@ -274,13 +263,25 @@ export default function CollectionDetailScreen() {
           )}
         </Pressable>
 
-        <Pressable
-          onPress={shareStory}
-          disabled={story.sharing}
-          style={({ pressed }) => [styles.ctaIcon, { opacity: pressed || story.sharing ? 0.7 : 1 }]}
-        >
-          <ShareIcon size={19} color={colors['charcoal-ink'] ?? colors.textPrimary} />
-        </Pressable>
+        {!!creator && (
+          <NomaButton
+            label="Ver perfil"
+            variant="secondary"
+            onPress={() => router.push(`/user/${creator.id}`)}
+            style={{ flex: 1 }}
+          />
+        )}
+
+        {!isMine && (
+          <NomaButton
+            label={saved ? 'Salvo' : 'Salvar'}
+            onPress={onSave}
+            icon={(c, sz) => (
+              <BookmarkIcon size={sz} color={c} fill={saved ? c : undefined} />
+            )}
+            style={{ flex: 1 }}
+          />
+        )}
       </View>
 
       <StoryStage innerRef={story.ref}>

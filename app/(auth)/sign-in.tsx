@@ -19,6 +19,7 @@ import { themed, colors, layout, radius, spacing, typography } from '@/theme';
 import { Button } from '@/components/Button';
 import { ArrowLeftIcon, EyeIcon, EyeOffIcon, GoogleIcon } from '@/components/icons/Icons';
 import { useApp } from '@/store/AppContext';
+import { sendPasswordReset } from '@/firebase/auth';
 import { useGoogleSignIn } from '@/firebase/useGoogleSignIn';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -34,6 +35,7 @@ const TOTAL_STEPS = 2;
 export default function SignInScreen() {
   const insets = useSafeAreaInsets();
   const [keyboardOffset, setKeyboardOffset] = useState(0);
+  const [resetting, setResetting] = useState(false);
   const { signIn, signInWithGoogle } = useApp();
   /** 0 = boas-vindas; 1 = email; 2 = senha. */
   const [step, setStep] = useState(0);
@@ -166,6 +168,34 @@ export default function SignInScreen() {
   }
 
   // ---------------- etapas 1 e 2: email e senha ----------------
+  /**
+   * Redefinir senha.
+   *
+   * A resposta é a mesma com ou sem conta cadastrada: dizer "esse email
+   * não existe" transformaria a tela de login num jeito de descobrir quem
+   * tem conta no noma.
+   */
+  const resetPassword = async () => {
+    const target = email.trim();
+    if (!target) {
+      setError('Volte e informe seu email para redefinir a senha.');
+      return;
+    }
+    setResetting(true);
+    setError('');
+    try {
+      await sendPasswordReset(target);
+      Alert.alert(
+        'Email enviado',
+        `Se existir uma conta com ${target}, o link para criar uma nova senha chega em instantes.`,
+      );
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Não foi possível enviar o email.');
+    } finally {
+      setResetting(false);
+    }
+  };
+
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       {/* Tocar fora dos campos fecha o teclado. */}
@@ -278,6 +308,21 @@ export default function SignInScreen() {
                       )}
                     </Pressable>
                   </View>
+
+                  <Pressable
+                    onPress={resetPassword}
+                    disabled={resetting}
+                    hitSlop={8}
+                    style={({ pressed }) => [
+                      styles.forgot,
+                      { opacity: pressed || resetting ? 0.6 : 1 },
+                    ]}
+                    accessibilityRole="button"
+                  >
+                    <Text style={styles.forgotText}>
+                      {resetting ? 'Enviando…' : 'Esqueci minha senha'}
+                    </Text>
+                  </Pressable>
                 </Animated.View>
               )}
 
@@ -466,6 +511,16 @@ const styles = themed((colors) => ({
     ...typography.bodySmall,
     color: colors.danger,
     marginTop: spacing.md,
+  },
+  forgot: {
+    alignSelf: 'flex-start',
+    paddingVertical: spacing.md,
+    minHeight: 44,
+    justifyContent: 'center',
+  },
+  forgotText: {
+    ...typography['body-md'],
+    color: colors.primary ?? colors.bordeaux,
   },
   footer: {
     paddingHorizontal: layout.screenPaddingH,

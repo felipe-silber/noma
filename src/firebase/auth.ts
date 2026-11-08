@@ -4,6 +4,7 @@ import {
   createUserWithEmailAndPassword,
   onIdTokenChanged,
   signInWithCredential,
+  sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signOut as firebaseSignOut,
 } from 'firebase/auth';
@@ -45,6 +46,24 @@ export async function signInWithEmail(email: string, password: string): Promise<
     const { user } = await signInWithEmailAndPassword(requireAuth(), email, password);
     return user;
   } catch (err) {
+    throw err instanceof AuthError ? err : toAuthError(err);
+  }
+}
+
+/**
+ * Envia o email de redefinição de senha.
+ *
+ * Não distingue email cadastrado de não cadastrado na mensagem de volta: a
+ * tela responde a mesma coisa nos dois casos, para a tela de login não
+ * virar um jeito de descobrir quem tem conta no app.
+ */
+export async function sendPasswordReset(email: string): Promise<void> {
+  try {
+    await sendPasswordResetEmail(requireAuth(), email);
+  } catch (err) {
+    const code = (err as { code?: string })?.code ?? '';
+    // Conta inexistente não é erro para quem está olhando — ver acima.
+    if (code === 'auth/user-not-found') return;
     throw err instanceof AuthError ? err : toAuthError(err);
   }
 }

@@ -19,6 +19,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { GestureDetector } from 'react-native-gesture-handler';
 import {
   NomaReorderableList,
+  theme as dsTheme,
   type ReorderRenderArgs,
 } from '@/design-system';
 import { ListCover } from '@/components/ListCover';
@@ -122,6 +123,7 @@ export default function NewListScreen() {
    *
    * A trava evita que dois toques rápidos enfileirem duas galerias.
    */
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const picking = useRef(false);
   const pickCover = async () => {
     if (picking.current) return;
@@ -361,6 +363,7 @@ export default function NewListScreen() {
           * arraste precisa.
           */}
         <ScrollView
+          ref={scrollRef}
           style={{ flex: 1 }}
           contentContainerStyle={styles.scroll}
           keyboardShouldPersistTaps="handled"
@@ -374,6 +377,8 @@ export default function NewListScreen() {
             rowHeight={ROW_HEIGHT}
             onReorder={(next) => setSelected(next.map((p) => p.id))}
             renderItem={renderRanked}
+            scrollRef={scrollRef}
+            style={styles.reorderList}
           />
 
           {footerContent}
@@ -461,13 +466,13 @@ const styles = themed((colors) => ({
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 999,
-    backgroundColor: colors['charcoal-ink'] ?? colors.textPrimary,
+    // Véu escuro fixo, não `text.primary`: no tema escuro aquele token é
+    // quase branco, e a etiqueta virava claro sobre claro.
+    backgroundColor: dsTheme.onPhoto.veil,
   },
   coverBtnText: {
     ...typography['body-md'],
-    // Era tinta sobre branco fixo — no tema escuro `text.primary` é quase
-    // branco, e a etiqueta virava branco no branco.
-    color: colors.surface,
+    color: dsTheme.onPhoto.text,
   },
   field: {
     marginBottom: spacing.xl,
@@ -684,6 +689,11 @@ const styles = themed((colors) => ({
   },
   rankRowActive: {
     opacity: 0.95,
+  },
+  // A lista começava colada no campo de busca; o respiro separa "adicionar"
+  // de "organizar", que são duas tarefas diferentes.
+  reorderList: {
+    marginTop: spacing.xl,
   },
   rankRow: {
     flexDirection: 'row',

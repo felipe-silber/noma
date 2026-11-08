@@ -99,6 +99,20 @@ export const NomaBottomSheet = forwardRef<NomaBottomSheetRef, Props>(function No
       snapPoints={points}
       onDismiss={onDismiss}
       enablePanDownToClose
+      /*
+       * Ligado por padrão no gorhom v5, faz a folha se dimensionar pelo
+       * conteúdo e ignorar os snapPoints — a folha de filtros abria do
+       * tamanho do conteúdo, atrás da navbar.
+       */
+      enableDynamicSizing={false}
+      /*
+       * A folha é arrastada só pela alça.
+       *
+       * Com o gesto de conteúdo ligado, qualquer arraste dentro dela é
+       * disputado pela folha — e os sliders de preço e nota perdiam a
+       * disputa: mover o polegar arrastava a folha em vez de mudar o valor.
+       */
+      enableContentPanningGesture={false}
       // O teclado empurra a folha em vez de cobri-la (§11).
       keyboardBehavior="interactive"
       keyboardBlurBehavior="restore"

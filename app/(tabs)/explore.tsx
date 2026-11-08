@@ -333,6 +333,14 @@ export default function ExploreScreen() {
           ]}
           // A folha é permanente sobre o mapa: não fecha, só recolhe.
           enablePanDownToClose={false}
+          /*
+           * `enableDynamicSizing` vem LIGADO por padrão no gorhom v5, e
+           * acrescenta um ponto de parada na altura do conteúdo. Com uma
+           * lista de centenas de lugares esse ponto é a tela inteira — era
+           * por isso que arrastar para cima passava dos 70% e ia até o topo,
+           * ignorando os snapPoints declarados aqui.
+           */
+          enableDynamicSizing={false}
           handleIndicatorStyle={styles.handle}
           backgroundStyle={styles.sheetBg}
           style={styles.sheet}

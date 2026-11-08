@@ -93,7 +93,13 @@ export const layout = {
  */
 export const sheetDetents = {
   collapsed: 0.14,
-  medium: 0.58,
+  /**
+   * Altura de abertura das folhas modais.
+   *
+   * O §8 pede 55–60%; 50% é o que sobra confortável com a navbar
+   * flutuante por cima, e ainda deixa ver o que está por trás.
+   */
+  medium: 0.5,
   /**
    * 70% e não os ~90% do §8.
    *

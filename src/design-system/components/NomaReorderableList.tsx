@@ -1,6 +1,17 @@
 import React, { useCallback, useRef, useState } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { Gesture } from 'react-native-gesture-handler';
+
+/**
+ * Ref de um componente que o arraste precisa bloquear — na prática, o
+ * ScrollView que contém a lista.
+ *
+ * Tipado largo de propósito: o `blocksExternalGesture` do gesture-handler
+ * declara `RefObject<ComponentType>`, e o ref de um `ScrollView` do RN 0.88
+ * é `RefObject<ScrollViewInstance | null>`. Em tempo de execução é o mesmo
+ * objeto e funciona; só as declarações não se encontram.
+ */
+type GestureRef = React.RefObject<unknown>;
 import Animated, {
   runOnJS,
   useAnimatedStyle,
@@ -29,6 +40,15 @@ interface Props<T> {
   rowHeight: number;
   renderItem: (args: ReorderRenderArgs<T>) => React.ReactNode;
   onReorder: (next: T[]) => void;
+  /**
+   * Ref do ScrollView que contém a lista. OBRIGATÓRIO quando há um.
+   *
+   * Sem ele o arraste simplesmente não acontece: a rolagem e o arraste são
+   * os dois gestos verticais, o ScrollView é o gesto de fora e ganha a
+   * disputa sempre. `blocksExternalGesture` inverte essa prioridade depois
+   * que o toque longo ativa o arraste.
+   */
+  scrollRef?: GestureRef;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -55,6 +75,7 @@ export function NomaReorderableList<T>({
   rowHeight,
   renderItem,
   onReorder,
+  scrollRef,
   style,
 }: Props<T>) {
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
@@ -87,6 +108,7 @@ export function NomaReorderableList<T>({
           activeIndex={activeIndex}
           onActivate={setActiveIndex}
           onCommit={commit}
+          scrollRef={scrollRef}
           render={(isActive, drag) => renderItem({ item, index, isActive, drag })}
         />
       ))}
@@ -101,6 +123,7 @@ interface RowProps {
   activeIndex: number | null;
   onActivate: (i: number | null) => void;
   onCommit: (from: number, to: number) => void;
+  scrollRef?: GestureRef;
   render: (isActive: boolean, drag: ReturnType<typeof Gesture.Pan>) => React.ReactNode;
 }
 
@@ -111,6 +134,7 @@ function Row({
   activeIndex,
   onActivate,
   onCommit,
+  scrollRef,
   render,
 }: RowProps) {
   const isActive = activeIndex === index;
@@ -118,9 +142,8 @@ function Row({
   /** Deslocamento do dedo, só na linha arrastada. */
   const offset = useSharedValue(0);
 
-  const drag = React.useMemo(
-    () =>
-      Gesture.Pan()
+  const drag = React.useMemo(() => {
+    const pan = Gesture.Pan()
         // Ativa só depois de um toque sustentado: um arraste imediato
         // brigaria com a rolagem da página.
         .activateAfterLongPress(180)
@@ -141,9 +164,15 @@ function Row({
         })
         .onFinalize(() => {
           offset.value = 0;
-        }),
-    [index, count, rowHeight, offset, onActivate, onCommit],
-  );
+        });
+
+    // Prioridade sobre a rolagem. Sem isto o ScrollView engole o arraste.
+    return scrollRef
+      ? pan.blocksExternalGesture(
+          scrollRef as Parameters<typeof pan.blocksExternalGesture>[0],
+        )
+      : pan;
+  }, [index, count, rowHeight, offset, onActivate, onCommit, scrollRef]);
 
   /*
    * As linhas vizinhas NÃO abrem espaço durante o arraste — só a linha
