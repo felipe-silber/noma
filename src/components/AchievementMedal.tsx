@@ -1,7 +1,7 @@
 import React from 'react';
 import { Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { themed, colors, typography } from '@/theme';
+import { styled, theme, typography } from '@/design-system';
 import { AchievementCategory } from '@/types';
 import { Tier, TIER_COLORS, TIER_LABEL } from '@/data/achievementTiers';
 import {
@@ -48,7 +48,7 @@ export function AchievementMedal({ category, tier, size = 56, showLabel }: Props
         colors={
           palette
             ? [palette.light, palette.dark]
-            : [colors['surface-container'] ?? '#EDE7E1', colors['surface-container-high'] ?? '#DCD5CE']
+            : [theme.bg.surfaceAlt, theme.bg.canvas]
         }
         start={{ x: 0.15, y: 0 }}
         end={{ x: 0.85, y: 1 }}
@@ -67,14 +67,14 @@ export function AchievementMedal({ category, tier, size = 56, showLabel }: Props
         >
           <Icon
             size={Math.round(size * 0.4)}
-            color={palette ? palette.ink : colors.textTertiary}
+            color={palette ? palette.ink : theme.text.muted}
           />
         </View>
       </LinearGradient>
 
       {showLabel && (
         <Text
-          style={[styles.label, { color: palette ? palette.ink : colors.textTertiary }]}
+          style={[styles.label, { color: palette ? palette.ink : theme.text.muted }]}
           numberOfLines={1}
         >
           {tier ? TIER_LABEL[tier] : 'Bloqueada'}
@@ -84,7 +84,7 @@ export function AchievementMedal({ category, tier, size = 56, showLabel }: Props
   );
 }
 
-const styles = themed((colors) => ({
+const styles = styled(() => ({
   wrap: {
     alignItems: 'center',
     gap: 5,
@@ -98,8 +98,9 @@ const styles = themed((colors) => ({
     justifyContent: 'center',
   },
   label: {
-    ...typography['label-caps'],
-    fontSize: 9,
+    ...typography.micro,
+    textTransform: 'uppercase',
     letterSpacing: 0.8,
+    fontSize: 9,
   },
 }));
