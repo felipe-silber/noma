@@ -94,5 +94,18 @@ export const layout = {
 export const sheetDetents = {
   collapsed: 0.14,
   medium: 0.58,
-  expanded: 0.9,
+  /**
+   * 70% e não os ~90% do §8.
+   *
+   * Sobre o mapa, uma folha que cobre 90% da tela deixa uma faixa de dez
+   * por cento para agarrar e fechar — e o gesto de puxar para baixo começa
+   * perto demais da borda superior. Em 70% o mapa continua visível, que é
+   * o que lembra onde você está, e sobra área suficiente para fechar.
+   *
+   * A folha de FILTROS continua podendo ir a 90%: ela é modal, tem backdrop
+   * para fechar e nada atrás que precise permanecer visível.
+   */
+  expanded: 0.7,
+  /** Teto das folhas modais, onde o §8 pede ~90%. */
+  modalExpanded: 0.9,
 } as const;

@@ -6,8 +6,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   ArrowLeftIcon,
   FilterIcon,
-  ListIcon,
-  MapPinIcon,
   NavigationIcon,
   StarIcon,
   UsersIcon,
@@ -20,8 +18,6 @@ import {
   NomaEmptyState,
   NomaFilterChip,
   NomaIconButton,
-  NomaSegmentedControl,
-  NomaSelectedVenueSheet,
   NomaVenueListCard,
   PhotoScrim,
   layout,
@@ -32,15 +28,13 @@ import {
   typography,
   type NomaBottomSheetRef,
 } from '@/design-system';
-import { ExploreMap, type ExploreMapHandle } from '@/features/explore/ExploreMap';
-import { NEARBY_DELTA } from '@/features/explore/clustering';
 import { categoriesService } from '@/api';
 import { useApiData } from '@/api/useApiData';
 import { amenities as amenityCatalog, placeAmenities } from '@/data/amenities';
 import { getExploreCategory, placesInCategory } from '@/data/categories';
 import { useApp } from '@/store/AppContext';
 import { useSelection } from '@/store/filterSelection';
-import { getUserLocation, requestUserLocation, useDistanceKm, useUserLocation } from '@/store/location';
+import { useDistanceKm, useUserLocation } from '@/store/location';
 import type { AmenityId, Place } from '@/types';
 import { formatCurrency } from '@/utils/format';
 import { haversineKm } from '@/utils/geo';
@@ -53,7 +47,6 @@ const AMENITY_KEY = 'category:amenities';
 const RATING_MIN = 0;
 const RATING_MAX = 5;
 
-type ViewMode = 'list' | 'map';
 type SortId = 'rating' | 'reviews' | 'distance';
 
 const SORTS: { id: SortId; label: string }[] = [
@@ -65,18 +58,10 @@ const SORTS: { id: SortId; label: string }[] = [
 /**
  * Resultados de uma categoria.
  *
- * ──────────────────────────────────────────────────────────────────────────
- * O TOGGLE LISTA/MAPA É O MESMO DO EXPLORAR.
- *
- * O §8 exige: "mesmo segmented control, proporção, radii e ícones em
- * Explorar e Resultados por categoria". Aqui ele não existia de forma
- * alguma — a categoria só tinha lista, e ver os japoneses no mapa obrigava
- * a voltar ao Explorar e filtrar de novo.
- *
- * O mapa é o `ExploreMap`, o mesmo componente, alimentado com os lugares
- * desta categoria. É o retorno de ter extraído aquele arquivo de 1.729
- * linhas: a peça existia pronta.
- * ──────────────────────────────────────────────────────────────────────────
+ * Só lista. O §8 pede o mesmo toggle Lista/Mapa aqui e no Explorar, e ele
+ * chegou a existir — mas a categoria é um recorte que você já escolheu, e
+ * ver esse recorte no mapa é o que o Explorar com filtro de culinária faz.
+ * Dois caminhos para a mesma tela custavam um controle em cada uma.
  *
  * As abas antigas (Recomendados / Perto de você / Amigos) viraram chips de
  * filtro, porque é o que elas sempre foram: recortes da mesma lista, não
@@ -89,8 +74,6 @@ export default function CategoryScreen() {
   const userLocation = useUserLocation();
   const t = theme;
 
-  const [view, setView] = useState<ViewMode>('list');
-  const [selected, setSelected] = useState<Place | null>(null);
   const [sort, setSort] = useState<SortId>('rating');
   const [friendsOnly, setFriendsOnly] = useState(false);
   const [nearbyOnly, setNearbyOnly] = useState(false);
@@ -99,7 +82,6 @@ export default function CategoryScreen() {
   const [amenityRaw, setAmenityFilter] = useSelection(AMENITY_KEY);
   const amenityFilter = amenityRaw as AmenityId[];
 
-  const mapRef = useRef<ExploreMapHandle>(null);
   const filterRef = useRef<NomaBottomSheetRef>(null);
 
   const fallback = useMemo<CatData>(
@@ -169,16 +151,6 @@ export default function CategoryScreen() {
     setSort('rating');
   };
 
-  const selectPlace = (p: Place) => {
-    setSelected(p);
-    mapRef.current?.panTo(p.coordinates);
-  };
-
-  const centerOnUser = async () => {
-    const coords = getUserLocation() ?? (await requestUserLocation());
-    if (coords) mapRef.current?.focus(coords, NEARBY_DELTA);
-  };
-
   // ── Chrome comum às duas visões ───────────────────────────────────────
 
   const chips = (
@@ -207,22 +179,6 @@ export default function CategoryScreen() {
         icon={(c, s) => <NavigationIcon size={s} color={c} />}
       />
     </ScrollView>
-  );
-
-  const toggle = (
-    <NomaSegmentedControl
-      segments={[
-        { value: 'list', label: 'Lista', icon: (c, s) => <ListIcon size={s} color={c} /> },
-        { value: 'map', label: 'Mapa', icon: (c, s) => <MapPinIcon size={s} color={c} /> },
-      ]}
-      value={view}
-      onChange={(v) => {
-        setView(v);
-        setSelected(null);
-      }}
-      fullWidth={false}
-      accessibilityLabel="Alternar entre lista e mapa"
-    />
   );
 
   const filterSheet = (
@@ -316,62 +272,6 @@ export default function CategoryScreen() {
     );
   }
 
-  // ── Mapa ──────────────────────────────────────────────────────────────
-
-  if (view === 'map') {
-    return (
-      <View style={styles.screen}>
-        <ExploreMap
-          ref={mapRef}
-          places={results}
-          selectedId={selected?.id ?? null}
-          initialCenter={userLocation}
-          showUser={userLocation !== null}
-          onSelect={selectPlace}
-          onPressEmpty={() => setSelected(null)}
-        />
-
-        <View style={[styles.mapTop, { paddingTop: insets.top + spacing.sm }]} pointerEvents="box-none">
-          <View style={styles.mapTopRow}>
-            <NomaIconButton
-              variant="glass"
-              icon={(c, s) => <ArrowLeftIcon size={s} color={c} />}
-              onPress={() => router.back()}
-              accessibilityLabel="Voltar"
-            />
-            {toggle}
-          </View>
-          {chips}
-        </View>
-
-        <View
-          style={[styles.mapControls, { bottom: insets.bottom + spacing['5xl'] }]}
-          pointerEvents="box-none"
-        >
-          <NomaIconButton
-            variant="glass"
-            size="lg"
-            icon={(c, s) => <NavigationIcon size={s} color={c} />}
-            onPress={centerOnUser}
-            accessibilityLabel="Centralizar na minha localização"
-          />
-        </View>
-
-        {selected && (
-          <View style={[styles.selectedWrap, { paddingBottom: insets.bottom + spacing.lg }]}>
-            <NomaSelectedVenueSheet
-              place={selected}
-              distanceKm={null}
-              onPressDetails={() => router.push(`/place/${selected.id}`)}
-            />
-          </View>
-        )}
-
-        {filterSheet}
-      </View>
-    );
-  }
-
   // ── Lista ─────────────────────────────────────────────────────────────
 
   return (
@@ -401,10 +301,7 @@ export default function CategoryScreen() {
           </View>
         </View>
 
-        <View style={styles.controls}>
-          {toggle}
-          {chips}
-        </View>
+        <View style={styles.controls}>{chips}</View>
 
         <View style={styles.list}>
           <Text style={[styles.count, tabularNums]}>
@@ -561,29 +458,6 @@ const styles = styled((t) => ({
     gap: spacing.md,
   },
 
-  mapTop: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    gap: spacing.sm,
-  },
-  mapTopRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    paddingHorizontal: layout.screenPaddingH,
-  },
-  mapControls: {
-    position: 'absolute',
-    right: layout.screenPaddingH,
-  },
-  selectedWrap: {
-    position: 'absolute',
-    left: layout.screenPaddingH,
-    right: layout.screenPaddingH,
-    bottom: 0,
-  },
 
   sheetBody: {
     gap: spacing.xl,

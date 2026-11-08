@@ -50,7 +50,7 @@ export const NomaBottomSheet = forwardRef<NomaBottomSheetRef, Props>(function No
   {
     title,
     children,
-    snapPoints = [sheetDetents.medium, sheetDetents.expanded],
+    snapPoints = [sheetDetents.medium, sheetDetents.modalExpanded],
     footer,
     onDismiss,
     hideClose,

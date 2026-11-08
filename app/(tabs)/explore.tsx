@@ -248,7 +248,9 @@ export default function ExploreScreen() {
         <ScrollView
           contentContainerStyle={[
             styles.listContent,
-            { paddingTop: insets.top + 132, paddingBottom: layout.navBarHeight + spacing['4xl'] },
+            // 132 reservava espaço para o toggle, que agora está na linha da
+            // busca — sobrava um vão grande antes do título.
+            { paddingTop: insets.top + 84, paddingBottom: layout.navBarHeight + spacing['4xl'] },
           ]}
           showsVerticalScrollIndicator={false}
         >

@@ -19,6 +19,7 @@ import {
   ShareIcon,
   StarIcon,
 } from '@/components/icons/Icons';
+import { NomaIconButton } from '@/design-system';
 import { ListStory } from '@/components/story/ListStory';
 import { ListCover } from '@/components/ListCover';
 import { StoryStage, useStoryShare } from '@/components/story/StoryStage';
@@ -171,16 +172,22 @@ export default function CollectionDetailScreen() {
 
   return (
     <View style={styles.container}>
-      {/* Controles sobre a capa: círculos escuros, sem barra de título. */}
+      {/* Chrome de vidro sobre a capa — o mesmo da página do lugar e da
+          categoria. Eram círculos de tinta sólida a 55%. */}
       <View style={[styles.coverControls, { top: insets.top + spacing.sm }]} pointerEvents="box-none">
-        <Pressable
+        <NomaIconButton
+          variant="glass"
+          icon={(c, sz) => <ChevronLeftIcon size={sz} color={c} />}
           onPress={() => router.back()}
-          hitSlop={10}
-          style={({ pressed }) => [styles.coverBtn, { opacity: pressed ? 0.75 : 1 }]}
           accessibilityLabel="Voltar"
-        >
-          <ChevronLeftIcon size={22} color="#FFFFFF" />
-        </Pressable>
+        />
+        <NomaIconButton
+          variant="glass"
+          icon={(c, sz) => <ShareIcon size={sz} color={c} />}
+          onPress={shareStory}
+          disabled={story.sharing}
+          accessibilityLabel="Compartilhar lista nos stories"
+        />
       </View>
 
       <ScrollView
@@ -312,14 +319,6 @@ const styles = themed((colors) => ({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-  },
-  coverBtn: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: 'rgba(40,20,26,0.55)',
   },
   listTitle: {
     ...typography['display-hero'],

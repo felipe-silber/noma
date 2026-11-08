@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Image,
   KeyboardAvoidingView,
+  ScrollView,
   Platform,
   Pressable,
   StyleSheet,
@@ -15,11 +16,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { themed, colors, layout, radius, spacing, typography } from '@/theme';
 import { Alert } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
-import * as Haptics from 'expo-haptics';
-import DraggableFlatList, {
-  ScaleDecorator,
-  type RenderItemParams,
-} from 'react-native-draggable-flatlist';
+import { GestureDetector } from 'react-native-gesture-handler';
+import {
+  NomaReorderableList,
+  type ReorderRenderArgs,
+} from '@/design-system';
 import { ListCover } from '@/components/ListCover';
 import { LinearGradient } from 'expo-linear-gradient';
 import {
@@ -46,6 +47,9 @@ import { PlaceImage } from '@/components/RestaurantImage';
 /** Limites dos campos de texto — os contadores do layout usam estes números. */
 const MAX_TITLE = 60;
 const MAX_DESCRIPTION = 300;
+
+/** Altura fixa da linha — o arraste calcula a posição alvo a partir dela. */
+const ROW_HEIGHT = 84;
 
 /** Alça de arraste: três filetes. Lê como "pegue aqui" melhor que um ícone. */
 function DragHandleIcon({ color }: { color: string }) {
@@ -175,27 +179,19 @@ export default function NewListScreen() {
    * linha: a linha inteira também é tocável (remover, abrir), e um arraste
    * que dispara em qualquer lugar rouba esses toques.
    */
-  const onDragEnd = useCallback(({ data }: { data: Place[] }) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-    setSelected(data.map((p) => p.id));
-  }, []);
-
   const renderRanked = useCallback(
-    ({ item, getIndex, drag, isActive }: RenderItemParams<Place>) => {
-      const position = (getIndex() ?? 0) + 1;
+    ({ item, index, isActive, drag }: ReorderRenderArgs<Place>) => {
+      const position = index + 1;
       return (
-        <ScaleDecorator activeScale={1.03}>
         <View style={[styles.rankRow, isActive && styles.rankRowActive]}>
-          <Pressable
-            onLongPress={drag}
-            delayLongPress={120}
-            disabled={isActive}
-            hitSlop={8}
-            style={styles.dragHandle}
-            accessibilityLabel={`Arrastar ${item.name} para reordenar`}
-          >
-            <DragHandleIcon color={colors.textTertiary} />
-          </Pressable>
+          <GestureDetector gesture={drag}>
+            <View
+              style={styles.dragHandle}
+              accessibilityLabel={`Arrastar ${item.name} para reordenar`}
+            >
+              <DragHandleIcon color={colors.textTertiary} />
+            </View>
+          </GestureDetector>
 
           {isRanked && <Text style={styles.rankNum}>{position}</Text>}
           <PlaceImage place={item} style={styles.rankImg} borderRadius={10} />
@@ -216,7 +212,6 @@ export default function NewListScreen() {
             <CloseIcon size={15} color={colors.textTertiary} />
           </Pressable>
         </View>
-        </ScaleDecorator>
       );
     },
     [isRanked, toggle],
@@ -359,26 +354,30 @@ export default function NewListScreen() {
         style={{ flex: 1 }}
       >
         {/*
-          * Uma lista só, arrastável nos dois modos. Antes a versão não
-          * ranqueada era uma `View` sem rolagem, que estourava a tela a partir
-          * de uns poucos lugares — e arrastar também faz sentido sem ranking,
-          * porque a ordem de inserção é a ordem que aparece.
+          * ScrollView comum, não lista virtualizada.
+          *
+          * Uma lista curada tem dezenas de itens, não milhares — virtualizar
+          * não compra nada aqui e custa a altura fixa de linha de que o
+          * arraste precisa.
           */}
-        <DraggableFlatList
-          // Sem `flex: 1` a lista cresce com o conteúdo e empurra a barra de
-          // publicar para fora da tela — era por isso que o botão sumia.
+        <ScrollView
           style={{ flex: 1 }}
-          data={selectedPlaces}
-          onDragEnd={onDragEnd}
-          keyExtractor={(item) => item.id}
-          renderItem={renderRanked}
-          ListHeaderComponent={headerContent}
-          ListFooterComponent={footerContent}
           contentContainerStyle={styles.scroll}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
-          activationDistance={12}
-        />
+        >
+          {headerContent}
+
+          <NomaReorderableList
+            data={selectedPlaces}
+            keyExtractor={(item) => item.id}
+            rowHeight={ROW_HEIGHT}
+            onReorder={(next) => setSelected(next.map((p) => p.id))}
+            renderItem={renderRanked}
+          />
+
+          {footerContent}
+        </ScrollView>
 
         <View style={styles.bottomBar}>
           <Pressable

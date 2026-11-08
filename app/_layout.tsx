@@ -55,19 +55,30 @@ function RootNavigator() {
     <Stack
       screenOptions={{
         headerShown: false,
-        // Transição curta: 220 ms é rápido o bastante para não parecer espera
-        // e longo o bastante para o olho acompanhar de onde a tela veio.
-        animation: 'slide_from_right',
-        animationDuration: 220,
+        /*
+         * `slide_from_right` com duração própria era uma animação de JS
+         * aproximando a nativa. `default` usa a transição do sistema — no
+         * iOS isso traz junto o gesto de voltar arrastando da borda e a
+         * curva que o usuário já conhece de todo outro app; no Android, a
+         * transição do Material.
+         */
+        animation: 'default',
+        gestureEnabled: true,
         contentStyle: { backgroundColor: colors.background },
       }}
     >
       <Stack.Protected guard={!isAuthenticated}>
-        <Stack.Screen name="(auth)" options={{ animation: 'fade' }} />
+        {/* Entrar e sair da sessão é uma troca de contexto, não um passo
+            para o lado — fade, e sem gesto de voltar para a sessão morta. */}
+        <Stack.Screen
+          name="(auth)"
+          options={{ animation: 'fade', gestureEnabled: false }}
+        />
       </Stack.Protected>
 
       <Stack.Protected guard={isAuthenticated}>
         <Stack.Screen name="(tabs)" />
+        {/* Telas de conteúdo: transição padrão da plataforma. */}
         <Stack.Screen name="place/[id]" />
         <Stack.Screen name="user/[id]" />
         <Stack.Screen name="review/[id]" />

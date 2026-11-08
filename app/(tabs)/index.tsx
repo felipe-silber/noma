@@ -15,14 +15,13 @@ import Animated, {
 } from 'react-native-reanimated';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { MapPinIcon, TrophyIcon, UsersIcon } from '@/components/icons/Icons';
+import { MapPinIcon, UsersIcon } from '@/components/icons/Icons';
 import { ScreenLoader } from '@/components/ScreenLoader';
 import {
   GlassSurface,
   NomaEmptyState,
   NomaFriendActivityCard,
   NomaHighlightCard,
-  NomaIconButton,
   NomaRankingRow,
   NomaSearchTrigger,
   NomaSectionHeader,
@@ -104,7 +103,7 @@ function timeGreeting(): string {
  * rodapé.
  */
 export default function HomeScreen() {
-  const { reviews, user, refreshProfile, toggleSaved, saved } = useApp();
+  const { reviews, user, refreshProfile } = useApp();
   const insets = useSafeAreaInsets();
   const userLocation = useUserLocation();
 
@@ -168,8 +167,6 @@ export default function HomeScreen() {
     await refreshProfile();
     setRefreshing(false);
   }, [refetchPlaces, refetchFeed, refetchCollections, refreshProfile]);
-
-  const savedIds = useMemo(() => new Set(saved.map((s) => s.placeId)), [saved]);
 
   /** Destaques: as melhores notas da base, com volume de reviews no empate. */
   const highlights = useMemo(
@@ -339,12 +336,7 @@ export default function HomeScreen() {
           ) : (
             <View style={styles.stack}>
               {nearby.map((p) => (
-                <NearbyRow
-                  key={p.id}
-                  place={p}
-                  saved={savedIds.has(p.id)}
-                  onToggleSave={() => toggleSaved(p.id)}
-                />
+                <NearbyRow key={p.id} place={p} />
               ))}
             </View>
           )}
@@ -412,36 +404,26 @@ export default function HomeScreen() {
         </Animated.View>
         <View style={[styles.headerRow, { paddingTop: insets.top }]}>
           <Text style={styles.brand}>noma</Text>
-          {/* Era um ícone solto, sem ação. */}
-          <NomaIconButton
-            icon={(c, s) => <TrophyIcon size={s} color={c} />}
-            onPress={() => router.push('/ranking')}
-            accessibilityLabel="Ver ranking"
-          />
         </View>
       </View>
     </View>
   );
 }
 
-/** Linha de "Próximos a você". Existe para poder chamar `useDistanceKm`. */
-function NearbyRow({
-  place,
-  saved,
-  onToggleSave,
-}: {
-  place: Place;
-  saved: boolean;
-  onToggleSave: () => void;
-}) {
+/**
+ * Linha de "Próximos a você". Existe para poder chamar `useDistanceKm`.
+ *
+ * Sem marcador de salvar: a Home é para percorrer, e um botão por card
+ * convidava a decidir antes de abrir o lugar. Salvar mora na página do
+ * lugar e nos Salvos.
+ */
+function NearbyRow({ place }: { place: Place }) {
   const distanceKm = useDistanceKm(place.coordinates);
   return (
     <NomaVenueListCard
       place={place}
       distanceKm={distanceKm}
-      saved={saved}
       onPress={() => router.push(`/place/${place.id}`)}
-      onToggleSave={onToggleSave}
     />
   );
 }

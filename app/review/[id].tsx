@@ -18,7 +18,6 @@ import { PlaceImage, RestaurantImage } from '@/components/RestaurantImage';
 import { RatingStars } from '@/components/RatingStars';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import {
-  BookmarkIcon,
   CameraIcon,
   ChevronLeftIcon,
   ForkKnifeIcon,
@@ -26,6 +25,7 @@ import {
   HeartIcon,
   HeartFilledIcon,
   PlateIcon,
+  ArrowLeftIcon,
   ShareIcon,
   SofaIcon,
   StarIcon,
@@ -38,6 +38,7 @@ import { badges as badgeCatalog } from '@/data/badges';
 import { categoryLabel, cuisineLabel, formatCurrency } from '@/utils/format';
 import { placesService, profileService, reviewsService } from '@/api';
 import { visitLabel, visitMap } from '@/utils/visits';
+import { NomaButton, NomaIconButton } from '@/design-system';
 import { ReviewStory } from '@/components/story/ReviewStory';
 import { StoryStage, useStoryShare } from '@/components/story/StoryStage';
 import { useApiData } from '@/api/useApiData';
@@ -109,7 +110,7 @@ export default function ReviewDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const insets = useSafeAreaInsets();
   const story = useStoryShare();
-  const { reviews, user: me, toggleLike, toggleSaved, isSaved } = useApp();
+  const { reviews, user: me, toggleLike } = useApp();
   const [photoIndex, setPhotoIndex] = useState(0);
   const [following, setFollowing] = useState(false);
 
@@ -188,8 +189,6 @@ export default function ReviewDetailScreen() {
       story={story}
       insets={insets}
       toggleLike={toggleLike}
-      toggleSaved={toggleSaved}
-      isSaved={isSaved}
     />
   );
 }
@@ -211,8 +210,6 @@ function ReviewDetail({
   story,
   insets,
   toggleLike,
-  toggleSaved,
-  isSaved,
 }: {
   review: Review;
   place: Place;
@@ -226,14 +223,11 @@ function ReviewDetail({
   story: ReturnType<typeof useStoryShare>;
   insets: { top: number; bottom: number };
   toggleLike: (reviewId: string, liked?: boolean) => void;
-  toggleSaved: (placeId: string) => void;
-  isSaved: (placeId: string) => boolean;
 }) {
   const hero = useHeroImages(review, place);
   const total = Math.max(hero.uris.length, 1);
   const companions = review.companions ?? [];
   const photos = (review.photos ?? []).map((ph) => ph.uri).filter(Boolean);
-  const saved = isSaved(place.id);
   const liked = review.likedByMe ?? false;
   const CategoryIcon = CATEGORY_ICON[place.category] ?? ForkKnifeIcon;
   const isMe = author.id === meId;
@@ -252,25 +246,29 @@ function ReviewDetail({
 
   return (
     <View style={styles.container}>
-      <View style={{ height: insets.top, backgroundColor: colors.surface }} />
-      <ScreenHeader
-        showBack
-        title="Avaliação"
-        right={
-          <Pressable
-            onPress={() => story.share(`noma-review-${review.id}.png`)}
-            disabled={story.sharing}
-            hitSlop={10}
-            style={({ pressed }) => [{ opacity: pressed || story.sharing ? 0.6 : 1 }]}
-            accessibilityLabel="Compartilhar avaliação"
-          >
-            <ShareIcon size={19} color={colors['charcoal-ink'] ?? colors.textPrimary} />
-          </Pressable>
-        }
-      />
+      {/* Chrome de vidro, como na capa da categoria e na página do lugar:
+          flutua sobre o conteúdo em vez de ocupar uma barra própria. */}
+      <View style={[styles.topChrome, { paddingTop: insets.top + spacing.sm }]} pointerEvents="box-none">
+        <NomaIconButton
+          variant="glass"
+          icon={(c, sz) => <ArrowLeftIcon size={sz} color={c} />}
+          onPress={() => router.back()}
+          accessibilityLabel="Voltar"
+        />
+        <NomaIconButton
+          variant="glass"
+          icon={(c, sz) => <ShareIcon size={sz} color={c} />}
+          onPress={() => story.share(`noma-review-${review.id}.png`)}
+          disabled={story.sharing}
+          accessibilityLabel="Compartilhar avaliação nos stories"
+        />
+      </View>
 
       <ScrollView
-        contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 96 }]}
+        contentContainerStyle={[
+          styles.scroll,
+          { paddingTop: insets.top + 56, paddingBottom: insets.bottom + 96 },
+        ]}
         showsVerticalScrollIndicator={false}
       >
         {/* ---------------- quem avaliou ---------------- */}
@@ -363,26 +361,19 @@ function ReviewDetail({
 
       {/* ---------------- barra inferior ---------------- */}
       <View style={[styles.bottomBar, { paddingBottom: insets.bottom || spacing.md }]}>
-        <Pressable
-          onPress={() => toggleSaved(place.id)}
-          style={({ pressed }) => [styles.footerBtn, { opacity: pressed ? 0.7 : 1 }]}
-          hitSlop={8}
-          accessibilityLabel={saved ? 'Remover dos salvos' : 'Salvar lugar'}
-        >
-          <BookmarkIcon
-            size={20}
-            color={saved ? colors.bordeaux ?? colors.accent : colors['charcoal-ink'] ?? colors.textPrimary}
-            fill={saved ? colors.bordeaux ?? colors.accent : undefined}
-          />
-          <Text style={styles.footerText}>{saved ? 'Salvo' : 'Salvar'}</Text>
-        </Pressable>
-
-        <Pressable
+        {/* Os dois destinos que a avaliação aponta: quem escreveu e onde
+            foi. Salvar saiu — é ação do lugar, e a página dele tem a sua. */}
+        <NomaButton
+          label="Ver perfil"
+          variant="secondary"
+          onPress={() => router.push(`/user/${author.id}`)}
+          style={{ flex: 1 }}
+        />
+        <NomaButton
+          label="Ver lugar"
           onPress={() => router.push(`/place/${place.id}`)}
-          style={({ pressed }) => [styles.footerCta, { opacity: pressed ? 0.88 : 1 }]}
-        >
-          <Text style={styles.footerCtaText}>Ver lugar</Text>
-        </Pressable>
+          style={{ flex: 1 }}
+        />
       </View>
 
       <StoryStage innerRef={story.ref}>
@@ -810,30 +801,14 @@ const styles = themed((colors) => ({
   },
 
   // ---------------- barra inferior ----------------
-  footerBtn: {
+  topChrome: {
+    position: 'absolute',
+    top: 0,
+    left: layout.screenPaddingH,
+    right: layout.screenPaddingH,
+    zIndex: 10,
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-    paddingVertical: 10,
-    paddingHorizontal: spacing.md,
-    borderRadius: 999,
-    backgroundColor: colors['surface-container'] ?? colors.surfaceAlt,
-  },
-  footerText: {
-    ...typography['body-md'],
-    color: colors['charcoal-ink'] ?? colors.textPrimary,
-  },
-  footerCta: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 12,
-    borderRadius: 999,
-    backgroundColor: colors.primary ?? colors.bordeaux,
-  },
-  footerCtaText: {
-    ...typography['body-lg'],
-    color: '#FFFFFF',
+    justifyContent: 'space-between',
   },
   bottomBar: {
     flexDirection: 'row',

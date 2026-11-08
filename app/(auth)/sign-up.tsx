@@ -11,7 +11,7 @@ import {
   View,
 } from 'react-native';
 import { router } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { themed, colors, layout, radius, spacing, typography } from '@/theme';
 import { Button } from '@/components/Button';
 import { ArrowLeftIcon, EyeIcon, EyeOffIcon } from '@/components/icons/Icons';
@@ -23,6 +23,8 @@ const USERNAME_RE = /^[a-zA-Z0-9._]+$/;
 const TOTAL_STEPS = 3;
 
 export default function SignUpScreen() {
+  const insets = useSafeAreaInsets();
+  const [keyboardOffset, setKeyboardOffset] = useState(0);
   const { signUp } = useApp();
   const [step, setStep] = useState(1);
   const [email, setEmail] = useState('');

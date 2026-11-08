@@ -1,5 +1,6 @@
 import React, { forwardRef } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import type { ApiCategory } from '@/api';
 import { amenities as amenityCatalog } from '@/data/amenities';
 import { RangeSlider, priceSliderBounds } from '@/components/RangeSlider';
@@ -147,11 +148,25 @@ export const ExploreFilterSheet = forwardRef<NomaBottomSheetRef, Props>(
   },
 );
 
+/**
+ * Um grupo de chips.
+ *
+ * Rolagem horizontal, não quebra de linha. Com `flexWrap`, marcar um chip
+ * muda a largura dele (entra o check) e isso empurrava o vizinho para a
+ * linha de baixo — o grupo pulava de altura a cada toque. Numa fila que
+ * rola, a seleção não reposiciona nada.
+ */
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <View style={styles.group}>
       <Text style={styles.groupTitle}>{title}</Text>
-      <View style={styles.chips}>{children}</View>
+      <BottomSheetScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.chips}
+      >
+        {children}
+      </BottomSheetScrollView>
     </View>
   );
 }
@@ -195,7 +210,6 @@ const styles = styled((t) => ({
   },
   chips: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     gap: spacing.sm,
   },
   sliderHead: {

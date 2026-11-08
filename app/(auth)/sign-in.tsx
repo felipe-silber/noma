@@ -13,7 +13,8 @@ import {
   View,
 } from 'react-native';
 import { router } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import Animated, { FadeInRight, FadeOutLeft } from 'react-native-reanimated';
 import { themed, colors, layout, radius, spacing, typography } from '@/theme';
 import { Button } from '@/components/Button';
 import { ArrowLeftIcon, EyeIcon, EyeOffIcon, GoogleIcon } from '@/components/icons/Icons';
@@ -31,6 +32,8 @@ const TOTAL_STEPS = 2;
  * depois "Digite sua senha", com a barra de progresso no topo.
  */
 export default function SignInScreen() {
+  const insets = useSafeAreaInsets();
+  const [keyboardOffset, setKeyboardOffset] = useState(0);
   const { signIn, signInWithGoogle } = useApp();
   /** 0 = boas-vindas; 1 = email; 2 = senha. */
   const [step, setStep] = useState(0);
@@ -176,17 +179,38 @@ export default function SignInScreen() {
             <View style={styles.backBtn} />
           </View>
 
-          <View style={styles.progressTrack}>
+          <View
+            style={styles.progressTrack}
+            onLayout={(e) => {
+              const { y, height } = e.nativeEvent.layout;
+              setKeyboardOffset(insets.top + y + height);
+            }}
+          >
             <View style={[styles.progressFill, { width: `${(step / TOTAL_STEPS) * 100}%` }]} />
           </View>
 
+          {/*
+            * `keyboardVerticalOffset` é obrigatório aqui.
+            *
+            * O KAV não começa no topo da janela — tem o cabeçalho e a barra
+            * de progresso acima. Sem informar essa distância ele calcula o
+            * espaço livre como se começasse em zero, aplica padding de menos
+            * e o botão fica atrás do teclado. `onLayout` mede em vez de
+            * chutar, então muda junto com a safe area do aparelho.
+            */}
           <KeyboardAvoidingView
-            behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+            keyboardVerticalOffset={keyboardOffset}
             style={styles.flex}
           >
             <View style={styles.body}>
               {step === 1 && (
-                <View style={styles.stepBlock}>
+                <Animated.View
+                  key="step-1"
+                  entering={FadeInRight.duration(220)}
+                  exiting={FadeOutLeft.duration(160)}
+                  style={styles.stepBlock}
+                >
                   <Text style={styles.title}>Qual é o seu email?</Text>
                   <Text style={styles.subtitle}>O mesmo que você usou para criar a conta.</Text>
                   <TextInput
@@ -207,11 +231,16 @@ export default function SignInScreen() {
                     onSubmitEditing={next}
                     style={[styles.input, !!error && styles.inputError]}
                   />
-                </View>
+                </Animated.View>
               )}
 
               {step === 2 && (
-                <View style={styles.stepBlock}>
+                <Animated.View
+                  key="step-2"
+                  entering={FadeInRight.duration(220)}
+                  exiting={FadeOutLeft.duration(160)}
+                  style={styles.stepBlock}
+                >
                   <Text style={styles.title}>Digite sua senha</Text>
                   <Text style={styles.subtitle} numberOfLines={1}>
                     Entrando como {email.trim()}
@@ -249,7 +278,7 @@ export default function SignInScreen() {
                       )}
                     </Pressable>
                   </View>
-                </View>
+                </Animated.View>
               )}
 
               {!!error && <Text style={styles.errorText}>{error}</Text>}

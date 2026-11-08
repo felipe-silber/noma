@@ -19,6 +19,7 @@ import { themed, colors, layout, radius, spacing, typography } from '@/theme';
 import { Avatar } from '@/components/Avatar';
 import { CompanionPicker } from '@/components/CompanionPicker';
 import { DateWheelPicker, formatVisitDate } from '@/components/DateWheelPicker';
+import { NomaIconButton } from '@/design-system';
 import { RatingInput } from '@/components/RatingInput';
 import { useApp } from '@/store/AppContext';
 import { getPlaceById, places as seedPlaces } from '@/data/places';
@@ -220,9 +221,12 @@ export default function NewReviewScreen() {
     <SafeAreaView style={styles.container} edges={['top']}>
       {/* Fechar, não voltar: o formulário é uma tarefa que se abandona. */}
       <View style={styles.topBar}>
-        <Pressable onPress={() => router.back()} hitSlop={12} style={styles.topIcon}>
-          <CloseIcon size={28} color={colors['charcoal-ink'] ?? colors.textPrimary} />
-        </Pressable>
+        <NomaIconButton
+          variant="glass"
+          icon={(c, s) => <CloseIcon size={s} color={c} />}
+          onPress={() => router.back()}
+          accessibilityLabel="Fechar"
+        />
         <Text style={styles.topTitle} numberOfLines={1}>
           {isEditing ? 'Editar Avaliação' : 'Nova Avaliação'}
         </Text>
