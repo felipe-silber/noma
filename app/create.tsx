@@ -1,146 +1,160 @@
 import React from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { LinearGradient } from 'expo-linear-gradient';
-import { themed, colors, radius, spacing, typography } from '@/theme';
-import { ChevronRightIcon } from '@/components/icons/Icons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ChevronRightIcon, EditIcon, ListIcon } from '@/components/icons/Icons';
+import {
+  PressableScale,
+  layout,
+  radius,
+  spacing,
+  styled,
+  theme,
+  typography,
+} from '@/design-system';
 
-/**
- * As duas ações do botão "+", cada uma com a sua foto.
- *
- * O mesmo tratamento dos cards de categoria — banho bordô sobre a imagem e
- * rótulo em branco — para que a folha pareça parte do app, e não um menu.
- */
-const OPTIONS = [
+interface Option {
+  key: string;
+  title: string;
+  description: string;
+  icon: (color: string, size: number) => React.ReactNode;
+  href: Parameters<typeof router.push>[0];
+}
+
+const OPTIONS: Option[] = [
   {
     key: 'review',
-    title: 'Avaliar lugar',
-    description: 'Compartilhe sua experiência num bar ou restaurante',
-    image: 'https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=800',
+    title: 'Avaliar um lugar',
+    description: 'Conte como foi a sua visita',
+    icon: (c, s) => <EditIcon size={s} color={c} />,
     href: { pathname: '/review/search', params: { mode: 'review' } },
   },
   {
     key: 'list',
-    title: 'Criar lista',
-    description: 'Reúna seus lugares favoritos numa lista',
-    image: 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=800',
+    title: 'Criar uma lista',
+    description: 'Reúna lugares em uma coleção sua',
+    icon: (c, s) => <ListIcon size={s} color={c} />,
     href: '/list/new',
   },
-] as const;
+];
 
+/**
+ * As duas ações do botão "+".
+ *
+ * Eram dois cards fotográficos com imagens de banco do Unsplash sob um banho
+ * bordô. Destoavam por duas razões: o §10 pede fotografia do lugar real e
+ * desaconselha stock sem relação ("evitar stock sem relação com o lugar real
+ * na produção"), e nenhuma das duas ações TEM um lugar — avaliar e criar
+ * lista são verbos, não lugares. A foto decorava sem informar.
+ *
+ * Agora são duas linhas tipográficas, com o ícone da ação. Mais perto do
+ * resto do app, e sem prometer uma imagem que não existe.
+ */
 export default function CreateModal() {
-  const close = () => router.back();
+  const insets = useSafeAreaInsets();
+  const t = theme;
 
-  const go = (href: Parameters<typeof router.push>[0]) => {
+  const go = (href: Option['href']) => {
     router.back();
+    // A folha precisa terminar de sair antes do push, senão a tela nova
+    // entra por baixo dela.
     setTimeout(() => router.push(href), 180);
   };
 
   return (
-    <Pressable style={styles.backdrop} onPress={close}>
-      <SafeAreaView edges={['bottom']} style={styles.sheetWrap}>
-        <Pressable style={styles.sheet} onPress={(e) => e.stopPropagation()}>
-          <View style={styles.handle} />
+    <Pressable style={styles.backdrop} onPress={() => router.back()} accessibilityLabel="Fechar">
+      <Pressable
+        style={[styles.sheet, { paddingBottom: insets.bottom + spacing.xl }]}
+        onPress={(e) => e.stopPropagation()}
+      >
+        <View style={styles.handle} />
 
+        <Text style={styles.title}>O que você quer criar?</Text>
+
+        <View style={styles.options}>
           {OPTIONS.map((option) => (
-            <Pressable
+            <PressableScale
               key={option.key}
-              onPress={() => go(option.href as Parameters<typeof router.push>[0])}
-              style={({ pressed }) => [styles.option, { opacity: pressed ? 0.9 : 1 }]}
+              onPress={() => go(option.href)}
               accessibilityRole="button"
-              accessibilityLabel={option.title}
+              accessibilityLabel={`${option.title}. ${option.description}`}
+              style={styles.option}
             >
-              <Image source={{ uri: option.image }} style={styles.optionImage} />
-              <View style={styles.optionTint} pointerEvents="none" />
-              <LinearGradient
-                colors={['transparent', 'rgba(61,10,24,0.88)']}
-                locations={[0.3, 1]}
-                style={styles.optionOverlay}
-                pointerEvents="none"
-              />
-              <View style={styles.optionBody}>
-                <View style={styles.optionText}>
-                  <Text style={styles.optionTitle}>{option.title}</Text>
-                  <Text style={styles.optionDesc} numberOfLines={2}>
-                    {option.description}
-                  </Text>
-                </View>
-                <ChevronRightIcon size={18} color="#FFFFFF" />
+              <View style={styles.iconRing}>{option.icon(t.accent.ink, 22)}</View>
+
+              <View style={styles.optionText}>
+                <Text style={styles.optionTitle}>{option.title}</Text>
+                <Text style={styles.optionDesc} numberOfLines={2}>
+                  {option.description}
+                </Text>
               </View>
-            </Pressable>
+
+              <ChevronRightIcon size={18} color={t.text.muted} />
+            </PressableScale>
           ))}
-        </Pressable>
-      </SafeAreaView>
+        </View>
+      </Pressable>
     </Pressable>
   );
 }
 
-const styles = themed((colors) => ({
+const styles = styled((t) => ({
   backdrop: {
     flex: 1,
-    backgroundColor: colors.overlay,
+    backgroundColor: t.overlay.scrim,
     justifyContent: 'flex-end',
   },
-  sheetWrap: {
-    width: '100%',
-  },
   sheet: {
-    backgroundColor: colors.background,
-    borderTopLeftRadius: radius.xl,
-    borderTopRightRadius: radius.xl,
-    padding: spacing.xl,
+    backgroundColor: t.bg.canvas,
+    borderTopLeftRadius: radius.sheet,
+    borderTopRightRadius: radius.sheet,
+    paddingHorizontal: layout.screenPaddingH,
     paddingTop: spacing.md,
-    gap: spacing.md,
+    gap: spacing.lg,
   },
   handle: {
     alignSelf: 'center',
-    width: 40,
+    width: 36,
     height: 4,
-    borderRadius: 2,
-    backgroundColor: colors.borderStrong,
-    marginBottom: spacing.md,
+    borderRadius: radius.pill,
+    backgroundColor: t.border.strong,
+  },
+  title: {
+    ...typography.h3,
+    color: t.text.primary,
+  },
+  options: {
+    gap: spacing.md,
   },
   option: {
-    height: 116,
-    borderRadius: 18,
-    overflow: 'hidden',
-    justifyContent: 'flex-end',
-    backgroundColor: colors.surfaceAlt,
-  },
-  optionImage: {
-    ...StyleSheet.absoluteFill,
-    width: '100%',
-    height: '100%',
-  },
-  optionTint: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(93,18,35,0.46)',
-  },
-  optionOverlay: {
-    ...StyleSheet.absoluteFill,
-  },
-  optionBody: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
+    gap: spacing.lg,
     padding: spacing.lg,
+    borderRadius: radius.md,
+    backgroundColor: t.bg.surface,
+    borderWidth: 1,
+    borderColor: t.border.subtle,
+  },
+  iconRing: {
+    width: 48,
+    height: 48,
+    borderRadius: radius.pill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: t.accent.subtle,
   },
   optionText: {
     flex: 1,
     minWidth: 0,
-    gap: 2,
+    gap: 1,
   },
   optionTitle: {
-    ...typography['body-lg'],
-    fontSize: 20,
-    lineHeight: 25,
-    fontWeight: '400',
-    color: '#FFFFFF',
+    ...typography.cardTitle,
+    color: t.text.primary,
   },
   optionDesc: {
-    ...typography['body-md'],
-    fontSize: 13,
-    color: 'rgba(255,255,255,0.85)',
+    ...typography.caption,
+    color: t.text.secondary,
   },
 }));

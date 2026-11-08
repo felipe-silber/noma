@@ -285,7 +285,7 @@ export default function NewReviewScreen() {
           <View style={styles.card}>
             <Text style={styles.overlineCenter}>Sua impressão geral</Text>
             <View style={styles.overallStars}>
-              <RatingInput value={overall} onChange={setOverall} size={38} />
+              <RatingInput value={overall} onChange={setOverall} size={46} />
             </View>
 
             <View style={styles.cardDivider} />
@@ -501,7 +501,7 @@ function SubRating({
       <Icon size={18} color={colors.bordeaux ?? colors.accent} />
       <Text style={styles.subLabel}>{label}</Text>
       <View style={{ flex: 1 }} />
-      <RatingInput value={value} onChange={onChange} size={30} />
+      <RatingInput value={value} onChange={onChange} size={36} />
     </View>
   );
 }
@@ -551,27 +551,34 @@ const styles = themed((colors) => ({
     color: colors.primary ?? colors.bordeaux,
   },
 
+  // A barra encostava nas margens: 12pt na lateral e 4pt no topo. Agora
+  // usa a margem de tela do §5 (20pt) e respiro vertical de verdade.
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    minHeight: 40,
-    paddingHorizontal: spacing.md,
-    paddingTop: spacing.xs,
-    paddingBottom: spacing.sm,
+    minHeight: 56,
+    paddingHorizontal: layout.screenPaddingH,
+    paddingTop: spacing.md,
+    paddingBottom: spacing.md,
     backgroundColor: colors.surface,
     borderBottomWidth: 0.5,
     borderBottomColor: colors['divider-silk'] ?? colors.divider,
   },
   topIcon: {
+    width: 40,
+    height: 40,
     alignItems: 'center',
     justifyContent: 'center',
+    // Compensa a caixa de 40pt para o ícone alinhar com a margem do texto
+    // abaixo, em vez de parecer recuado.
+    marginLeft: -10,
   },
   topTitle: {
     flex: 1,
     ...typography['body-lg'],
-    fontSize: 15,
-    lineHeight: 20,
+    fontSize: 17,
+    lineHeight: 22,
     color: colors.primary ?? colors.bordeaux,
     textAlign: 'center',
   },
