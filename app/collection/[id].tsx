@@ -5,7 +5,13 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { themed, colors, layout, radius, spacing, typography } from '@/theme';
+import {
+  layout,
+  spacing,
+  styled,
+  theme,
+  typography,
+} from '@/design-system';
 import { Avatar } from '@/components/Avatar';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { PlaceRow } from '@/components/PlaceRow';
@@ -157,7 +163,7 @@ export default function CollectionDetailScreen() {
       <SafeAreaView style={styles.container} edges={['top']}>
         <ScreenHeader showBack title="Lista" />
         <EmptyState
-          icon={<ListIcon size={26} color={colors.textTertiary} />}
+          icon={<ListIcon size={26} color={theme.text.muted} />}
           title="Lista não encontrada"
           text="Ela pode ter sido removida pelo autor."
         />
@@ -259,7 +265,7 @@ export default function CollectionDetailScreen() {
         <View style={{ gap: spacing.lg, marginTop: spacing.lg }}>
           {collection.placeList.length === 0 && (
             <EmptyState
-              icon={<ListIcon size={26} color={colors.textTertiary} />}
+              icon={<ListIcon size={26} color={theme.text.muted} />}
               title="Nenhum lugar na lista"
               text="Quando lugares forem adicionados, eles aparecem aqui."
             />
@@ -280,9 +286,9 @@ export default function CollectionDetailScreen() {
           accessibilityLabel={liked ? 'Remover curtida' : 'Curtir lista'}
         >
           {liked ? (
-            <HeartFilledIcon size={19} color={colors.primary ?? colors.bordeaux} />
+            <HeartFilledIcon size={19} color={theme.accent.ink} />
           ) : (
-            <HeartIcon size={19} color={colors['charcoal-ink'] ?? colors.textPrimary} />
+            <HeartIcon size={19} color={theme.text.primary} />
           )}
         </Pressable>
 
@@ -319,10 +325,10 @@ export default function CollectionDetailScreen() {
   );
 }
 
-const styles = themed((colors) => ({
+const styles = styled((t) => ({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: t.bg.canvas,
   },
   scroll: {
     paddingHorizontal: layout.screenPaddingH,
@@ -333,7 +339,7 @@ const styles = themed((colors) => ({
     overflow: 'hidden',
     alignSelf: 'stretch',
     marginHorizontal: -layout.screenPaddingH,
-    backgroundColor: colors.primary ?? colors.bordeaux,
+    backgroundColor: t.accent.ink,
   },
   coverActions: {
     flexDirection: 'row',
@@ -349,11 +355,11 @@ const styles = themed((colors) => ({
     justifyContent: 'space-between',
   },
   listTitle: {
-    ...typography['display-hero'],
+    ...typography.display,
     fontSize: 30,
     lineHeight: 36,
     letterSpacing: -0.5,
-    color: colors['charcoal-ink'] ?? colors.textPrimary,
+    color: t.text.primary,
     marginTop: spacing.xl,
   },
   coverImg: {
@@ -363,10 +369,10 @@ const styles = themed((colors) => ({
     ...({ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 } as const),
   },
   description: {
-    ...typography['body-lg'],
+    ...typography.bodyLg,
     fontSize: 15,
     lineHeight: 23,
-    color: colors['on-surface-variant'] ?? colors.textSecondary,
+    color: t.text.secondary,
     marginTop: spacing.md,
   },
   authorRow: {
@@ -376,20 +382,20 @@ const styles = themed((colors) => ({
     marginTop: spacing.md,
   },
   authorName: {
-    ...typography['body-lg'],
+    ...typography.bodyLg,
     fontSize: 15,
-    color: colors['charcoal-ink'] ?? colors.textPrimary,
+    color: t.text.primary,
   },
   authorMeta: {
-    ...typography['body-md'],
+    ...typography.body,
     fontSize: 15,
     flex: 1,
     minWidth: 0,
-    color: colors['on-surface-variant'] ?? colors.textSecondary,
+    color: t.text.secondary,
   },
   statText: {
-    ...typography['body-md'],
-    color: colors.textTertiary,
+    ...typography.body,
+    color: t.text.muted,
     marginTop: spacing.md,
   },
   placeImg: {
@@ -404,9 +410,9 @@ const styles = themed((colors) => ({
     gap: spacing.sm,
     paddingHorizontal: spacing.md,
     paddingTop: spacing.md,
-    backgroundColor: colors.surface,
+    backgroundColor: t.bg.surface,
     borderTopWidth: 0.5,
-    borderTopColor: colors['divider-silk'] ?? colors.divider,
+    borderTopColor: t.border.subtle,
   },
   cta: {
     flex: 1,
@@ -417,13 +423,13 @@ const styles = themed((colors) => ({
     paddingVertical: 15,
     borderRadius: 14,
     borderWidth: 1.5,
-    borderColor: colors.primary ?? colors.bordeaux,
-    backgroundColor: colors['surface-container-lowest'] ?? colors.surface,
+    borderColor: t.accent.ink,
+    backgroundColor: t.bg.surface,
   },
   ctaText: {
-    ...typography['body-lg'],
+    ...typography.bodyLg,
     fontWeight: '400',
-    color: colors.primary ?? colors.bordeaux,
+    color: t.accent.ink,
   },
   ctaIcon: {
     width: 52,
@@ -431,6 +437,6 @@ const styles = themed((colors) => ({
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors['surface-container'] ?? colors.surfaceAlt,
+    backgroundColor: t.bg.surfaceAlt,
   },
 }));

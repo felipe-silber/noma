@@ -2,7 +2,12 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { themed, colors, layout, spacing, typography } from '@/theme';
+import {
+  layout,
+  spacing,
+  styled,
+  theme,
+} from '@/design-system';
 import { Button } from '@/components/Button';
 import { EmptyState } from '@/components/EmptyState';
 import { ProfileBody } from '@/components/ProfileBody';
@@ -162,7 +167,7 @@ export default function UserProfileScreen() {
       <SafeAreaView style={styles.container} edges={['top']}>
         <ScreenHeader showBack title="Perfil" />
         <EmptyState
-          icon={<UserIcon size={26} color={colors.textTertiary} />}
+          icon={<UserIcon size={26} color={theme.text.muted} />}
           title="Usuário não encontrado"
           text="O perfil pode ter sido removido ou o link está incorreto."
         />
@@ -200,10 +205,10 @@ export default function UserProfileScreen() {
   );
 }
 
-const styles = themed((colors) => ({
+const styles = styled((t) => ({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: t.bg.canvas,
   },
   scroll: {
     paddingHorizontal: layout.screenPaddingH,

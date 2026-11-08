@@ -1,6 +1,6 @@
 import React from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
-import { lightColors, typography } from '@/theme';
+import { lightTheme, typography } from '@/design-system';
 import { Place, Review, User } from '@/types';
 import { StarIcon, StarOutline, StarHalfIcon } from '../icons/Icons';
 import { PlaceImage } from '../RestaurantImage';
@@ -8,7 +8,15 @@ import { Avatar } from '../Avatar';
 import { INK, INK_SOFT, StoryBackdrop } from './StoryBackdrop';
 import { STORY_WIDTH } from './StoryStage';
 
-const GOLD = lightColors.star;
+/*
+ * Sempre o ouro do tema CLARO.
+ *
+ * O story é uma imagem exportada, não uma tela: ele é visto no Instagram de
+ * outra pessoa, fora de qualquer tema. Usar o token ativo faria a mesma
+ * avaliação gerar duas artes diferentes dependendo de como quem compartilha
+ * configurou o próprio app.
+ */
+const GOLD = lightTheme.rating.fill;
 
 /** Largura da foto — o card respira nas laterais em vez de sangrar na borda. */
 const PHOTO_WIDTH = STORY_WIDTH - 72;
@@ -82,7 +90,7 @@ const styles = StyleSheet.create({
     paddingBottom: 44,
   },
   brand: {
-    ...typography['display-hero'],
+    ...typography.display,
     fontSize: 26,
     lineHeight: 30,
     letterSpacing: -1.2,
@@ -121,7 +129,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   place: {
-    ...typography['display-hero'],
+    ...typography.display,
     fontSize: 38,
     lineHeight: 46,
     letterSpacing: -0.8,
@@ -130,14 +138,14 @@ const styles = StyleSheet.create({
     marginTop: 26,
   },
   placeMeta: {
-    ...typography['body-lg'],
+    ...typography.bodyLg,
     fontSize: 15,
     color: INK_SOFT,
     textAlign: 'center',
     marginTop: 2,
   },
   rating: {
-    ...typography['display-hero'],
+    ...typography.display,
     fontSize: 84,
     lineHeight: 96,
     letterSpacing: -3,

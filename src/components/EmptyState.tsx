@@ -1,6 +1,11 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View, ViewStyle } from 'react-native';
-import { themed, radius, spacing, typography } from '@/theme';
+import {
+  radius,
+  spacing,
+  styled,
+  typography,
+} from '@/design-system';
 
 interface Props {
   /** Usually an icon element; rendered inside a circle. */
@@ -43,7 +48,7 @@ export function EmptyState({
 
 export default EmptyState;
 
-const styles = themed((colors) => ({
+const styles = styled((t) => ({
   wrap: {
     alignItems: 'center',
     paddingVertical: spacing['3xl'],
@@ -57,7 +62,7 @@ const styles = themed((colors) => ({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: colors.surfaceAlt,
+    backgroundColor: t.bg.surfaceAlt,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: spacing.xs,
@@ -65,12 +70,12 @@ const styles = themed((colors) => ({
   title: {
     ...typography.h3,
     fontSize: 16,
-    color: colors.textPrimary,
+    color: t.text.primary,
     textAlign: 'center',
   },
   text: {
-    ...typography.bodySmall,
-    color: colors.textSecondary,
+    ...typography.body,
+    color: t.text.secondary,
     textAlign: 'center',
     maxWidth: 280,
   },
@@ -79,10 +84,10 @@ const styles = themed((colors) => ({
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm,
     borderRadius: radius.pill,
-    backgroundColor: colors.bordeaux ?? colors.accent,
+    backgroundColor: t.accent.ink,
   },
   actionLabel: {
-    ...typography.bodySmall,
+    ...typography.body,
     color: '#FFFFFF',
     fontWeight: '400',
   },

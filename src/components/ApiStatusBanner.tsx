@@ -1,7 +1,12 @@
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { themed, radius, spacing, typography } from '@/theme';
+import {
+  radius,
+  spacing,
+  styled,
+  typography,
+} from '@/design-system';
 import { API_BASE_URL } from '@/api/config';
 import { pingApi, useApiReachable } from '@/api/health';
 
@@ -44,17 +49,17 @@ export function ApiStatusBanner() {
 
 export default ApiStatusBanner;
 
-const styles = themed((colors) => ({
+const styles = styled((t) => ({
   wrap: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    backgroundColor: colors.bordeaux ?? colors.accent,
+    backgroundColor: t.accent.ink,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm,
   },
   title: {
-    ...typography.bodySmall,
+    ...typography.body,
     color: '#FFFFFF',
     fontWeight: '400',
   },

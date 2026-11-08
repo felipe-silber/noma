@@ -12,7 +12,14 @@ import {
 } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { themed, colors, layout, radius, spacing, typography } from '@/theme';
+import {
+  layout,
+  radius,
+  spacing,
+  styled,
+  theme,
+  typography,
+} from '@/design-system';
 import { Alert } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 /*
@@ -215,7 +222,7 @@ export default function NewListScreen() {
               style={styles.dragHandle}
               accessibilityLabel={`Arrastar ${item.name} para reordenar`}
             >
-              <DragHandleIcon color={colors.textTertiary} />
+              <DragHandleIcon color={theme.text.muted} />
             </View>
           </GestureDetector>
 
@@ -231,11 +238,11 @@ export default function NewListScreen() {
           {item.reviewCount > 0 && (
             <View style={styles.rankRating}>
               <Text style={styles.rankRatingText}>{item.averageOverallRating.toFixed(1)}</Text>
-              <StarIcon size={12} color={colors.star} />
+              <StarIcon size={12} color={theme.rating.fill} />
             </View>
           )}
           <Pressable onPress={() => toggle(item.id)} hitSlop={8} style={styles.rankRemove}>
-            <CloseIcon size={15} color={colors.textTertiary} />
+            <CloseIcon size={15} color={theme.text.muted} />
           </Pressable>
         </View>
       );
@@ -265,7 +272,7 @@ export default function NewListScreen() {
           pointerEvents="none"
         />
         <View style={styles.coverBtn}>
-          <CameraIcon size={14} color={colors['charcoal-ink'] ?? colors.textPrimary} />
+          <CameraIcon size={14} color={theme.text.primary} />
           <Text style={styles.coverBtnText}>Trocar capa</Text>
         </View>
       </Pressable>
@@ -280,7 +287,7 @@ export default function NewListScreen() {
           value={title}
           onChangeText={(t) => setTitle(t.slice(0, MAX_TITLE))}
           placeholder="Ex.: Os melhores wine bars de SP"
-          placeholderTextColor={colors.textTertiary}
+          placeholderTextColor={theme.text.muted}
           style={styles.input}
         />
       </View>
@@ -294,7 +301,7 @@ export default function NewListScreen() {
           value={description}
           onChangeText={(t) => setDescription(t.slice(0, MAX_DESCRIPTION))}
           placeholder="O que une os lugares desta lista?"
-          placeholderTextColor={colors.textTertiary}
+          placeholderTextColor={theme.text.muted}
           style={[styles.input, styles.textArea]}
           multiline
         />
@@ -312,7 +319,7 @@ export default function NewListScreen() {
         onPress={openPicker}
         style={({ pressed }) => [styles.searchTrigger, { opacity: pressed ? 0.8 : 1 }]}
       >
-        <SearchIcon size={17} color={colors.textTertiary} />
+        <SearchIcon size={17} color={theme.text.muted} />
         <Text style={styles.searchTriggerText}>Adicionar lugar</Text>
       </Pressable>
     </View>
@@ -324,7 +331,7 @@ export default function NewListScreen() {
         onPress={openPicker}
         style={({ pressed }) => [styles.addMore, { opacity: pressed ? 0.8 : 1 }]}
       >
-        <PlusIcon size={16} color={colors['charcoal-ink'] ?? colors.textPrimary} />
+        <PlusIcon size={16} color={theme.text.primary} />
         <Text style={styles.addMoreText}>Adicionar outro estabelecimento</Text>
       </Pressable>
 
@@ -372,7 +379,7 @@ export default function NewListScreen() {
       {/* Fechar, não voltar: montar uma lista é uma tarefa que se abandona. */}
       <View style={styles.topBar}>
         <Pressable onPress={() => router.back()} hitSlop={10}>
-          <CloseIcon size={22} color={colors['charcoal-ink'] ?? colors.textPrimary} />
+          <CloseIcon size={22} color={theme.text.primary} />
         </Pressable>
       </View>
       <KeyboardAvoidingView
@@ -446,7 +453,7 @@ function SettingRow({
   return (
     <View style={styles.settingRow}>
       <View style={styles.settingIcon}>
-        <Icon size={18} color={colors.bordeaux ?? colors.accent} />
+        <Icon size={18} color={theme.accent.ink} />
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text style={styles.settingTitle}>{title}</Text>
@@ -455,14 +462,14 @@ function SettingRow({
       <Switch
         value={value}
         onValueChange={onChange}
-        trackColor={{ false: '#D9D0C9', true: colors.primary ?? colors.bordeaux }}
+        trackColor={{ false: '#D9D0C9', true: theme.accent.ink }}
         thumbColor="#FFFFFF"
       />
     </View>
   );
 }
 
-const styles = themed((colors) => ({
+const styles = styled((t) => ({
   topBar: {
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
@@ -475,7 +482,7 @@ const styles = themed((colors) => ({
     justifyContent: 'flex-end',
     padding: spacing.md,
     marginBottom: spacing.xl,
-    backgroundColor: colors.surfaceAlt,
+    backgroundColor: t.bg.surfaceAlt,
   },
   coverScrim: {
     ...({ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 } as const),
@@ -495,7 +502,7 @@ const styles = themed((colors) => ({
     backgroundColor: dsTheme.onPhoto.veil,
   },
   coverBtnText: {
-    ...typography['body-md'],
+    ...typography.body,
     color: dsTheme.onPhoto.text,
   },
   field: {
@@ -508,8 +515,8 @@ const styles = themed((colors) => ({
     marginBottom: spacing.sm,
   },
   counter: {
-    ...typography['meta-data'],
-    color: colors.textTertiary,
+    ...typography.caption,
+    color: t.text.muted,
   },
   sectionHead: {
     flexDirection: 'row',
@@ -518,9 +525,9 @@ const styles = themed((colors) => ({
     marginBottom: spacing.md,
   },
   sectionTitle: {
-    ...typography['display-hero'],
+    ...typography.display,
     fontSize: 22,
-    color: colors['charcoal-ink'] ?? colors.textPrimary,
+    color: t.text.primary,
   },
   countChip: {
     minWidth: 24,
@@ -528,11 +535,11 @@ const styles = themed((colors) => ({
     paddingVertical: 2,
     borderRadius: 999,
     alignItems: 'center',
-    backgroundColor: colors['surface-container-high'] ?? colors.surfaceAlt,
+    backgroundColor: t.bg.surfaceAlt,
   },
   countChipText: {
-    ...typography['meta-data'],
-    color: colors.textSecondary,
+    ...typography.caption,
+    color: t.text.secondary,
   },
   addMore: {
     flexDirection: 'row',
@@ -542,11 +549,11 @@ const styles = themed((colors) => ({
     paddingVertical: 15,
     borderRadius: 12,
     marginTop: spacing.sm,
-    backgroundColor: colors['surface-container'] ?? colors.surfaceAlt,
+    backgroundColor: t.bg.surfaceAlt,
   },
   addMoreText: {
-    ...typography['body-lg'],
-    color: colors['charcoal-ink'] ?? colors.textPrimary,
+    ...typography.bodyLg,
+    color: t.text.primary,
   },
   settingRow: {
     flexDirection: 'row',
@@ -555,7 +562,7 @@ const styles = themed((colors) => ({
     padding: spacing.md,
     borderRadius: 14,
     marginBottom: spacing.sm,
-    backgroundColor: colors['surface-container-lowest'] ?? colors.surface,
+    backgroundColor: t.bg.surface,
   },
   settingIcon: {
     width: 42,
@@ -563,27 +570,27 @@ const styles = themed((colors) => ({
     borderRadius: 21,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.bordeauxSoft ?? colors.surfaceAlt,
+    backgroundColor: t.accent.subtle ?? t.bg.surfaceAlt,
   },
   settingTitle: {
-    ...typography['body-lg'],
+    ...typography.bodyLg,
     fontSize: 16,
-    color: colors['charcoal-ink'] ?? colors.textPrimary,
+    color: t.text.primary,
   },
   settingDesc: {
-    ...typography['body-md'],
+    ...typography.body,
     fontSize: 13,
     lineHeight: 18,
-    color: colors['on-surface-variant'] ?? colors.textSecondary,
+    color: t.text.secondary,
     marginTop: 2,
   },
   bottomBar: {
     paddingHorizontal: spacing.md,
     paddingTop: spacing.md,
     paddingBottom: spacing.lg,
-    backgroundColor: colors.surface,
+    backgroundColor: t.bg.surface,
     borderTopWidth: 0.5,
-    borderTopColor: colors['divider-silk'] ?? colors.divider,
+    borderTopColor: t.border.subtle,
   },
   publishBtn: {
     flexDirection: 'row',
@@ -592,17 +599,17 @@ const styles = themed((colors) => ({
     gap: spacing.sm,
     paddingVertical: 16,
     borderRadius: 14,
-    backgroundColor: colors.primary ?? colors.bordeaux,
+    backgroundColor: t.accent.ink,
   },
   publishText: {
-    ...typography['body-lg'],
+    ...typography.bodyLg,
     fontSize: 16,
     color: '#FFFFFF',
   },
   bottomHint: {
-    ...typography['meta-data'],
+    ...typography.caption,
     textAlign: 'center',
-    color: colors.textTertiary,
+    color: t.text.muted,
     marginTop: spacing.sm,
   },
   coverPreview: {
@@ -639,38 +646,38 @@ const styles = themed((colors) => ({
   },
   container: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: t.bg.canvas,
   },
   scroll: {
     paddingHorizontal: layout.screenPaddingH,
     paddingTop: spacing.lg,
   },
   saveText: {
-    ...typography.bodySmall,
-    color: colors.accent,
+    ...typography.body,
+    color: t.accent.ink,
     fontWeight: '400',
   },
   section: {
     marginTop: spacing.lg,
   },
   label: {
-    ...typography.overline,
-    color: colors.textTertiary,
+    ...typography.micro,
+    color: t.text.muted,
     marginBottom: spacing.sm,
   },
   hint: {
-    ...typography.bodySmall,
-    color: colors.textTertiary,
+    ...typography.body,
+    color: t.text.muted,
   },
   input: {
     ...typography.body,
-    color: colors.textPrimary,
+    color: t.text.primary,
     height: 48,
     paddingHorizontal: spacing.md,
-    backgroundColor: colors.surface,
+    backgroundColor: t.bg.surface,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: t.border.subtle,
   },
   textArea: {
     height: 88,
@@ -685,16 +692,16 @@ const styles = themed((colors) => ({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: colors.surface,
+    backgroundColor: t.bg.surface,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: t.border.subtle,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
   },
   toggleLabel: {
     ...typography.body,
-    color: colors.textPrimary,
+    color: t.text.primary,
   },
   handleIcon: {
     gap: 3,
@@ -726,7 +733,7 @@ const styles = themed((colors) => ({
     padding: spacing.sm,
     height: ROW_CARD,
     borderRadius: 14,
-    backgroundColor: colors['surface-container-lowest'] ?? colors.surface,
+    backgroundColor: t.bg.surface,
   },
   rankRating: {
     flexDirection: 'row',
@@ -734,13 +741,13 @@ const styles = themed((colors) => ({
     gap: 3,
   },
   rankRatingText: {
-    ...typography['body-md'],
-    color: colors.bordeaux ?? colors.accent,
+    ...typography.body,
+    color: t.accent.ink,
   },
   rankNum: {
     ...typography.h3,
     fontSize: 16,
-    color: colors.accent,
+    color: t.accent.ink,
     width: 20,
     textAlign: 'center',
   },
@@ -749,14 +756,14 @@ const styles = themed((colors) => ({
     height: 58,
   },
   rankName: {
-    ...typography['body-lg'],
+    ...typography.bodyLg,
     fontSize: 16,
-    color: colors['charcoal-ink'] ?? colors.textPrimary,
+    color: t.text.primary,
   },
   rankMeta: {
-    ...typography['body-md'],
+    ...typography.body,
     fontSize: 13,
-    color: colors['on-surface-variant'] ?? colors.textSecondary,
+    color: t.text.secondary,
     marginTop: 2,
   },
   rankRemove: {
@@ -771,39 +778,39 @@ const styles = themed((colors) => ({
     gap: spacing.sm,
     paddingHorizontal: spacing.md,
     height: 44,
-    backgroundColor: colors.surface,
+    backgroundColor: t.bg.surface,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: t.border.subtle,
   },
   search: {
     flex: 1,
     ...typography.body,
-    color: colors.textPrimary,
+    color: t.text.primary,
   },
   searchTrigger: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    backgroundColor: colors.surface,
+    backgroundColor: t.bg.surface,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: t.border.subtle,
     borderRadius: radius.pill,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
   },
   searchTriggerText: {
     ...typography.body,
-    color: colors.textTertiary,
+    color: t.text.muted,
   },
   placeRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    backgroundColor: colors.surface,
+    backgroundColor: t.bg.surface,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: t.border.subtle,
     padding: spacing.sm,
   },
   checkbox: {
@@ -811,12 +818,12 @@ const styles = themed((colors) => ({
     height: 24,
     borderRadius: 12,
     borderWidth: 1.5,
-    borderColor: colors.borderStrong,
+    borderColor: t.border.strong,
     alignItems: 'center',
     justifyContent: 'center',
   },
   checkboxActive: {
-    backgroundColor: colors.accent,
-    borderColor: colors.accent,
+    backgroundColor: t.accent.ink,
+    borderColor: t.accent.ink,
   },
 }));

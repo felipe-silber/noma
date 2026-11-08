@@ -2,7 +2,14 @@ import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { themed, colors, layout, radius, spacing, typography } from '@/theme';
+import {
+  layout,
+  radius,
+  spacing,
+  styled,
+  theme,
+  typography,
+} from '@/design-system';
 import { TieredAchievementCard } from '@/components/TieredAchievementCard';
 import { buildTieredAchievements } from '@/data/achievementTiers';
 import { EmptyState } from '@/components/EmptyState';
@@ -50,7 +57,7 @@ export default function AchievementsScreen() {
         style={({ pressed }) => [styles.backBtn, { opacity: pressed ? 0.75 : 1 }]}
         accessibilityLabel="Voltar"
       >
-        <ChevronLeftIcon size={22} color={colors['charcoal-ink'] ?? colors.textPrimary} />
+        <ChevronLeftIcon size={22} color={theme.text.primary} />
       </Pressable>
       <Text style={styles.title}>Conquistas</Text>
       <Text style={styles.subtitle}>Cada trilha sobe de bronze a diamante.</Text>
@@ -99,7 +106,7 @@ export default function AchievementsScreen() {
         <View style={styles.list}>
           {visible.length === 0 ? (
             <EmptyState
-              icon={<TrophyIcon size={26} color={colors.textTertiary} />}
+              icon={<TrophyIcon size={26} color={theme.text.muted} />}
               title="Nenhuma conquista ainda"
               text="Avalie lugares para começar a desbloquear conquistas."
             />
@@ -112,11 +119,11 @@ export default function AchievementsScreen() {
   );
 }
 
-const styles = themed((colors) => ({
+const styles = styled((t) => ({
   // Fundo um tom abaixo dos cards, que são brancos e sem borda.
   container: {
     flex: 1,
-    backgroundColor: colors['surface-container-low'] ?? colors.background,
+    backgroundColor: t.bg.surface ?? t.bg.canvas,
   },
   scroll: {
     paddingBottom: spacing['4xl'],
@@ -131,7 +138,7 @@ const styles = themed((colors) => ({
     borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors['surface-container-lowest'] ?? colors.surface,
+    backgroundColor: t.bg.surface,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.08,
@@ -139,16 +146,16 @@ const styles = themed((colors) => ({
     elevation: 2,
   },
   title: {
-    ...typography['body-lg'],
+    ...typography.bodyLg,
     fontSize: 15,
     lineHeight: 20,
     textAlign: 'center',
-    color: colors.primary ?? colors.bordeaux,
+    color: t.accent.ink,
   },
   subtitle: {
-    ...typography['body-lg'],
+    ...typography.bodyLg,
     fontSize: 17,
-    color: colors.textSecondary,
+    color: t.text.secondary,
     marginTop: spacing.xs,
   },
   chips: {
@@ -163,15 +170,15 @@ const styles = themed((colors) => ({
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors['surface-container-high'] ?? colors.surfaceAlt,
+    backgroundColor: t.bg.surfaceAlt,
   },
   chipActive: {
-    backgroundColor: colors.bordeaux ?? colors.accent,
+    backgroundColor: t.accent.ink,
   },
   chipLabel: {
-    ...typography['body-md'],
+    ...typography.body,
     fontSize: 15,
-    color: colors.textSecondary,
+    color: t.text.secondary,
   },
   chipLabelActive: {
     color: '#FFFFFF',

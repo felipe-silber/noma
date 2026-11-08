@@ -12,7 +12,10 @@ import { ApiStatusBanner } from '@/components/ApiStatusBanner';
 import { AppProvider, useApp } from '@/store/AppContext';
 import { ThemeProvider, useTheme } from '@/store/ThemeContext';
 import { ToastProvider } from '@/store/ToastContext';
-import { colors } from '@/theme';
+import {
+  theme,
+  typography,
+} from '@/design-system';
 
 // Segura o splash nativo (fundo primary + logo) até o app estar pronto. Sem
 // isso ele some assim que o JS carrega, e aparecem telas em branco enquanto
@@ -48,7 +51,7 @@ function RootNavigator() {
 
   // Aguarda a restauração da sessão para não piscar a tela de login.
   if (!hydrated) {
-    return <View style={{ flex: 1, backgroundColor: colors.background }} />;
+    return <View style={{ flex: 1, backgroundColor: theme.bg.canvas }} />;
   }
 
   return (
@@ -64,7 +67,7 @@ function RootNavigator() {
          */
         animation: 'default',
         gestureEnabled: true,
-        contentStyle: { backgroundColor: colors.background },
+        contentStyle: { backgroundColor: theme.bg.canvas },
       }}
     >
       <Stack.Protected guard={!isAuthenticated}>
@@ -125,10 +128,10 @@ function RootNavigator() {
 function ThemedShell() {
   const { scheme, hydrated } = useTheme();
   if (!hydrated) {
-    return <View style={{ flex: 1, backgroundColor: colors.background }} />;
+    return <View style={{ flex: 1, backgroundColor: theme.bg.canvas }} />;
   }
   return (
-    <View key={scheme} style={{ flex: 1, backgroundColor: colors.background }}>
+    <View key={scheme} style={{ flex: 1, backgroundColor: theme.bg.canvas }}>
       <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
       <RootNavigator />
       {/* Aviso fixo quando a API não responde — vale para todas as telas. */}
@@ -181,11 +184,11 @@ export default function RootLayout() {
   }, []);
 
   if (!fontsLoaded) {
-    return <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.background }} />;
+    return <GestureHandlerRootView style={{ flex: 1, backgroundColor: theme.bg.canvas }} />;
   }
 
   return (
-    <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.background }}>
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: theme.bg.canvas }}>
       <SafeAreaProvider>
         {/* Os bottom sheets modais (filtros, seletores) são montados num
             portal deste provider, por isso ele precisa ficar acima de tudo

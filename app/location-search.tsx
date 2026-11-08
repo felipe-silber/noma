@@ -2,7 +2,13 @@ import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { themed, colors, layout, spacing, typography } from '@/theme';
+import {
+  layout,
+  spacing,
+  styled,
+  theme,
+  typography,
+} from '@/design-system';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { EmptyState } from '@/components/EmptyState';
 import { MapPinIcon } from '@/components/icons/Icons';
@@ -37,7 +43,7 @@ export default function LocationSearchScreen() {
       style={({ pressed }) => [styles.optionRow, { opacity: pressed ? 0.6 : 1 }]}
     >
       <View style={styles.optionIcon}>
-        <MapPinIcon size={15} color={colors.textSecondary} />
+        <MapPinIcon size={15} color={theme.text.secondary} />
       </View>
       <Text style={styles.optionName} numberOfLines={1}>{option.name}</Text>
       <Text style={styles.optionType}>{option.type === 'city' ? 'Cidade' : 'Bairro'}</Text>
@@ -62,7 +68,7 @@ export default function LocationSearchScreen() {
             <View style={styles.section}>{filtered.map((o) => renderRow(o))}</View>
           ) : (
             <EmptyState
-              icon={<MapPinIcon size={26} color={colors.textTertiary} />}
+              icon={<MapPinIcon size={26} color={theme.text.muted} />}
               title="Nenhum local encontrado"
               text="Tente buscar por outra cidade ou bairro."
             />
@@ -91,10 +97,10 @@ export default function LocationSearchScreen() {
   );
 }
 
-const styles = themed((colors) => ({
+const styles = styled((t) => ({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: t.bg.canvas,
   },
   // Breathing room around the search field — same rhythm as the Explore tab.
   searchWrapper: {
@@ -110,8 +116,8 @@ const styles = themed((colors) => ({
     marginBottom: spacing.lg,
   },
   overline: {
-    ...typography.overline,
-    color: colors.textTertiary,
+    ...typography.micro,
+    color: t.text.muted,
     marginBottom: spacing.xs,
   },
   optionRow: {
@@ -120,29 +126,29 @@ const styles = themed((colors) => ({
     gap: spacing.md,
     paddingVertical: spacing.md,
     borderBottomWidth: 1,
-    borderBottomColor: colors.divider,
+    borderBottomColor: t.border.subtle,
   },
   optionIcon: {
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: colors.surfaceAlt,
+    backgroundColor: t.bg.surfaceAlt,
     alignItems: 'center',
     justifyContent: 'center',
   },
   optionName: {
     ...typography.body,
-    color: colors.textPrimary,
+    color: t.text.primary,
     fontWeight: '400',
     flex: 1,
   },
   optionType: {
     ...typography.caption,
-    color: colors.textTertiary,
+    color: t.text.muted,
   },
   empty: {
-    ...typography.bodySmall,
-    color: colors.textSecondary,
+    ...typography.body,
+    color: t.text.secondary,
     textAlign: 'center',
     paddingVertical: spacing['3xl'],
   },

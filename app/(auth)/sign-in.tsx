@@ -15,8 +15,15 @@ import {
 import { router } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeInRight, FadeOutLeft } from 'react-native-reanimated';
-import { themed, colors, layout, radius, spacing, typography } from '@/theme';
-import { Button } from '@/components/Button';
+import {
+  NomaButton,
+  layout,
+  radius,
+  spacing,
+  styled,
+  theme,
+  typography,
+} from '@/design-system';
 import { ArrowLeftIcon, EyeIcon, EyeOffIcon, GoogleIcon } from '@/components/icons/Icons';
 import { useApp } from '@/store/AppContext';
 import { sendPasswordReset } from '@/firebase/auth';
@@ -126,7 +133,7 @@ export default function SignInScreen() {
             {/* Erros do Google aparecem aqui, já que ele não passa pelas etapas. */}
             {!!error && <Text style={styles.welcomeError}>{error}</Text>}
 
-            <Button
+            <NomaButton
               label="Entrar com email"
               onPress={() => {
                 setError('');
@@ -203,7 +210,7 @@ export default function SignInScreen() {
         <View style={styles.flex}>
           <View style={styles.header}>
             <Pressable onPress={back} hitSlop={8} style={styles.backBtn} accessibilityLabel="Voltar">
-              <ArrowLeftIcon size={22} color={colors.textPrimary} />
+              <ArrowLeftIcon size={22} color={theme.text.primary} />
             </Pressable>
             <Text style={styles.stepLabel}>Etapa {step} de {TOTAL_STEPS}</Text>
             <View style={styles.backBtn} />
@@ -251,7 +258,7 @@ export default function SignInScreen() {
                       if (error) setError('');
                     }}
                     placeholder="voce@exemplo.com"
-                    placeholderTextColor={colors.textTertiary}
+                    placeholderTextColor={theme.text.muted}
                     keyboardType="email-address"
                     autoCapitalize="none"
                     autoCorrect={false}
@@ -284,7 +291,7 @@ export default function SignInScreen() {
                         if (error) setError('');
                       }}
                       placeholder="••••••••"
-                      placeholderTextColor={colors.textTertiary}
+                      placeholderTextColor={theme.text.muted}
                       secureTextEntry={!showPassword}
                       autoCapitalize="none"
                       autoCorrect={false}
@@ -302,9 +309,9 @@ export default function SignInScreen() {
                       accessibilityLabel={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
                     >
                       {showPassword ? (
-                        <EyeOffIcon size={20} color={colors.textSecondary} />
+                        <EyeOffIcon size={20} color={theme.text.secondary} />
                       ) : (
-                        <EyeIcon size={20} color={colors.textSecondary} />
+                        <EyeIcon size={20} color={theme.text.secondary} />
                       )}
                     </Pressable>
                   </View>
@@ -330,7 +337,7 @@ export default function SignInScreen() {
             </View>
 
             <View style={styles.footer}>
-              <Button
+              <NomaButton
                 label={step === TOTAL_STEPS ? 'Entrar' : 'Continuar'}
                 onPress={next}
                 loading={loading}
@@ -344,10 +351,10 @@ export default function SignInScreen() {
   );
 }
 
-const styles = themed((colors) => ({
+const styles = styled((t) => ({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: t.bg.canvas,
   },
   flex: {
     flex: 1,
@@ -367,14 +374,14 @@ const styles = themed((colors) => ({
   brand: {
     ...typography.display,
     fontSize: 64,
-    color: colors.textPrimary,
+    color: t.text.primary,
     letterSpacing: -2,
     includeFontPadding: false,
     lineHeight: 64,
   },
   tagline: {
     ...typography.body,
-    color: colors.textSecondary,
+    color: t.text.secondary,
     textAlign: 'center',
     maxWidth: 280,
   },
@@ -382,8 +389,8 @@ const styles = themed((colors) => ({
     gap: spacing.md,
   },
   welcomeError: {
-    ...typography.bodySmall,
-    color: colors.danger,
+    ...typography.body,
+    color: t.status.error,
     textAlign: 'center',
   },
   googleBtn: {
@@ -394,12 +401,12 @@ const styles = themed((colors) => ({
     height: 48,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.borderStrong,
-    backgroundColor: colors.surface,
+    borderColor: t.border.strong,
+    backgroundColor: t.bg.surface,
   },
   googleText: {
     ...typography.body,
-    color: colors.textPrimary,
+    color: t.text.primary,
     fontWeight: '400',
   },
   createLink: {
@@ -407,16 +414,16 @@ const styles = themed((colors) => ({
     paddingVertical: spacing.sm,
   },
   createText: {
-    ...typography.bodySmall,
-    color: colors.textSecondary,
+    ...typography.body,
+    color: t.text.secondary,
   },
   createTextBold: {
-    color: colors.accent,
+    color: t.accent.ink,
     fontWeight: '400',
   },
   legal: {
     ...typography.caption,
-    color: colors.textTertiary,
+    color: t.text.muted,
     textAlign: 'center',
     marginTop: spacing.lg,
     marginBottom: spacing.md,
@@ -439,20 +446,20 @@ const styles = themed((colors) => ({
   },
   stepLabel: {
     ...typography.caption,
-    color: colors.textSecondary,
+    color: t.text.secondary,
     fontWeight: '400',
   },
   progressTrack: {
     height: 4,
     marginHorizontal: layout.screenPaddingH,
     borderRadius: 2,
-    backgroundColor: colors.surfaceAlt,
+    backgroundColor: t.bg.surfaceAlt,
     overflow: 'hidden',
   },
   progressFill: {
     height: '100%',
     borderRadius: 2,
-    backgroundColor: colors.accent,
+    backgroundColor: t.accent.ink,
   },
   body: {
     flex: 1,
@@ -464,25 +471,25 @@ const styles = themed((colors) => ({
   },
   title: {
     ...typography.h1,
-    color: colors.textPrimary,
+    color: t.text.primary,
   },
   subtitle: {
     ...typography.body,
-    color: colors.textSecondary,
+    color: t.text.secondary,
     marginBottom: spacing.lg,
   },
   input: {
     ...typography.body,
-    color: colors.textPrimary,
+    color: t.text.primary,
     height: 52,
     paddingHorizontal: spacing.md,
-    backgroundColor: colors.surface,
+    backgroundColor: t.bg.surface,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: t.border.subtle,
   },
   inputError: {
-    borderColor: colors.danger,
+    borderColor: t.status.error,
   },
   // Campo de senha com o botão de olho dentro da mesma borda.
   passwordWrap: {
@@ -490,16 +497,16 @@ const styles = themed((colors) => ({
     alignItems: 'center',
     height: 52,
     paddingLeft: spacing.md,
-    backgroundColor: colors.surface,
+    backgroundColor: t.bg.surface,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: t.border.subtle,
   },
   passwordInput: {
     flex: 1,
     height: '100%',
     ...typography.body,
-    color: colors.textPrimary,
+    color: t.text.primary,
   },
   eyeBtn: {
     height: '100%',
@@ -508,8 +515,8 @@ const styles = themed((colors) => ({
     justifyContent: 'center',
   },
   errorText: {
-    ...typography.bodySmall,
-    color: colors.danger,
+    ...typography.body,
+    color: t.status.error,
     marginTop: spacing.md,
   },
   forgot: {
@@ -519,8 +526,8 @@ const styles = themed((colors) => ({
     justifyContent: 'center',
   },
   forgotText: {
-    ...typography['body-md'],
-    color: colors.primary ?? colors.bordeaux,
+    ...typography.body,
+    color: t.accent.ink,
   },
   footer: {
     paddingHorizontal: layout.screenPaddingH,

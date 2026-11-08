@@ -1,6 +1,11 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { themed, colors, spacing, typography } from '@/theme';
+import {
+  spacing,
+  styled,
+  theme,
+  typography,
+} from '@/design-system';
 import { ChevronRightIcon } from './icons/Icons';
 
 interface Props {
@@ -26,14 +31,14 @@ export function SectionHeader({ overline, title, actionLabel, onActionPress }: P
           style={({ pressed }) => [styles.action, { opacity: pressed ? 0.6 : 1 }]}
         >
           <Text style={styles.actionLabel}>{actionLabel}</Text>
-          <ChevronRightIcon size={13} color={colors.bordeaux ?? colors.accent} />
+          <ChevronRightIcon size={13} color={theme.accent.ink} />
         </Pressable>
       )}
     </View>
   );
 }
 
-const styles = themed((colors) => ({
+const styles = styled((t) => ({
   container: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -46,22 +51,22 @@ const styles = themed((colors) => ({
     alignSelf: 'stretch',
     minHeight: 24,
     borderRadius: 2,
-    backgroundColor: colors.primary ?? colors.bordeaux,
+    backgroundColor: t.accent.ink,
   },
   titleBlock: {
     flex: 1,
   },
   title: {
-    ...typography['headline-lg'],
+    ...typography.h2,
     fontSize: 21,
     lineHeight: 27,
-    color: colors['charcoal-ink'] || colors.textPrimary,
+    color: t.text.primary || t.text.primary,
     flexShrink: 1,
   },
   overline: {
-    ...typography['body-md'],
+    ...typography.body,
     fontSize: 13,
-    color: colors['on-surface-variant'] || colors.textSecondary,
+    color: t.text.secondary || t.text.secondary,
     marginTop: 1,
     textTransform: 'none',
   },
@@ -72,10 +77,10 @@ const styles = themed((colors) => ({
     paddingVertical: 4,
   },
   actionLabel: {
-    ...typography['label-caps'],
+    ...typography.micro,
     fontSize: 10,
     letterSpacing: 1,
-    color: colors.bordeaux ?? colors.accent,
+    color: t.accent.ink,
     fontWeight: '400',
   },
 }));

@@ -1,6 +1,11 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { themed, colors, radius, spacing, typography } from '@/theme';
+import {
+  radius,
+  spacing,
+  styled,
+  typography,
+} from '@/design-system';
 
 interface Props {
   data: { month: string; count: number }[];
@@ -32,7 +37,7 @@ export function ActivityChart({ data }: Props) {
   );
 }
 
-const styles = themed((colors) => ({
+const styles = styled((t) => ({
   container: {
     flexDirection: 'row',
     alignItems: 'flex-end',
@@ -51,18 +56,18 @@ const styles = themed((colors) => ({
   },
   bar: {
     width: '60%',
-    backgroundColor: colors.surfaceDark,
+    backgroundColor: t.text.primary,
     borderTopLeftRadius: radius.sm,
     borderTopRightRadius: radius.sm,
   },
   label: {
     ...typography.caption,
-    color: colors.textSecondary,
+    color: t.text.secondary,
     marginTop: 6,
   },
   count: {
     ...typography.caption,
-    color: colors.textPrimary,
+    color: t.text.primary,
     fontWeight: '400',
   },
 }));

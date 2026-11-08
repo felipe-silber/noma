@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { Appearance } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { type ColorScheme, setActivePalette } from '@/theme';
+import { setActiveScheme, type ColorScheme } from '@/design-system';
 
 const STORAGE_KEY = 'noma:color-scheme';
 
@@ -42,7 +42,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   // A paleta ativa é estado de módulo, fora do React: tem que ser escrita
   // antes de qualquer `styled()` ser lido, não num efeito depois do render.
   const apply = useCallback((next: ColorScheme) => {
-    setActivePalette(next);
+    setActiveScheme(next);
     setSchemeState(next);
   }, []);
 

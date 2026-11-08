@@ -1,7 +1,12 @@
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { themed, colors, spacing, typography } from '@/theme';
+import {
+  spacing,
+  styled,
+  theme,
+  typography,
+} from '@/design-system';
 import { Place } from '@/types';
 import { StarIcon } from './icons/Icons';
 import { FriendsVisited } from './FriendsVisited';
@@ -55,7 +60,7 @@ export function PlaceRow({ place, position, trailing, showFriends, onPress }: Pr
         <View style={styles.statLine}>
           {place.reviewCount > 0 ? (
             <>
-              <StarIcon size={12} color={colors.star} />
+              <StarIcon size={12} color={theme.rating.fill} />
               <Text style={styles.strong}>{place.averageOverallRating.toFixed(1)}</Text>
               <Text style={styles.muted}>({place.reviewCount})</Text>
             </>
@@ -82,23 +87,23 @@ export function PlaceRow({ place, position, trailing, showFriends, onPress }: Pr
   );
 }
 
-const styles = themed((colors) => ({
+const styles = styled((t) => ({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    backgroundColor: colors['surface-container-lowest'] ?? colors.surface,
+    backgroundColor: t.bg.surface,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: colors['divider-silk'] ?? colors.border,
+    borderColor: t.border.subtle,
     padding: spacing.sm,
   },
   position: {
-    ...typography['display-hero'],
+    ...typography.display,
     fontSize: 17,
     minWidth: 20,
     textAlign: 'center',
-    color: colors['outline-variant'] ?? colors.textTertiary,
+    color: t.border.subtle,
   },
   image: {
     width: 72,
@@ -110,14 +115,14 @@ const styles = themed((colors) => ({
     gap: 3,
   },
   name: {
-    ...typography['body-lg'],
+    ...typography.bodyLg,
     fontSize: 15,
-    color: colors['charcoal-ink'] ?? colors.textPrimary,
+    color: t.text.primary,
   },
   meta: {
-    ...typography['meta-data'],
+    ...typography.caption,
     fontSize: 12.5,
-    color: colors['on-surface-variant'] ?? colors.textSecondary,
+    color: t.text.secondary,
   },
   statLine: {
     flexDirection: 'row',
@@ -126,20 +131,20 @@ const styles = themed((colors) => ({
     marginTop: 1,
   },
   strong: {
-    ...typography['body-md'],
+    ...typography.body,
     fontSize: 12.5,
-    color: colors['charcoal-ink'] ?? colors.textPrimary,
+    color: t.text.primary,
   },
   muted: {
-    ...typography['body-md'],
+    ...typography.body,
     fontSize: 12.5,
-    color: colors.textTertiary,
+    color: t.text.muted,
   },
   dot: {
     width: 3,
     height: 3,
     borderRadius: 1.5,
     marginHorizontal: 2,
-    backgroundColor: colors['outline-variant'] ?? colors.textTertiary,
+    backgroundColor: t.border.subtle,
   },
 }));

@@ -6,7 +6,13 @@ import {
   Text,
   ViewStyle,
 } from 'react-native';
-import { themed, colors, radius, spacing, typography } from '@/theme';
+import {
+  radius,
+  spacing,
+  styled,
+  theme,
+  typography,
+} from '@/design-system';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'destructive';
 
@@ -35,16 +41,16 @@ export function Button({
   const isDestructive = variant === 'destructive';
 
   const bg = isPrimary
-    ? (colors.bordeaux || colors.primary)
+    ? (theme.accent.ink || theme.accent.ink)
     : isSecondary
-    ? colors.surface
+    ? theme.bg.surface
     : isDestructive
-    ? colors.error
+    ? theme.status.error
     : 'transparent';
 
-  const fg = isPrimary || isDestructive ? colors['on-primary'] || colors.textInverse : colors['charcoal-ink'] || colors.textPrimary;
+  const fg = isPrimary || isDestructive ? theme.text.onAccent || theme.bg.surface : theme.text.primary || theme.text.primary;
 
-  const border = isSecondary ? colors['charcoal-ink'] || colors.borderStrong : 'transparent';
+  const border = isSecondary ? theme.text.primary || theme.border.strong : 'transparent';
 
   return (
     <Pressable
@@ -72,7 +78,7 @@ export function Button({
   );
 }
 
-const styles = themed((colors) => ({
+const styles = styled((t) => ({
   base: {
     height: 44,
     borderRadius: (radius as any).DEFAULT ?? radius.md,
@@ -80,7 +86,7 @@ const styles = themed((colors) => ({
     justifyContent: 'center',
   },
   label: {
-    ...typography['label-caps'],
+    ...typography.micro,
     fontSize: 12,
     letterSpacing: 0.1,
   },

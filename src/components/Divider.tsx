@@ -1,6 +1,9 @@
 import React from 'react';
 import { StyleSheet, View, ViewStyle } from 'react-native';
-import { themed, colors, layout } from '@/theme';
+import {
+  layout,
+  styled,
+} from '@/design-system';
 
 interface Props {
   style?: ViewStyle;
@@ -10,10 +13,10 @@ export function Divider({ style }: Props) {
   return <View style={[styles.divider, style]} />;
 }
 
-const styles = themed((colors) => ({
+const styles = styled((t) => ({
   divider: {
     height: layout.hairline,
-    backgroundColor: colors['divider-silk'] || colors.divider,
+    backgroundColor: t.border.subtle || t.border.subtle,
     width: '100%',
   },
 }));

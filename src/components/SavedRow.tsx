@@ -1,6 +1,8 @@
 import React from 'react';
 import { Pressable } from 'react-native';
-import { colors } from '@/theme';
+import {
+  theme,
+} from '@/design-system';
 import { Place } from '@/types';
 import { BookmarkIcon } from './icons/Icons';
 import { PlaceRow } from './PlaceRow';
@@ -27,8 +29,8 @@ export function SavedRow({ place, onRemove }: Props) {
         >
           <BookmarkIcon
             size={20}
-            color={colors.bordeaux ?? colors.accent}
-            fill={colors.bordeaux ?? colors.accent}
+            color={theme.accent.ink}
+            fill={theme.accent.ink}
           />
         </Pressable>
       }

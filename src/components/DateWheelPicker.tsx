@@ -8,7 +8,11 @@ import {
   Text,
   View,
 } from 'react-native';
-import { themed, colors, radius, spacing, typography } from '@/theme';
+import {
+  radius,
+  styled,
+  typography,
+} from '@/design-system';
 
 const ITEM_HEIGHT = 36;
 const VISIBLE_ITEMS = 5;
@@ -144,14 +148,14 @@ export function DateWheelPicker({ value, onChange, maxDate }: Props) {
   );
 }
 
-const styles = themed((colors) => ({
+const styles = styled((t) => ({
   container: {
     flexDirection: 'row',
     height: PICKER_HEIGHT,
-    backgroundColor: colors.surface,
+    backgroundColor: t.bg.surface,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: t.border.subtle,
     overflow: 'hidden',
     position: 'relative',
   },
@@ -161,10 +165,10 @@ const styles = themed((colors) => ({
     right: 0,
     top: ITEM_HEIGHT * Math.floor(VISIBLE_ITEMS / 2),
     height: ITEM_HEIGHT,
-    backgroundColor: colors.background,
+    backgroundColor: t.bg.canvas,
     borderTopWidth: 1,
     borderBottomWidth: 1,
-    borderColor: colors.divider,
+    borderColor: t.border.subtle,
     zIndex: 0,
   },
   column: {
@@ -177,11 +181,11 @@ const styles = themed((colors) => ({
   },
   itemText: {
     ...typography.body,
-    color: colors.textTertiary,
+    color: t.text.muted,
     fontSize: 16,
   },
   itemTextActive: {
-    color: colors.textPrimary,
+    color: t.text.primary,
     fontWeight: '400',
   },
 }));

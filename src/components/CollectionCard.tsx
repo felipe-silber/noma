@@ -1,7 +1,13 @@
 import React from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { themed, colors, radius, spacing, typography } from '@/theme';
+import {
+  radius,
+  spacing,
+  styled,
+  theme,
+  typography,
+} from '@/design-system';
 import { Collection } from '@/types';
 import { Avatar } from './Avatar';
 import { HeartFilledIcon } from './icons/Icons';
@@ -38,7 +44,7 @@ export function CollectionCard({ collection }: Props) {
           </Text>
         </View>
         <View style={styles.likes}>
-          <HeartFilledIcon size={12} color={colors.accent} />
+          <HeartFilledIcon size={12} color={theme.accent.ink} />
           <Text style={styles.likesText}>{collection.likes}</Text>
         </View>
       </View>
@@ -46,7 +52,7 @@ export function CollectionCard({ collection }: Props) {
   );
 }
 
-const styles = themed((colors) => ({
+const styles = styled((t) => ({
   card: {
     width: 248,
   },
@@ -61,13 +67,13 @@ const styles = themed((colors) => ({
   cover: {
     width: '100%',
     height: '100%',
-    backgroundColor: colors.surfaceAlt,
+    backgroundColor: t.bg.surfaceAlt,
   },
   countPill: {
     position: 'absolute',
     bottom: spacing.sm,
     left: spacing.sm,
-    backgroundColor: colors.overlay,
+    backgroundColor: t.overlay.scrim,
     paddingHorizontal: spacing.sm,
     paddingVertical: 4,
     borderRadius: radius.pill,
@@ -80,11 +86,11 @@ const styles = themed((colors) => ({
   title: {
     ...typography.h3,
     fontSize: 17,
-    color: colors.textPrimary,
+    color: t.text.primary,
   },
   desc: {
-    ...typography.bodySmall,
-    color: colors.textSecondary,
+    ...typography.body,
+    color: t.text.secondary,
     marginTop: 4,
   },
   footer: {
@@ -101,7 +107,7 @@ const styles = themed((colors) => ({
   },
   creatorName: {
     ...typography.caption,
-    color: colors.textSecondary,
+    color: t.text.secondary,
     fontWeight: '400',
   },
   likes: {
@@ -111,7 +117,7 @@ const styles = themed((colors) => ({
   },
   likesText: {
     ...typography.caption,
-    color: colors.textSecondary,
+    color: t.text.secondary,
     fontWeight: '400',
   },
 }));

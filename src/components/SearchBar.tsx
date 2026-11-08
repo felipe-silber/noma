@@ -1,6 +1,12 @@
 import React from 'react';
 import { View, TextInput, Pressable } from 'react-native';
-import { themed, colors, layout, radius, spacing, typography } from '@/theme';
+import {
+  radius,
+  spacing,
+  styled,
+  theme,
+  typography,
+} from '@/design-system';
 import { SearchIcon, CloseIcon } from './icons/Icons';
 
 interface Props {
@@ -16,18 +22,18 @@ export function SearchBar({ value, onChangeText, placeholder = 'Buscar...', auto
 
   return (
     <View style={styles.wrap}>
-      <SearchIcon size={18} color={colors.textTertiary} />
+      <SearchIcon size={18} color={theme.text.muted} />
       <TextInput
         autoFocus={autoFocus}
         value={value}
         onChangeText={onChangeText}
         placeholder={placeholder}
-        placeholderTextColor={colors.textTertiary}
+        placeholderTextColor={theme.text.muted}
         style={styles.input}
       />
       {value.length > 0 && (
         <Pressable onPress={onClear} hitSlop={8}>
-          <CloseIcon size={16} color={colors.textTertiary} />
+          <CloseIcon size={16} color={theme.text.muted} />
         </Pressable>
       )}
     </View>
@@ -36,14 +42,14 @@ export function SearchBar({ value, onChangeText, placeholder = 'Buscar...', auto
 
 export default SearchBar;
 
-const styles = themed((c) => ({
+const styles = styled((t) => ({
   wrap: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    backgroundColor: c.surface,
+    backgroundColor: t.bg.surface,
     borderWidth: 1,
-    borderColor: c.border,
+    borderColor: t.border.subtle,
     borderRadius: radius.pill,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
@@ -52,6 +58,6 @@ const styles = themed((c) => ({
   input: {
     flex: 1,
     ...typography.body,
-    color: c.textPrimary,
+    color: t.text.primary,
   },
 }));

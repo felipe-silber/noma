@@ -2,7 +2,13 @@ import React, { useMemo } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ScrollView, View, Text } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { themed, colors, layout, spacing, typography } from '@/theme';
+import {
+  layout,
+  spacing,
+  styled,
+  theme,
+  typography,
+} from '@/design-system';
 import { EmptyState } from '@/components/EmptyState';
 import { StarIcon } from '@/components/icons/Icons';
 import { ScreenHeader } from '@/components/ScreenHeader';
@@ -50,7 +56,7 @@ export default function UserReviewsScreen() {
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         {myReviews.length === 0 ? (
           <EmptyState
-            icon={<StarIcon size={26} color={colors.textTertiary} />}
+            icon={<StarIcon size={26} color={theme.text.muted} />}
             title="Nenhum review ainda"
             text="Os reviews publicados aparecem aqui."
             actionLabel={isMe ? 'Avaliar um lugar' : undefined}
@@ -70,8 +76,8 @@ export default function UserReviewsScreen() {
   );
 }
 
-const styles = themed((colors) => ({
-  container: { flex: 1, backgroundColor: colors.background },
+const styles = styled((t) => ({
+  container: { flex: 1, backgroundColor: t.bg.canvas },
   scroll: { paddingHorizontal: layout.screenPaddingH, paddingTop: spacing.lg },
-  empty: { ...typography.bodySmall, color: colors.textSecondary, textAlign: 'center', paddingVertical: spacing.xl },
+  empty: { ...typography.body, color: t.text.secondary, textAlign: 'center', paddingVertical: spacing.xl },
 }));

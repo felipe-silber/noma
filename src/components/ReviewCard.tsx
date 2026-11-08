@@ -1,7 +1,13 @@
 import React from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { themed, colors, radius, spacing, typography } from '@/theme';
+import {
+  radius,
+  spacing,
+  styled,
+  theme,
+  typography,
+} from '@/design-system';
 import { Review } from '@/types';
 import { Avatar } from './Avatar';
 import { CategoryRatings } from './CategoryRatings';
@@ -81,8 +87,8 @@ export function ReviewCard({ review, showPlace = true }: Props) {
         >
           <HeartIcon
             size={18}
-            color={review.likedByMe ? colors.danger : colors.textSecondary}
-            fill={review.likedByMe ? colors.danger : undefined}
+            color={review.likedByMe ? theme.status.error : theme.text.secondary}
+            fill={review.likedByMe ? theme.status.error : undefined}
           />
           <Text style={styles.actionText}>{review.likes}</Text>
         </Pressable>
@@ -91,12 +97,12 @@ export function ReviewCard({ review, showPlace = true }: Props) {
   );
 }
 
-const styles = themed((colors) => ({
+const styles = styled((t) => ({
   card: {
-    backgroundColor: colors['surface-container'] || colors.surface,
+    backgroundColor: t.bg.canvas || t.bg.surface,
     borderRadius: (radius as any).DEFAULT ?? radius.md,
     borderWidth: 0.5,
-    borderColor: colors['divider-silk'] || colors.border,
+    borderColor: t.border.subtle || t.border.subtle,
     padding: spacing.md,
     gap: spacing.md,
   },
@@ -109,38 +115,38 @@ const styles = themed((colors) => ({
     flex: 1,
   },
   userName: {
-    ...typography['headline-md'],
-    color: colors['charcoal-ink'] || colors.textPrimary,
+    ...typography.cardTitle,
+    color: t.text.primary || t.text.primary,
   },
   timestamp: {
-    ...typography['meta-data'],
-    color: colors['on-surface-variant'] || colors.textTertiary,
+    ...typography.caption,
+    color: t.text.secondary || t.text.muted,
   },
   placeRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
     padding: spacing.sm,
-    backgroundColor: colors['surface-container-low'] || colors.background,
+    backgroundColor: t.bg.surface || t.bg.canvas,
     borderRadius: (radius as any).md ?? 6,
   },
   placeImage: {
     width: 44,
     height: 44,
     borderRadius: (radius as any).sm ?? 2,
-    backgroundColor: colors.surfaceAlt,
+    backgroundColor: t.bg.surfaceAlt,
   },
   placeBody: {
     flex: 1,
   },
   placeName: {
-    ...typography['headline-md'],
+    ...typography.cardTitle,
     fontSize: 15,
-    color: colors['charcoal-ink'] || colors.textPrimary,
+    color: t.text.primary || t.text.primary,
   },
   placeMeta: {
-    ...typography['meta-data'],
-    color: colors['on-surface-variant'] || colors.textSecondary,
+    ...typography.caption,
+    color: t.text.secondary || t.text.secondary,
   },
   ratingRow: {
     flexDirection: 'row',
@@ -148,12 +154,12 @@ const styles = themed((colors) => ({
     justifyContent: 'space-between',
   },
   visitDate: {
-    ...typography['meta-data'],
-    color: colors['on-surface-variant'] || colors.textTertiary,
+    ...typography.caption,
+    color: t.text.secondary || t.text.muted,
   },
   text: {
-    ...typography['body-md'],
-    color: colors['charcoal-ink'] || colors.textPrimary,
+    ...typography.body,
+    color: t.text.primary || t.text.primary,
   },
   photos: {
     flexDirection: 'row',
@@ -163,14 +169,14 @@ const styles = themed((colors) => ({
     flex: 1,
     height: 100,
     borderRadius: (radius as any).sm ?? 2,
-    backgroundColor: colors.surfaceAlt,
+    backgroundColor: t.bg.surfaceAlt,
   },
   actions: {
     flexDirection: 'row',
     gap: spacing.xl,
     paddingTop: spacing.sm,
     borderTopWidth: 0.5,
-    borderTopColor: colors['divider-silk'] || colors.divider,
+    borderTopColor: t.border.subtle || t.border.subtle,
   },
   action: {
     flexDirection: 'row',
@@ -178,8 +184,8 @@ const styles = themed((colors) => ({
     gap: spacing.xs,
   },
   actionText: {
-    ...typography['meta-data'],
-    color: colors['on-surface-variant'] || colors.textSecondary,
+    ...typography.caption,
+    color: t.text.secondary || t.text.secondary,
     fontWeight: '400',
   },
 }));

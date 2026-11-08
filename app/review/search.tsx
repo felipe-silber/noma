@@ -10,7 +10,14 @@ import {
 } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { themed, colors, layout, radius, spacing, typography } from '@/theme';
+import {
+  layout,
+  radius,
+  spacing,
+  styled,
+  theme,
+  typography,
+} from '@/design-system';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { FriendsVisited } from '@/components/FriendsVisited';
 import { EmptyState } from '@/components/EmptyState';
@@ -195,7 +202,7 @@ export default function ReviewSearchScreen() {
         ) : results.length === 0 && !search.externalRequested ? (
           <>
             <EmptyState
-              icon={<SearchIcon size={26} color={colors.textTertiary} />}
+              icon={<SearchIcon size={26} color={theme.text.muted} />}
               title="Nenhum lugar encontrado"
               text="Tente outro nome, bairro ou endereço — ou procure fora do catálogo."
             />
@@ -227,7 +234,7 @@ export default function ReviewSearchScreen() {
             <ScreenLoader style={styles.inlineLoader} />
           ) : remote.users.length === 0 ? (
             <EmptyState
-              icon={<UserIcon size={26} color={colors.textTertiary} />}
+              icon={<UserIcon size={26} color={theme.text.muted} />}
               title={query.trim() ? 'Nenhum usuário encontrado' : 'Buscar usuários'}
               text={query.trim() ? 'Confira o @ e tente de novo.' : 'Digite o @ ou o nome de alguém.'}
             />
@@ -244,7 +251,7 @@ export default function ReviewSearchScreen() {
                     <Text style={styles.name} numberOfLines={1}>@{u.username}</Text>
                     {!!u.city && <Text style={styles.meta} numberOfLines={1}>{u.city}</Text>}
                   </View>
-                  <ChevronRightIcon size={16} color={colors.textTertiary} />
+                  <ChevronRightIcon size={16} color={theme.text.muted} />
                 </Pressable>
               ))}
             </View>
@@ -255,7 +262,7 @@ export default function ReviewSearchScreen() {
             <ScreenLoader style={styles.inlineLoader} />
           ) : remote.lists.length === 0 ? (
             <EmptyState
-              icon={<ListIcon size={26} color={colors.textTertiary} />}
+              icon={<ListIcon size={26} color={theme.text.muted} />}
               title={query.trim() ? 'Nenhuma lista encontrada' : 'Buscar listas'}
               text={query.trim() ? 'Tente outro título.' : 'Digite o nome de uma lista.'}
             />
@@ -275,7 +282,7 @@ export default function ReviewSearchScreen() {
                       {l.creator ? ` · por @${l.creator.username}` : ''}
                     </Text>
                   </View>
-                  <ChevronRightIcon size={16} color={colors.textTertiary} />
+                  <ChevronRightIcon size={16} color={theme.text.muted} />
                 </Pressable>
               ))}
             </View>
@@ -308,9 +315,9 @@ function ExternalSearchButton({
       onPress={search.requestExternal}
       style={({ pressed }) => [styles.moreRow, { opacity: pressed ? 0.8 : 1 }]}
     >
-      <GlobeIcon size={16} color={colors.textSecondary} />
+      <GlobeIcon size={16} color={theme.text.secondary} />
       <Text style={styles.moreLabel}>Ver mais lugares</Text>
-      <ChevronRightIcon size={16} color={colors.textTertiary} />
+      <ChevronRightIcon size={16} color={theme.text.muted} />
     </Pressable>
   );
 }
@@ -358,9 +365,9 @@ function ExternalResults({
               <Text style={styles.externalHint}>Ainda sem avaliações na noma</Text>
             </View>
             {search.resolvingId === suggestion.externalId ? (
-              <ActivityIndicator size="small" color={colors.textTertiary} />
+              <ActivityIndicator size="small" color={theme.text.muted} />
             ) : (
-              <ChevronRightIcon size={16} color={colors.textTertiary} />
+              <ChevronRightIcon size={16} color={theme.text.muted} />
             )}
           </Pressable>
         ))}
@@ -369,7 +376,7 @@ function ExternalResults({
   );
 }
 
-const styles = themed((colors) => ({
+const styles = styled((t) => ({
   moreRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -379,13 +386,13 @@ const styles = themed((colors) => ({
     marginTop: spacing.sm,
     borderRadius: radius.sm,
     borderWidth: 0.5,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    borderColor: t.border.subtle,
+    backgroundColor: t.bg.surface,
   },
   moreLabel: {
-    ...typography['body-lg'],
+    ...typography.bodyLg,
     fontWeight: '400',
-    color: colors.textPrimary,
+    color: t.text.primary,
     flex: 1,
   },
   externalBlock: {
@@ -393,23 +400,23 @@ const styles = themed((colors) => ({
     gap: spacing.sm,
   },
   externalTitle: {
-    ...typography['label-caps'],
-    color: colors.textTertiary,
+    ...typography.micro,
+    color: t.text.muted,
   },
   externalEmpty: {
-    ...typography['body-md'],
-    color: colors.textTertiary,
+    ...typography.body,
+    color: t.text.muted,
     paddingVertical: spacing.sm,
   },
   externalHint: {
-    ...typography['meta-data'],
+    ...typography.caption,
     fontSize: 11,
-    color: colors.textTertiary,
+    color: t.text.muted,
     marginTop: 2,
   },
   container: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: t.bg.canvas,
   },
   // Breathing room around the search field — same rhythm as the Explore tab.
   searchWrap: {
@@ -429,7 +436,7 @@ const styles = themed((colors) => ({
     marginBottom: spacing.md,
     padding: 4,
     borderRadius: radius.pill,
-    backgroundColor: colors.surfaceAlt,
+    backgroundColor: t.bg.surfaceAlt,
   },
   tab: {
     flex: 1,
@@ -439,11 +446,11 @@ const styles = themed((colors) => ({
     borderRadius: radius.pill,
   },
   tabActive: {
-    backgroundColor: colors.bordeaux ?? colors.accent,
+    backgroundColor: t.accent.ink,
   },
   tabLabel: {
-    ...typography.bodySmall,
-    color: colors.textSecondary,
+    ...typography.body,
+    color: t.text.secondary,
     fontWeight: '400',
   },
   tabLabelActive: {
@@ -453,41 +460,41 @@ const styles = themed((colors) => ({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    backgroundColor: colors.surface,
+    backgroundColor: t.bg.surface,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: t.border.subtle,
     padding: spacing.sm,
   },
   listCover: {
     width: 52,
     height: 52,
     borderRadius: radius.sm,
-    backgroundColor: colors.surfaceAlt,
+    backgroundColor: t.bg.surfaceAlt,
   },
   // Dentro do ScrollView não há altura para centralizar com flex.
   inlineLoader: {
     minHeight: 320,
   },
   count: {
-    ...typography.overline,
-    color: colors.textTertiary,
+    ...typography.micro,
+    color: t.text.muted,
     marginBottom: spacing.sm,
   },
   row: {
     flexDirection: 'row',
     gap: spacing.md,
-    backgroundColor: colors.surface,
+    backgroundColor: t.bg.surface,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: t.border.subtle,
     padding: spacing.sm,
   },
   image: {
     width: 72,
     height: 72,
     borderRadius: radius.sm,
-    backgroundColor: colors.surfaceAlt,
+    backgroundColor: t.bg.surfaceAlt,
   },
   body: {
     flex: 1,
@@ -500,11 +507,11 @@ const styles = themed((colors) => ({
   name: {
     ...typography.h3,
     fontSize: 15,
-    color: colors.textPrimary,
+    color: t.text.primary,
   },
   meta: {
     ...typography.caption,
-    color: colors.textSecondary,
+    color: t.text.secondary,
   },
   footer: {
     flexDirection: 'row',
@@ -519,8 +526,8 @@ const styles = themed((colors) => ({
   },
   // Same treatment as the rating in "Seus reviews" (CompactReviewCard).
   ratingText: {
-    ...typography['meta-data'],
-    color: colors['charcoal-ink'] || colors.textPrimary,
+    ...typography.caption,
+    color: t.text.primary || t.text.primary,
     fontSize: 12,
   },
   distance: {
@@ -531,7 +538,7 @@ const styles = themed((colors) => ({
   },
   distanceText: {
     ...typography.caption,
-    color: colors.textTertiary,
+    color: t.text.muted,
     flex: 1,
   },
 }));

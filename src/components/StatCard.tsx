@@ -1,6 +1,11 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { themed, colors, radius, spacing, typography } from '@/theme';
+import {
+  radius,
+  spacing,
+  styled,
+  typography,
+} from '@/design-system';
 
 interface Props {
   label: string;
@@ -18,30 +23,30 @@ export function StatCard({ label, value, caption }: Props) {
   );
 }
 
-const styles = themed((colors) => ({
+const styles = styled((t) => ({
   card: {
     flex: 1,
-    backgroundColor: colors.surface,
+    backgroundColor: t.bg.surface,
     borderRadius: radius.md,
     padding: spacing.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: t.border.subtle,
     minHeight: 80,
     justifyContent: 'space-between',
   },
   label: {
-    ...typography.overline,
-    color: colors.textTertiary,
+    ...typography.micro,
+    color: t.text.muted,
   },
   value: {
     ...typography.h1,
     fontSize: 26,
-    color: colors.textPrimary,
+    color: t.text.primary,
     marginTop: spacing.xs,
   },
   caption: {
     ...typography.caption,
-    color: colors.textSecondary,
+    color: t.text.secondary,
     marginTop: 2,
   },
 }));

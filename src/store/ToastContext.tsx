@@ -1,7 +1,11 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { themed, radius, spacing, typography } from '@/theme';
+import {
+  spacing,
+  styled,
+  typography,
+} from '@/design-system';
 import { CheckIcon, CloseIcon } from '@/components/icons/Icons';
 
 type ToastVariant = 'success' | 'error' | 'info';
@@ -145,7 +149,7 @@ export function useToast(): ToastApi {
   return ctx;
 }
 
-const styles = themed((colors) => ({
+const styles = styled((t) => ({
   wrap: {
     position: 'absolute',
     left: spacing.lg,
@@ -158,7 +162,7 @@ const styles = themed((colors) => ({
     gap: spacing.lg,
     maxWidth: 460,
     width: '100%',
-    backgroundColor: colors.surfaceDark,
+    backgroundColor: t.text.primary,
     borderRadius: 18,
     paddingVertical: spacing.lg,
     paddingHorizontal: spacing.xl,
@@ -171,7 +175,7 @@ const styles = themed((colors) => ({
     }),
   },
   toastError: {
-    backgroundColor: colors.danger,
+    backgroundColor: t.status.error,
   },
   icon: {
     width: 28,
@@ -182,16 +186,16 @@ const styles = themed((colors) => ({
     backgroundColor: 'rgba(255,255,255,0.22)',
   },
   message: {
-    ...typography['body-lg'],
+    ...typography.bodyLg,
     fontSize: 15,
     lineHeight: 21,
-    color: colors.textInverse,
+    color: t.bg.surface,
     flex: 1,
   },
   action: {
-    ...typography['body-lg'],
+    ...typography.bodyLg,
     fontSize: 14,
-    color: colors.textInverse,
+    color: t.bg.surface,
     fontWeight: '400',
     textDecorationLine: 'underline',
   },

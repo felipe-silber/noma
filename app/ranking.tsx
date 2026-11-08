@@ -2,7 +2,13 @@ import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { themed, colors, layout, spacing, typography } from '@/theme';
+import {
+  layout,
+  spacing,
+  styled,
+  theme,
+  typography,
+} from '@/design-system';
 import { Avatar } from '@/components/Avatar';
 import { EmptyState } from '@/components/EmptyState';
 import { ScreenHeader } from '@/components/ScreenHeader';
@@ -186,9 +192,9 @@ export default function RankingScreen() {
           onPress={() => router.push('/location-search')}
           style={({ pressed }) => [styles.locationBtn, { opacity: pressed ? 0.8 : 1 }]}
         >
-          <MapPinIcon size={15} color={colors.primary ?? colors.bordeaux} />
+          <MapPinIcon size={15} color={theme.accent.ink} />
           <Text style={styles.locationName} numberOfLines={1}>{location.name}</Text>
-          <ChevronRightIcon size={15} color={colors.textTertiary} />
+          <ChevronRightIcon size={15} color={theme.text.muted} />
         </Pressable>
 
         <View style={styles.segment}>
@@ -245,7 +251,7 @@ export default function RankingScreen() {
         {isEmpty ? (
           <View style={styles.list}>
             <EmptyState
-              icon={<TrophyIcon size={26} color={colors.textTertiary} />}
+              icon={<TrophyIcon size={26} color={theme.text.muted} />}
               title="Sem ranking por aqui"
               text="Escolha outra região ou período para ver as posições."
             />
@@ -276,7 +282,7 @@ export default function RankingScreen() {
                         </Text>
                       </View>
                       <View style={styles.friendScore}>
-                        <StarIcon size={13} color={colors.star} />
+                        <StarIcon size={13} color={theme.rating.fill} />
                         <Text style={styles.friendScoreText}>{f.averageRating.toFixed(1)}</Text>
                       </View>
                     </Pressable>
@@ -289,10 +295,10 @@ export default function RankingScreen() {
   );
 }
 
-const styles = themed((colors) => ({
+const styles = styled((t) => ({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: t.bg.canvas,
   },
   scroll: {
     paddingBottom: spacing['5xl'],
@@ -312,15 +318,15 @@ const styles = themed((colors) => ({
     paddingVertical: 6,
   },
   locationName: {
-    ...typography['body-lg'],
+    ...typography.bodyLg,
     fontSize: 17,
-    color: colors['charcoal-ink'] ?? colors.textPrimary,
+    color: t.text.primary,
   },
   segment: {
     flexDirection: 'row',
     padding: 3,
     borderRadius: 999,
-    backgroundColor: colors['surface-container'] ?? colors.surfaceAlt,
+    backgroundColor: t.bg.surfaceAlt,
   },
   segmentItem: {
     flex: 1,
@@ -329,12 +335,12 @@ const styles = themed((colors) => ({
     borderRadius: 999,
   },
   segmentItemOn: {
-    backgroundColor: colors.primary ?? colors.bordeaux,
+    backgroundColor: t.accent.ink,
   },
   segmentText: {
-    ...typography['body-md'],
+    ...typography.body,
     fontSize: 13,
-    color: colors['on-surface-variant'] ?? colors.textSecondary,
+    color: t.text.secondary,
   },
   segmentTextOn: {
     color: '#FFFFFF',
@@ -348,19 +354,19 @@ const styles = themed((colors) => ({
     paddingVertical: 6,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: colors['divider-silk'] ?? colors.border,
+    borderColor: t.border.subtle,
   },
   periodChipOn: {
-    borderColor: colors.primary ?? colors.bordeaux,
-    backgroundColor: colors.bordeauxSoft ?? colors.surfaceAlt,
+    borderColor: t.accent.ink,
+    backgroundColor: t.accent.subtle ?? t.bg.surfaceAlt,
   },
   periodText: {
-    ...typography['meta-data'],
+    ...typography.caption,
     fontSize: 12,
-    color: colors['on-surface-variant'] ?? colors.textSecondary,
+    color: t.text.secondary,
   },
   periodTextOn: {
-    color: colors.primary ?? colors.bordeaux,
+    color: t.accent.ink,
   },
 
   // ---- pódio ----
@@ -377,15 +383,15 @@ const styles = themed((colors) => ({
     gap: 4,
   },
   podiumName: {
-    ...typography['body-lg'],
+    ...typography.bodyLg,
     fontSize: 13,
     textAlign: 'center',
-    color: colors['charcoal-ink'] ?? colors.textPrimary,
+    color: t.text.primary,
   },
   podiumSub: {
-    ...typography['meta-data'],
+    ...typography.caption,
     fontSize: 11,
-    color: colors.textTertiary,
+    color: t.text.muted,
   },
   podiumBar: {
     alignSelf: 'stretch',
@@ -397,7 +403,7 @@ const styles = themed((colors) => ({
     marginTop: 4,
   },
   podiumRank: {
-    ...typography['display-hero'],
+    ...typography.display,
     fontSize: 22,
     color: '#FFFFFF',
   },
@@ -415,26 +421,26 @@ const styles = themed((colors) => ({
     padding: spacing.md,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: colors['divider-silk'] ?? colors.border,
-    backgroundColor: colors['surface-container-lowest'] ?? colors.surface,
+    borderColor: t.border.subtle,
+    backgroundColor: t.bg.surface,
   },
   friendRank: {
-    ...typography['display-hero'],
+    ...typography.display,
     fontSize: 17,
     minWidth: 20,
     textAlign: 'center',
-    color: colors['outline-variant'] ?? colors.textTertiary,
+    color: t.border.subtle,
   },
   friendName: {
-    ...typography['body-lg'],
+    ...typography.bodyLg,
     fontSize: 15,
-    color: colors['charcoal-ink'] ?? colors.textPrimary,
+    color: t.text.primary,
   },
   friendMeta: {
-    ...typography['meta-data'],
+    ...typography.caption,
     fontSize: 12.5,
     marginTop: 2,
-    color: colors['on-surface-variant'] ?? colors.textSecondary,
+    color: t.text.secondary,
   },
   friendScore: {
     flexDirection: 'row',
@@ -442,8 +448,8 @@ const styles = themed((colors) => ({
     gap: 4,
   },
   friendScoreText: {
-    ...typography['body-lg'],
+    ...typography.bodyLg,
     fontSize: 15,
-    color: colors['charcoal-ink'] ?? colors.textPrimary,
+    color: t.text.primary,
   },
 }));

@@ -1,6 +1,11 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { themed, colors, radius, spacing, typography } from '@/theme';
+import {
+  radius,
+  spacing,
+  styled,
+  typography,
+} from '@/design-system';
 import { Badge as BadgeType } from '@/types';
 
 interface Props {
@@ -20,14 +25,14 @@ export function BadgeChip({ badge, earned = true }: Props) {
   );
 }
 
-const styles = themed((colors) => ({
+const styles = styled((t) => ({
   chip: {
     width: 130,
     padding: spacing.md,
-    borderRadius: (radius as any).md ?? 6,
-    backgroundColor: colors['surface-container'] || colors.surface,
+    borderRadius: radius.sm,
+    backgroundColor: t.bg.surface,
     borderWidth: 0.5,
-    borderColor: colors['divider-silk'] || colors.border,
+    borderColor: t.border.subtle,
     alignItems: 'center',
     gap: 6,
   },
@@ -35,24 +40,24 @@ const styles = themed((colors) => ({
     width: 40,
     height: 40,
     borderRadius: 6,
-    backgroundColor: colors['primary-fixed'] || colors.accentSoft,
+    backgroundColor: t.accent.subtle,
     alignItems: 'center',
     justifyContent: 'center',
   },
   iconText: {
-    ...typography['headline-md'],
+    ...typography.cardTitle,
     fontSize: 16,
-    color: colors.bordeaux || colors.accentDark,
+    color: t.accent.ink || t.accent.strong,
   },
   label: {
-    ...typography['label-caps'],
+    ...typography.micro,
     fontSize: 11,
-    color: colors['charcoal-ink'] || colors.textPrimary,
+    color: t.text.primary || t.text.primary,
     textAlign: 'center',
   },
   desc: {
-    ...typography['meta-data'],
-    color: colors['on-surface-variant'] || colors.textSecondary,
+    ...typography.caption,
+    color: t.text.secondary || t.text.secondary,
     textAlign: 'center',
     lineHeight: 14,
   },

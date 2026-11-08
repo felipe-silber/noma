@@ -2,7 +2,13 @@ import React, { useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { themed, colors, layout, radius, spacing, typography } from '@/theme';
+import {
+  layout,
+  radius,
+  spacing,
+  styled,
+  typography,
+} from '@/design-system';
 import { ActivityChart } from '@/components/ActivityChart';
 import { CuisineBar } from '@/components/CuisineBar';
 import { ScreenHeader } from '@/components/ScreenHeader';
@@ -419,10 +425,10 @@ export default function StatsScreen() {
   );
 }
 
-const styles = themed((colors) => ({
+const styles = styled((t) => ({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: t.bg.canvas,
   },
   scroll: {
     paddingHorizontal: layout.screenPaddingH,
@@ -434,11 +440,11 @@ const styles = themed((colors) => ({
   introTitle: {
     ...typography.h1,
     fontSize: 26,
-    color: colors.textPrimary,
+    color: t.text.primary,
   },
   introText: {
-    ...typography.bodySmall,
-    color: colors.textSecondary,
+    ...typography.body,
+    color: t.text.secondary,
     marginTop: 2,
   },
   section: {
@@ -452,21 +458,21 @@ const styles = themed((colors) => ({
   bigStat: {
     width: '47.8%',
     flexGrow: 1,
-    backgroundColor: colors.surface,
+    backgroundColor: t.bg.surface,
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: t.border.subtle,
     padding: spacing.lg,
     alignItems: 'flex-start',
   },
   bigValue: {
     ...typography.display,
     fontSize: 34,
-    color: colors.textPrimary,
+    color: t.text.primary,
   },
   bigLabel: {
-    ...typography.bodySmall,
-    color: colors.textSecondary,
+    ...typography.body,
+    color: t.text.secondary,
     marginTop: 2,
   },
   habitRow: {
@@ -475,40 +481,40 @@ const styles = themed((colors) => ({
   },
   habitCard: {
     flex: 1,
-    backgroundColor: colors.surface,
+    backgroundColor: t.bg.surface,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: t.border.subtle,
     padding: spacing.md,
     gap: 2,
   },
   habitValue: {
     ...typography.h2,
     fontSize: 19,
-    color: colors.textPrimary,
+    color: t.text.primary,
   },
   habitLabel: {
     ...typography.caption,
-    color: colors.textSecondary,
+    color: t.text.secondary,
   },
   chartWrap: {
-    backgroundColor: colors.surface,
+    backgroundColor: t.bg.surface,
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: t.border.subtle,
     padding: spacing.lg,
   },
   rankCard: {
-    backgroundColor: colors.surface,
+    backgroundColor: t.bg.surface,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: t.border.subtle,
     padding: spacing.md,
   },
   rankTitle: {
     ...typography.h3,
     fontSize: 14,
-    color: colors.textPrimary,
+    color: t.text.primary,
     marginBottom: spacing.xs,
   },
   rankRow: {
@@ -519,22 +525,22 @@ const styles = themed((colors) => ({
   },
   rankNum: {
     ...typography.h3,
-    color: colors.textTertiary,
+    color: t.text.muted,
     width: 18,
     fontSize: 13,
   },
   rankName: {
-    ...typography.bodySmall,
-    color: colors.textPrimary,
+    ...typography.body,
+    color: t.text.primary,
     fontWeight: '400',
   },
   rankMeta: {
     ...typography.caption,
-    color: colors.textSecondary,
+    color: t.text.secondary,
   },
   rankRating: {
     ...typography.h3,
-    color: colors.star,
+    color: t.rating.fill,
     fontSize: 14,
   },
   nbRow: {
@@ -543,25 +549,25 @@ const styles = themed((colors) => ({
     gap: spacing.md,
   },
   nbLabel: {
-    ...typography.bodySmall,
-    color: colors.textPrimary,
+    ...typography.body,
+    color: t.text.primary,
     width: 110,
   },
   nbTrack: {
     flex: 1,
     height: 8,
     borderRadius: radius.pill,
-    backgroundColor: colors.surfaceAlt,
+    backgroundColor: t.bg.surfaceAlt,
     overflow: 'hidden',
   },
   nbFill: {
     height: '100%',
-    backgroundColor: colors.olive,
+    backgroundColor: t.status.success,
     borderRadius: radius.pill,
   },
   nbCount: {
     ...typography.caption,
-    color: colors.textSecondary,
+    color: t.text.secondary,
     width: 24,
     textAlign: 'right',
     fontWeight: '400',
@@ -572,8 +578,8 @@ const styles = themed((colors) => ({
     gap: spacing.md,
   },
   distLabel: {
-    ...typography.bodySmall,
-    color: colors.textPrimary,
+    ...typography.body,
+    color: t.text.primary,
     width: 32,
     fontWeight: '400',
   },
@@ -581,17 +587,17 @@ const styles = themed((colors) => ({
     flex: 1,
     height: 8,
     borderRadius: radius.pill,
-    backgroundColor: colors.surfaceAlt,
+    backgroundColor: t.bg.surfaceAlt,
     overflow: 'hidden',
   },
   distFill: {
     height: '100%',
-    backgroundColor: colors.star,
+    backgroundColor: t.rating.fill,
     borderRadius: radius.pill,
   },
   distCount: {
     ...typography.caption,
-    color: colors.textSecondary,
+    color: t.text.secondary,
     width: 24,
     textAlign: 'right',
     fontWeight: '400',
@@ -608,7 +614,7 @@ const styles = themed((colors) => ({
   },
   trendValue: {
     ...typography.caption,
-    color: colors.textPrimary,
+    color: t.text.primary,
     fontWeight: '400',
     marginBottom: 4,
   },
@@ -620,20 +626,20 @@ const styles = themed((colors) => ({
   },
   trendBar: {
     width: '55%',
-    backgroundColor: colors.accent,
+    backgroundColor: t.accent.ink,
     borderTopLeftRadius: radius.sm,
     borderTopRightRadius: radius.sm,
   },
   peopleBar: {
-    backgroundColor: colors.olive,
+    backgroundColor: t.status.success,
   },
   emptyText: {
-    ...typography.bodySmall,
-    color: colors.textSecondary,
+    ...typography.body,
+    color: t.text.secondary,
   },
   trendMonth: {
     ...typography.caption,
-    color: colors.textSecondary,
+    color: t.text.secondary,
     marginTop: 6,
   },
 }));

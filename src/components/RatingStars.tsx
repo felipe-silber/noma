@@ -1,6 +1,10 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { themed, colors, typography } from '@/theme';
+import {
+  styled,
+  theme,
+  typography,
+} from '@/design-system';
 import { StarHalfIcon, StarIcon, StarOutline } from './icons/Icons';
 
 interface Props {
@@ -34,9 +38,9 @@ export function RatingStars({
     const half = !filled && value >= i + 0.5;
     return half ? 'half' : filled ? 'full' : 'empty';
   });
-  const activeStarColor = starColor ?? colors.star;
-  const trackColor = emptyColor ?? colors.starTrack ?? colors.textTertiary;
-  const activeNumberColor = numberColor ?? colors['charcoal-ink'] ?? colors.textPrimary;
+  const activeStarColor = starColor ?? theme.rating.fill;
+  const trackColor = emptyColor ?? theme.rating.track ?? theme.text.muted;
+  const activeNumberColor = numberColor ?? theme.text.primary;
 
   return (
     <View style={styles.row}>
@@ -79,7 +83,7 @@ export function RatingStars({
   );
 }
 
-const styles = themed((colors) => ({
+const styles = styled((t) => ({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -90,17 +94,17 @@ const styles = themed((colors) => ({
     alignItems: 'center',
   },
   number: {
-    ...typography['headline-md'],
-    color: colors['charcoal-ink'] || colors.textPrimary,
+    ...typography.cardTitle,
+    color: t.text.primary || t.text.primary,
   },
   // Same treatment as the rating in the review cards (CompactReviewCard).
   numberMeta: {
-    ...typography['meta-data'],
+    ...typography.caption,
     fontSize: 12,
-    color: colors['charcoal-ink'] || colors.textPrimary,
+    color: t.text.primary || t.text.primary,
   },
   count: {
-    color: colors['on-surface-variant'] || colors.textTertiary,
+    color: t.text.secondary || t.text.muted,
     fontWeight: '400',
   },
 }));

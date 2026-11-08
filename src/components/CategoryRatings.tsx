@@ -1,6 +1,11 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { themed, colors, spacing, typography } from '@/theme';
+import {
+  spacing,
+  styled,
+  theme,
+  typography,
+} from '@/design-system';
 import { PlateIcon, ClocheIcon, GlassIcon } from './icons/Icons';
 
 interface Props {
@@ -17,7 +22,7 @@ export function CategoryRatings({ food, service, atmosphere, compact }: Props) {
     { key: 'atmosphere', label: 'Ambiente', value: atmosphere ?? 0 },
   ];
 
-  const accent = colors.bordeaux ?? colors.accent;
+  const accent = theme.accent.ink;
 
   return (
     <View style={[styles.row, compact && styles.rowCompact]}>
@@ -37,7 +42,7 @@ export function CategoryRatings({ food, service, atmosphere, compact }: Props) {
   );
 }
 
-const styles = themed((colors) => ({
+const styles = styled((t) => ({
   row: {
     flexDirection: 'row',
     gap: spacing.sm,
@@ -51,7 +56,7 @@ const styles = themed((colors) => ({
     alignItems: 'center',
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.xs,
-    backgroundColor: colors.background,
+    backgroundColor: t.bg.canvas,
     borderRadius: 8,
     gap: 4,
   },
@@ -61,18 +66,18 @@ const styles = themed((colors) => ({
     borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.accentSoft || colors.surfaceAlt,
+    backgroundColor: t.accent.subtle || t.bg.surfaceAlt,
     marginBottom: 2,
   },
   label: {
     ...typography.caption,
-    color: colors.textSecondary,
+    color: t.text.secondary,
     fontSize: 12,
     textAlign: 'center',
   },
   value: {
     ...typography.h3,
-    color: colors.textPrimary,
+    color: t.text.primary,
     fontSize: 18,
     textAlign: 'center',
   },

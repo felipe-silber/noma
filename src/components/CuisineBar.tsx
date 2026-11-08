@@ -1,6 +1,11 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { themed, colors, radius, spacing, typography } from '@/theme';
+import {
+  radius,
+  spacing,
+  styled,
+  typography,
+} from '@/design-system';
 import { CuisineType } from '@/types';
 import { cuisineLabel } from '@/utils/format';
 
@@ -29,7 +34,7 @@ export function CuisineBar({ data }: Props) {
   );
 }
 
-const styles = themed((colors) => ({
+const styles = styled((t) => ({
   container: {
     gap: spacing.sm,
   },
@@ -39,25 +44,25 @@ const styles = themed((colors) => ({
     gap: spacing.md,
   },
   label: {
-    ...typography.bodySmall,
-    color: colors.textPrimary,
+    ...typography.body,
+    color: t.text.primary,
     width: 110,
   },
   barTrack: {
     flex: 1,
     height: 8,
     borderRadius: radius.pill,
-    backgroundColor: colors.surfaceAlt,
+    backgroundColor: t.bg.surfaceAlt,
     overflow: 'hidden',
   },
   barFill: {
     height: '100%',
-    backgroundColor: colors.accent,
+    backgroundColor: t.accent.ink,
     borderRadius: radius.pill,
   },
   count: {
     ...typography.caption,
-    color: colors.textSecondary,
+    color: t.text.secondary,
     width: 24,
     textAlign: 'right',
     fontWeight: '400',

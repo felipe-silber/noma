@@ -2,7 +2,14 @@ import React, { useState } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { themed, colors, layout, radius, spacing, typography } from '@/theme';
+import {
+  layout,
+  radius,
+  spacing,
+  styled,
+  theme,
+  typography,
+} from '@/design-system';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { CheckIcon } from '@/components/icons/Icons';
 import { placesService } from '@/api';
@@ -89,7 +96,7 @@ export default function ReportPlaceScreen() {
             value={message}
             onChangeText={setMessage}
             placeholder="Ex.: o telefone mudou, abre só à noite, mudou de endereço…"
-            placeholderTextColor={colors.textTertiary}
+            placeholderTextColor={theme.text.muted}
             style={styles.input}
             multiline
             maxLength={500}
@@ -100,12 +107,12 @@ export default function ReportPlaceScreen() {
   );
 }
 
-const styles = themed((colors) => ({
-  container: { flex: 1, backgroundColor: colors.background },
+const styles = styled((t) => ({
+  container: { flex: 1, backgroundColor: t.bg.canvas },
   scroll: { paddingHorizontal: layout.screenPaddingH, paddingTop: spacing.lg, paddingBottom: spacing['4xl'] },
-  send: { ...typography['body-lg'], fontSize: 15, fontWeight: '400', color: colors.bordeaux ?? colors.accent },
-  placeName: { ...typography['headline-md'], color: colors['charcoal-ink'] ?? colors.textPrimary, marginBottom: spacing.lg },
-  label: { ...typography.overline, color: colors.textTertiary, marginBottom: spacing.sm },
+  send: { ...typography.bodyLg, fontSize: 15, fontWeight: '400', color: t.accent.ink },
+  placeName: { ...typography.cardTitle, color: t.text.primary, marginBottom: spacing.lg },
+  label: { ...typography.micro, color: t.text.muted, marginBottom: spacing.sm },
   option: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -113,31 +120,31 @@ const styles = themed((colors) => ({
     padding: spacing.lg,
     borderRadius: radius.lg,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    borderColor: t.border.subtle,
+    backgroundColor: t.bg.surface,
   },
-  optionActive: { borderColor: colors.bordeaux ?? colors.accent },
-  optionLabel: { ...typography['body-lg'], fontWeight: '400', color: colors['charcoal-ink'] ?? colors.textPrimary },
-  optionHint: { ...typography.bodySmall, color: colors.textSecondary, marginTop: 2 },
+  optionActive: { borderColor: t.accent.ink },
+  optionLabel: { ...typography.bodyLg, fontWeight: '400', color: t.text.primary },
+  optionHint: { ...typography.body, color: t.text.secondary, marginTop: 2 },
   radio: {
     width: 22,
     height: 22,
     borderRadius: 11,
     borderWidth: 1.5,
-    borderColor: colors.borderStrong ?? colors.border,
+    borderColor: t.border.strong ?? t.border.subtle,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  radioActive: { backgroundColor: colors.bordeaux ?? colors.accent, borderColor: colors.bordeaux ?? colors.accent },
+  radioActive: { backgroundColor: t.accent.ink, borderColor: t.accent.ink },
   input: {
     ...typography.body,
-    color: colors.textPrimary,
+    color: t.text.primary,
     minHeight: 110,
     textAlignVertical: 'top',
     padding: spacing.md,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    borderColor: t.border.subtle,
+    backgroundColor: t.bg.surface,
   },
 }));

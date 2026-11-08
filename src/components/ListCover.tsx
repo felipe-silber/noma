@@ -1,6 +1,8 @@
 import React from 'react';
 import { Image, StyleProp, View, ViewStyle } from 'react-native';
-import { themed } from '@/theme';
+import {
+  styled,
+} from '@/design-system';
 
 /** No máximo quatro fotos entram na montagem. */
 const MAX_TILES = 4;
@@ -56,11 +58,11 @@ export function ListCover({ coverImage, images, style }: Props) {
   return <View style={[styles.frame, style]}>{content}</View>;
 }
 
-const styles = themed((colors) => ({
+const styles = styled((t) => ({
   // O fundo aparece nos 2px entre as fotos e serve de divisória.
   frame: {
     overflow: 'hidden',
-    backgroundColor: colors.surfaceAlt,
+    backgroundColor: t.bg.surfaceAlt,
   },
   fill: {
     position: 'absolute',
@@ -80,6 +82,6 @@ const styles = themed((colors) => ({
   },
   tile: {
     flex: 1,
-    backgroundColor: colors.surfaceAlt,
+    backgroundColor: t.bg.surfaceAlt,
   },
 }));

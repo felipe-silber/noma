@@ -1,6 +1,12 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
-import { themed, colors, radius, spacing, typography } from '@/theme';
+import {
+  radius,
+  spacing,
+  styled,
+  theme,
+  typography,
+} from '@/design-system';
 import { Companion, User } from '@/types';
 import { Avatar } from './Avatar';
 import SearchBar from './SearchBar';
@@ -114,7 +120,7 @@ export function CompanionPicker({ value, onChange, size = 48 }: Props) {
           >
             <Avatar uri={c.avatar} size={size} bordered />
             <View style={styles.removeBadge}>
-              <CloseIcon size={9} color={colors.textInverse} />
+              <CloseIcon size={9} color={theme.bg.surface} />
             </View>
           </Pressable>
         ))}
@@ -126,7 +132,7 @@ export function CompanionPicker({ value, onChange, size = 48 }: Props) {
             { width: size, height: size, borderRadius: size / 2, opacity: pressed ? 0.7 : 1 },
           ]}
         >
-          <PlusIcon size={18} color={colors.bordeaux ?? colors.accent} />
+          <PlusIcon size={18} color={theme.accent.ink} />
         </Pressable>
       </View>
 
@@ -141,7 +147,7 @@ export function CompanionPicker({ value, onChange, size = 48 }: Props) {
           />
           <View style={styles.results}>
             {searching ? (
-              <ActivityIndicator style={styles.loader} color={colors.bordeaux ?? colors.accent} />
+              <ActivityIndicator style={styles.loader} color={theme.accent.ink} />
             ) : results.length === 0 ? (
               <Text style={styles.empty}>
                 {term
@@ -172,7 +178,7 @@ export function CompanionPicker({ value, onChange, size = 48 }: Props) {
 
 export default CompanionPicker;
 
-const styles = themed((colors) => ({
+const styles = styled((t) => ({
   wrap: {
     gap: spacing.md,
   },
@@ -192,19 +198,19 @@ const styles = themed((colors) => ({
     width: 18,
     height: 18,
     borderRadius: 9,
-    backgroundColor: colors.bordeaux ?? colors.accent,
+    backgroundColor: t.accent.ink,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2,
-    borderColor: colors.background,
+    borderColor: t.bg.canvas,
   },
   addCircle: {
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1.5,
     borderStyle: 'dashed',
-    borderColor: colors.bordeaux ?? colors.accent,
-    backgroundColor: colors.surface,
+    borderColor: t.accent.ink,
+    backgroundColor: t.bg.surface,
   },
   searchBlock: {
     gap: spacing.sm,
@@ -221,23 +227,23 @@ const styles = themed((colors) => ({
     gap: spacing.md,
     paddingVertical: spacing.sm,
     paddingHorizontal: spacing.md,
-    backgroundColor: colors.surface,
+    backgroundColor: t.bg.surface,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: t.border.subtle,
   },
   resultName: {
-    ...typography.bodySmall,
-    color: colors.textPrimary,
+    ...typography.body,
+    color: t.text.primary,
     fontWeight: '400',
   },
   resultHandle: {
     ...typography.caption,
-    color: colors.textSecondary,
+    color: t.text.secondary,
   },
   empty: {
     ...typography.caption,
-    color: colors.textTertiary,
+    color: t.text.muted,
     paddingVertical: spacing.sm,
   },
 }));

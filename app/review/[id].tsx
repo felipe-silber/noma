@@ -12,7 +12,14 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { themed, colors, layout, radius, spacing, typography } from '@/theme';
+import {
+  layout,
+  radius,
+  spacing,
+  styled,
+  theme,
+  typography,
+} from '@/design-system';
 import { Avatar } from '@/components/Avatar';
 import { EmptyState } from '@/components/EmptyState';
 import { PlaceImage, RestaurantImage } from '@/components/RestaurantImage';
@@ -175,10 +182,10 @@ export default function ReviewDetailScreen() {
         <View style={{ height: insets.top }} />
         <ScreenHeader showBack title="Avaliação" />
         {loading ? (
-          <ActivityIndicator style={{ marginTop: spacing['4xl'] }} color={colors.bordeaux} />
+          <ActivityIndicator style={{ marginTop: spacing['4xl'] }} color={theme.accent.ink} />
         ) : (
           <EmptyState
-            icon={<StarIcon size={26} color={colors.textTertiary} />}
+            icon={<StarIcon size={26} color={theme.text.muted} />}
             title="Review não encontrado"
             text="Ele pode ter sido removido pelo autor."
           />
@@ -398,9 +405,9 @@ function ReviewDetail({
           accessibilityLabel={liked ? 'Remover curtida' : 'Curtir'}
         >
           {liked ? (
-            <HeartFilledIcon size={20} color={colors.primary ?? colors.bordeaux} />
+            <HeartFilledIcon size={20} color={theme.accent.ink} />
           ) : (
-            <HeartIcon size={20} color={colors.primary ?? colors.bordeaux} />
+            <HeartIcon size={20} color={theme.accent.ink} />
           )}
           <Text style={styles.likesText}>{review.likes} curtidas</Text>
         </Pressable>
@@ -447,7 +454,7 @@ function CompanionRow({ companion }: { companion: Companion }) {
   );
 }
 
-const styles = themed((colors) => ({
+const styles = styled((t) => ({
   // ---- cabeçalho da avaliação ----
   authorRow: {
     flexDirection: 'row',
@@ -456,10 +463,10 @@ const styles = themed((colors) => ({
     marginTop: spacing.lg,
   },
   authorDate: {
-    ...typography['body-md'],
+    ...typography.body,
     fontSize: 13,
     marginTop: 2,
-    color: colors.textTertiary,
+    color: t.text.muted,
   },
   // ---- o lugar ----
   placeCard: {
@@ -469,19 +476,19 @@ const styles = themed((colors) => ({
     padding: spacing.md,
     borderRadius: 16,
     marginTop: spacing.lg,
-    backgroundColor: colors['surface-container'] ?? colors.surfaceAlt,
+    backgroundColor: t.bg.surfaceAlt,
   },
   placeThumb: {
     width: 62,
     height: 62,
     borderRadius: 14,
-    backgroundColor: colors.surfaceAlt,
+    backgroundColor: t.bg.surfaceAlt,
   },
   placeMeta: {
-    ...typography['body-md'],
+    ...typography.body,
     fontSize: 14,
     marginTop: 2,
-    color: colors['on-surface-variant'] ?? colors.textSecondary,
+    color: t.text.secondary,
   },
   // ---- notas, sem ícones ----
   scoreRow: {
@@ -495,12 +502,12 @@ const styles = themed((colors) => ({
     gap: 2,
     paddingVertical: spacing.lg,
     borderRadius: 14,
-    backgroundColor: colors['surface-container'] ?? colors.surfaceAlt,
+    backgroundColor: t.bg.surfaceAlt,
   },
   scoreLabel: {
-    ...typography['body-md'],
+    ...typography.body,
     fontSize: 13,
-    color: colors['on-surface-variant'] ?? colors.textSecondary,
+    color: t.text.secondary,
   },
   // ---- fotos ----
   photoRow: {
@@ -513,7 +520,7 @@ const styles = themed((colors) => ({
     width: '47%',
     aspectRatio: 1,
     borderRadius: 16,
-    backgroundColor: colors.surfaceAlt,
+    backgroundColor: t.bg.surfaceAlt,
   },
   // ---- companhia ----
   companionList: {
@@ -526,14 +533,14 @@ const styles = themed((colors) => ({
     padding: spacing.sm,
     paddingRight: spacing.lg,
     borderRadius: 14,
-    backgroundColor: colors['surface-container'] ?? colors.surfaceAlt,
+    backgroundColor: t.bg.surfaceAlt,
   },
   companionName: {
-    ...typography['body-lg'],
+    ...typography.bodyLg,
     fontSize: 15,
     flex: 1,
     minWidth: 0,
-    color: colors['charcoal-ink'] ?? colors.textPrimary,
+    color: t.text.primary,
   },
   // ---- curtidas ----
   likesRow: {
@@ -544,7 +551,7 @@ const styles = themed((colors) => ({
     paddingTop: spacing.lg,
     paddingBottom: spacing.sm,
     borderTopWidth: 1,
-    borderTopColor: colors['divider-silk'] ?? colors.divider,
+    borderTopColor: t.border.subtle,
   },
   tiktokCard: {
     flexDirection: 'row',
@@ -553,9 +560,9 @@ const styles = themed((colors) => ({
     marginTop: spacing.lg,
     padding: spacing.lg,
     borderRadius: radius.md,
-    backgroundColor: colors['surface-container-lowest'] ?? colors.surface,
+    backgroundColor: t.bg.surface,
     borderWidth: 1,
-    borderColor: colors['divider-silk'] ?? colors.divider,
+    borderColor: t.border.subtle,
   },
   tiktokIcon: {
     width: 44,
@@ -563,32 +570,32 @@ const styles = themed((colors) => ({
     borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.accentSoft,
+    backgroundColor: t.accent.subtle,
   },
   tiktokGlyph: {
     fontSize: 16,
-    color: colors.primary ?? colors.bordeaux,
+    color: t.accent.ink,
   },
   tiktokText: {
     flex: 1,
     minWidth: 0,
   },
   tiktokTitle: {
-    ...typography['body-lg'],
-    color: colors['charcoal-ink'] ?? colors.textPrimary,
+    ...typography.bodyLg,
+    color: t.text.primary,
   },
   tiktokHint: {
-    ...typography['meta-data'],
-    color: colors.textTertiary,
+    ...typography.caption,
+    color: t.text.muted,
   },
   likesText: {
-    ...typography['body-lg'],
+    ...typography.bodyLg,
     fontSize: 15,
-    color: colors.primary ?? colors.bordeaux,
+    color: t.accent.ink,
   },
   container: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: t.bg.canvas,
   },
   scroll: {
     paddingHorizontal: layout.screenPaddingH,
@@ -605,7 +612,7 @@ const styles = themed((colors) => ({
     marginTop: spacing.md,
     borderRadius: 16,
     overflow: 'hidden',
-    backgroundColor: colors.surfaceAlt,
+    backgroundColor: t.bg.surfaceAlt,
   },
   heroImg: {
     width: CARD_WIDTH,
@@ -621,13 +628,13 @@ const styles = themed((colors) => ({
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 999,
-    backgroundColor: colors.primary ?? colors.bordeaux,
+    backgroundColor: t.accent.ink,
   },
   heroTagText: {
-    ...typography['meta-caps'],
+    ...typography.micro,
     fontSize: 10,
     letterSpacing: 0.6,
-    color: colors.textInverse,
+    color: t.bg.surface,
     textTransform: 'none',
   },
   heroCount: {
@@ -643,10 +650,10 @@ const styles = themed((colors) => ({
     backgroundColor: 'rgba(28,12,16,0.62)',
   },
   heroCountText: {
-    ...typography['meta-data'],
+    ...typography.caption,
     fontSize: 11,
     fontWeight: '400',
-    color: colors.textInverse,
+    color: t.bg.surface,
   },
   heroFoot: {
     position: 'absolute',
@@ -655,12 +662,12 @@ const styles = themed((colors) => ({
     bottom: spacing.md,
   },
   heroTitle: {
-    ...typography['headline-lg'],
+    ...typography.h2,
     fontSize: 22,
     color: '#FFFFFF',
   },
   heroSub: {
-    ...typography['body-md'],
+    ...typography.body,
     color: 'rgba(255,255,255,0.82)',
     marginTop: 2,
   },
@@ -675,16 +682,16 @@ const styles = themed((colors) => ({
     width: THUMB_SIZE,
     height: Math.round(THUMB_SIZE * 0.78),
     borderRadius: 10,
-    backgroundColor: colors.surfaceAlt,
+    backgroundColor: t.bg.surfaceAlt,
   },
   thumbActive: {
     borderWidth: 2,
-    borderColor: colors.bordeaux,
+    borderColor: t.accent.ink,
   },
 
   // ---------------- cards ----------------
   card: {
-    backgroundColor: colors['surface-container-lowest'] ?? '#FFFFFF',
+    backgroundColor: t.bg.surface ?? '#FFFFFF',
     marginHorizontal: GUTTER,
     marginTop: spacing.md,
     borderRadius: 16,
@@ -696,21 +703,21 @@ const styles = themed((colors) => ({
     gap: spacing.md,
   },
   overline: {
-    ...typography['label-caps'],
+    ...typography.micro,
     fontSize: 10,
     letterSpacing: 1.1,
-    color: colors.textTertiary,
+    color: t.text.muted,
     marginBottom: 6,
   },
   placeName: {
-    ...typography['headline-lg'],
+    ...typography.h2,
     fontSize: 23,
-    color: colors['charcoal-ink'] ?? colors.textPrimary,
+    color: t.text.primary,
   },
   sectionTitle: {
-    ...typography['headline-lg'],
+    ...typography.h2,
     fontSize: 21,
-    color: colors['charcoal-ink'] ?? colors.textPrimary,
+    color: t.text.primary,
   },
   iconBox: {
     width: 42,
@@ -718,7 +725,7 @@ const styles = themed((colors) => ({
     borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.bordeauxSoft ?? colors.surfaceAlt,
+    backgroundColor: t.accent.subtle ?? t.bg.surfaceAlt,
   },
   inner: {
     flexDirection: 'row',
@@ -727,25 +734,25 @@ const styles = themed((colors) => ({
     marginTop: spacing.md,
     padding: spacing.md,
     borderRadius: 12,
-    backgroundColor: colors['surface-container'] ?? colors.surfaceAlt,
+    backgroundColor: t.bg.surfaceAlt,
   },
   innerLabel: {
-    ...typography['label-caps'],
+    ...typography.micro,
     fontSize: 10,
     letterSpacing: 0.9,
-    color: colors.textSecondary,
+    color: t.text.secondary,
   },
   innerValueWrap: {
     alignItems: 'flex-end',
   },
   innerValue: {
-    ...typography['headline-md'],
+    ...typography.cardTitle,
     fontSize: 19,
-    color: colors['charcoal-ink'] ?? colors.textPrimary,
+    color: t.text.primary,
   },
   innerUnit: {
-    ...typography['meta-data'],
-    color: colors.textTertiary,
+    ...typography.caption,
+    color: t.text.muted,
   },
 
   // ---------------- autor ----------------
@@ -755,9 +762,9 @@ const styles = themed((colors) => ({
     gap: spacing.md,
   },
   authorName: {
-    ...typography['headline-md'],
+    ...typography.cardTitle,
     fontSize: 17,
-    color: colors['charcoal-ink'] ?? colors.textPrimary,
+    color: t.text.primary,
   },
   badgePill: {
     alignSelf: 'flex-start',
@@ -765,35 +772,35 @@ const styles = themed((colors) => ({
     paddingVertical: 3,
     borderRadius: 6,
     marginTop: 4,
-    backgroundColor: colors.bordeauxSoft ?? colors.surfaceAlt,
+    backgroundColor: t.accent.subtle ?? t.bg.surfaceAlt,
   },
   badgeText: {
-    ...typography['meta-caps'],
+    ...typography.micro,
     fontSize: 9,
     letterSpacing: 0.8,
-    color: colors.bordeaux,
+    color: t.accent.ink,
   },
   authorMeta: {
-    ...typography['meta-data'],
-    color: colors.textTertiary,
+    ...typography.caption,
+    color: t.text.muted,
     marginTop: 4,
   },
   followBtn: {
     paddingHorizontal: spacing.md,
     paddingVertical: 9,
     borderRadius: 999,
-    backgroundColor: colors.primary ?? colors.bordeaux,
+    backgroundColor: t.accent.ink,
   },
   followBtnOn: {
-    backgroundColor: colors['surface-container'] ?? colors.surfaceAlt,
+    backgroundColor: t.bg.surfaceAlt,
   },
   followText: {
-    ...typography['body-md'],
+    ...typography.body,
     fontWeight: '400',
-    color: colors.textInverse,
+    color: t.bg.surface,
   },
   followTextOn: {
-    color: colors.textSecondary,
+    color: t.text.secondary,
   },
 
   // ---------------- notas ----------------
@@ -804,15 +811,15 @@ const styles = themed((colors) => ({
     paddingHorizontal: 14,
     paddingVertical: 9,
     borderRadius: 12,
-    backgroundColor: colors.primary ?? colors.bordeaux,
+    backgroundColor: t.accent.ink,
   },
   overallValue: {
-    ...typography['headline-md'],
+    ...typography.cardTitle,
     fontSize: 19,
     color: '#FFFFFF',
   },
   overallMax: {
-    ...typography['meta-data'],
+    ...typography.caption,
     fontSize: 11,
     color: 'rgba(255,255,255,0.7)',
   },
@@ -826,34 +833,34 @@ const styles = themed((colors) => ({
     gap: 8,
   },
   scoreValue: {
-    ...typography['body-lg'],
+    ...typography.bodyLg,
     fontSize: 22,
     lineHeight: 27,
-    color: colors.primary ?? colors.bordeaux,
+    color: t.accent.ink,
   },
   scoreMax: {
-    ...typography['meta-data'],
+    ...typography.caption,
     fontSize: 11,
-    color: colors.textTertiary,
+    color: t.text.muted,
     marginLeft: 2,
   },
   scoreTrack: {
     height: 4,
     borderRadius: 2,
-    backgroundColor: colors['surface-container-high'] ?? colors.surfaceAlt,
+    backgroundColor: t.bg.surfaceAlt,
     overflow: 'hidden',
   },
   scoreFill: {
     height: '100%',
     borderRadius: 2,
-    backgroundColor: colors.primary ?? colors.bordeaux,
+    backgroundColor: t.accent.ink,
   },
 
   body: {
-    ...typography['body-lg'],
+    ...typography.bodyLg,
     fontSize: 15,
     lineHeight: 24,
-    color: colors['on-surface-variant'] ?? colors.textSecondary,
+    color: t.text.secondary,
     marginTop: spacing.sm,
   },
 
@@ -866,20 +873,20 @@ const styles = themed((colors) => ({
     borderRadius: 999,
   },
   companionMeta: {
-    ...typography['meta-data'],
-    color: colors.textTertiary,
+    ...typography.caption,
+    color: t.text.muted,
     marginTop: 1,
   },
   ghostBtn: {
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 999,
-    backgroundColor: colors['surface-container-lowest'] ?? '#FFFFFF',
+    backgroundColor: t.bg.surface ?? '#FFFFFF',
   },
   ghostBtnText: {
-    ...typography['meta-data'],
+    ...typography.caption,
     fontWeight: '400',
-    color: colors['charcoal-ink'] ?? colors.textPrimary,
+    color: t.text.primary,
   },
 
   // ---------------- barra inferior ----------------
@@ -902,8 +909,8 @@ const styles = themed((colors) => ({
     gap: spacing.sm,
     paddingHorizontal: spacing.md,
     paddingTop: spacing.md,
-    backgroundColor: colors.surface,
+    backgroundColor: t.bg.surface,
     borderTopWidth: 0.5,
-    borderTopColor: colors['divider-silk'] ?? colors.divider,
+    borderTopColor: t.border.subtle,
   },
 }));

@@ -1,6 +1,12 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { themed, colors, radius, spacing, typography } from '@/theme';
+import {
+  radius,
+  spacing,
+  styled,
+  theme,
+  typography,
+} from '@/design-system';
 import { CheckIcon } from './icons/Icons';
 
 interface Props {
@@ -16,21 +22,21 @@ export function FilterChip({ label, active, onPress }: Props) {
       style={({ pressed }) => [
         styles.chip,
         {
-          backgroundColor: active ? colors.surfaceDark : colors.surface,
-          borderColor: active ? colors.surfaceDark : colors.border,
+          backgroundColor: active ? theme.text.primary : theme.bg.surface,
+          borderColor: active ? theme.text.primary : theme.border.subtle,
           opacity: pressed ? 0.7 : 1,
         },
       ]}
     >
       {active && (
         <View style={styles.check}>
-          <CheckIcon size={11} color={colors.textInverse} />
+          <CheckIcon size={11} color={theme.bg.surface} />
         </View>
       )}
       <Text
         style={[
           styles.label,
-          { color: active ? colors.textInverse : colors.textPrimary },
+          { color: active ? theme.bg.surface : theme.text.primary },
         ]}
       >
         {label}
@@ -39,7 +45,7 @@ export function FilterChip({ label, active, onPress }: Props) {
   );
 }
 
-const styles = themed((colors) => ({
+const styles = styled((t) => ({
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -56,7 +62,7 @@ const styles = themed((colors) => ({
     justifyContent: 'center',
   },
   label: {
-    ...typography.bodySmall,
+    ...typography.body,
     fontWeight: '500',
   },
 }));

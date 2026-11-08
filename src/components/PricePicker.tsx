@@ -1,6 +1,11 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { themed, colors, radius, spacing, typography } from '@/theme';
+import {
+  radius,
+  spacing,
+  styled,
+  typography,
+} from '@/design-system';
 import { priceBands } from '@/utils/format';
 
 interface Props {
@@ -32,7 +37,7 @@ export function PricePicker({ value, onChange }: Props) {
   );
 }
 
-const styles = themed((colors) => ({
+const styles = styled((t) => ({
   wrap: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -43,20 +48,20 @@ const styles = themed((colors) => ({
     height: 38,
     justifyContent: 'center',
     borderRadius: radius.pill,
-    backgroundColor: colors.surface,
+    backgroundColor: t.bg.surface,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: t.border.subtle,
   },
   chipActive: {
-    backgroundColor: colors.accent,
-    borderColor: colors.accent,
+    backgroundColor: t.accent.ink,
+    borderColor: t.accent.ink,
   },
   label: {
-    ...typography.bodySmall,
-    color: colors.textPrimary,
+    ...typography.body,
+    color: t.text.primary,
     fontWeight: '400',
   },
   labelActive: {
-    color: colors.textInverse,
+    color: t.bg.surface,
   },
 }));

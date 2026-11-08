@@ -12,7 +12,14 @@ import {
 } from 'react-native';
 import { router } from 'expo-router';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { themed, colors, layout, radius, spacing, typography } from '@/theme';
+import {
+  layout,
+  radius,
+  spacing,
+  styled,
+  theme,
+  typography,
+} from '@/design-system';
 import { Button } from '@/components/Button';
 import { ArrowLeftIcon, EyeIcon, EyeOffIcon } from '@/components/icons/Icons';
 import { useApp } from '@/store/AppContext';
@@ -84,7 +91,7 @@ export default function SignUpScreen() {
       <View style={styles.flex}>
       <View style={styles.header}>
         <Pressable onPress={back} hitSlop={8} style={styles.backBtn}>
-          <ArrowLeftIcon size={22} color={colors.textPrimary} />
+          <ArrowLeftIcon size={22} color={theme.text.primary} />
         </Pressable>
         <Text style={styles.stepLabel}>Etapa {step} de {TOTAL_STEPS}</Text>
         <View style={styles.backBtn} />
@@ -111,7 +118,7 @@ export default function SignUpScreen() {
                   if (error) setError('');
                 }}
                 placeholder="voce@exemplo.com"
-                placeholderTextColor={colors.textTertiary}
+                placeholderTextColor={theme.text.muted}
                 keyboardType="email-address"
                 autoCapitalize="none"
                 autoCorrect={false}
@@ -133,7 +140,7 @@ export default function SignUpScreen() {
                     if (error) setError('');
                   }}
                   placeholder="••••••••"
-                  placeholderTextColor={colors.textTertiary}
+                  placeholderTextColor={theme.text.muted}
                   secureTextEntry={!showPassword}
                   autoCapitalize="none"
                   autoCorrect={false}
@@ -147,9 +154,9 @@ export default function SignUpScreen() {
                   accessibilityLabel={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
                 >
                   {showPassword ? (
-                    <EyeOffIcon size={20} color={colors.textSecondary} />
+                    <EyeOffIcon size={20} color={theme.text.secondary} />
                   ) : (
-                    <EyeIcon size={20} color={colors.textSecondary} />
+                    <EyeIcon size={20} color={theme.text.secondary} />
                   )}
                 </Pressable>
               </View>
@@ -170,7 +177,7 @@ export default function SignUpScreen() {
                     if (error) setError('');
                   }}
                   placeholder="seunome"
-                  placeholderTextColor={colors.textTertiary}
+                  placeholderTextColor={theme.text.muted}
                   autoCapitalize="none"
                   autoCorrect={false}
                   style={styles.usernameInput}
@@ -197,10 +204,10 @@ export default function SignUpScreen() {
   );
 }
 
-const styles = themed((colors) => ({
+const styles = styled((t) => ({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: t.bg.canvas,
   },
   flex: {
     flex: 1,
@@ -220,20 +227,20 @@ const styles = themed((colors) => ({
   },
   stepLabel: {
     ...typography.caption,
-    color: colors.textSecondary,
+    color: t.text.secondary,
     fontWeight: '400',
   },
   progressTrack: {
     height: 4,
     marginHorizontal: layout.screenPaddingH,
     borderRadius: 2,
-    backgroundColor: colors.surfaceAlt,
+    backgroundColor: t.bg.surfaceAlt,
     overflow: 'hidden',
   },
   progressFill: {
     height: '100%',
     borderRadius: 2,
-    backgroundColor: colors.accent,
+    backgroundColor: t.accent.ink,
   },
   body: {
     flex: 1,
@@ -245,25 +252,25 @@ const styles = themed((colors) => ({
   },
   title: {
     ...typography.h1,
-    color: colors.textPrimary,
+    color: t.text.primary,
   },
   subtitle: {
     ...typography.body,
-    color: colors.textSecondary,
+    color: t.text.secondary,
     marginBottom: spacing.lg,
   },
   input: {
     ...typography.body,
-    color: colors.textPrimary,
+    color: t.text.primary,
     height: 52,
     paddingHorizontal: spacing.md,
-    backgroundColor: colors.surface,
+    backgroundColor: t.bg.surface,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: t.border.subtle,
   },
   inputError: {
-    borderColor: colors.danger,
+    borderColor: t.status.error,
   },
   // Campo de senha com o botão de olho dentro da mesma borda.
   passwordWrap: {
@@ -271,16 +278,16 @@ const styles = themed((colors) => ({
     alignItems: 'center',
     height: 52,
     paddingLeft: spacing.md,
-    backgroundColor: colors.surface,
+    backgroundColor: t.bg.surface,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: t.border.subtle,
   },
   passwordInput: {
     flex: 1,
     height: '100%',
     ...typography.body,
-    color: colors.textPrimary,
+    color: t.text.primary,
   },
   eyeBtn: {
     height: '100%',
@@ -293,24 +300,24 @@ const styles = themed((colors) => ({
     alignItems: 'center',
     height: 52,
     paddingHorizontal: spacing.md,
-    backgroundColor: colors.surface,
+    backgroundColor: t.bg.surface,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: t.border.subtle,
   },
   at: {
     ...typography.body,
-    color: colors.textTertiary,
+    color: t.text.muted,
     marginRight: 2,
   },
   usernameInput: {
     flex: 1,
     ...typography.body,
-    color: colors.textPrimary,
+    color: t.text.primary,
   },
   errorText: {
-    ...typography.bodySmall,
-    color: colors.danger,
+    ...typography.body,
+    color: t.status.error,
     marginTop: spacing.md,
   },
   footer: {

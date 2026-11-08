@@ -1,7 +1,12 @@
 import React, { useMemo } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { themed, colors, layout, spacing } from '@/theme';
+import {
+  layout,
+  spacing,
+  styled,
+  theme,
+} from '@/design-system';
 import { EmptyState } from '@/components/EmptyState';
 import { UsersIcon } from '@/components/icons/Icons';
 import { ScreenHeader } from '@/components/ScreenHeader';
@@ -53,7 +58,7 @@ export default function FriendsReviewsScreen() {
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         {friendReviews.length === 0 ? (
           <EmptyState
-            icon={<UsersIcon size={26} color={colors.textTertiary} />}
+            icon={<UsersIcon size={26} color={theme.text.muted} />}
             title="Nenhum review por aqui"
             text="Quando as pessoas que você segue avaliarem um lugar, os reviews aparecem aqui."
           />
@@ -72,10 +77,10 @@ export default function FriendsReviewsScreen() {
   );
 }
 
-const styles = themed((colors) => ({
+const styles = styled((t) => ({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: t.bg.canvas,
   },
   scroll: {
     paddingHorizontal: layout.screenPaddingH,
@@ -87,7 +92,7 @@ const styles = themed((colors) => ({
       fontSize: 12,
       letterSpacing: 1,
       textTransform: 'uppercase',
-      color: colors.textTertiary,
+      color: t.text.muted,
       fontWeight: '400',
       marginBottom: spacing.md,
     }),

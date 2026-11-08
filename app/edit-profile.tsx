@@ -2,7 +2,14 @@ import React, { useState } from 'react';
 import { Keyboard, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { themed, colors, layout, radius, spacing, typography } from '@/theme';
+import {
+  layout,
+  radius,
+  spacing,
+  styled,
+  theme,
+  typography,
+} from '@/design-system';
 import { Button } from '@/components/Button';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { useApp } from '@/store/AppContext';
@@ -72,7 +79,7 @@ export default function EditProfileScreen() {
             autoCapitalize="none"
             autoCorrect={false}
             placeholder="seu_username"
-            placeholderTextColor={colors.textTertiary}
+            placeholderTextColor={theme.text.muted}
             style={styles.input}
           />
         </View>
@@ -95,56 +102,56 @@ export default function EditProfileScreen() {
   );
 }
 
-const styles = themed((colors) => ({
+const styles = styled((t) => ({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: t.bg.canvas,
   },
   body: {
     paddingHorizontal: layout.screenPaddingH,
     paddingTop: spacing.xl,
   },
   label: {
-    ...typography.overline,
-    color: colors.textTertiary,
+    ...typography.micro,
+    color: t.text.muted,
     marginBottom: spacing.xs,
   },
   current: {
     ...typography.h2,
     fontSize: 20,
-    color: colors.textPrimary,
+    color: t.text.primary,
   },
   inputWrap: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.xs,
-    backgroundColor: colors.surface,
+    backgroundColor: t.bg.surface,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: t.border.subtle,
     paddingHorizontal: spacing.md,
     height: 52,
   },
   inputWrapError: {
-    borderColor: colors.danger,
+    borderColor: t.status.error,
   },
   at: {
     ...typography.body,
-    color: colors.textTertiary,
+    color: t.text.muted,
   },
   input: {
     flex: 1,
     ...typography.body,
-    color: colors.textPrimary,
+    color: t.text.primary,
   },
   help: {
     ...typography.caption,
-    color: colors.textSecondary,
+    color: t.text.secondary,
     marginTop: spacing.sm,
   },
   error: {
     ...typography.caption,
-    color: colors.danger,
+    color: t.status.error,
     marginTop: spacing.sm,
   },
 }));

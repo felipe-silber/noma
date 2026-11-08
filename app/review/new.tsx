@@ -15,7 +15,14 @@ import {
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { themed, colors, layout, radius, spacing, typography } from '@/theme';
+import {
+  layout,
+  radius,
+  spacing,
+  styled,
+  theme,
+  typography,
+} from '@/design-system';
 import { Avatar } from '@/components/Avatar';
 import { CompanionPicker } from '@/components/CompanionPicker';
 import { DateWheelPicker, formatVisitDate } from '@/components/DateWheelPicker';
@@ -341,7 +348,7 @@ export default function NewReviewScreen() {
           <View style={styles.card}>
             <View style={styles.dateRow}>
               <View style={styles.dateIcon}>
-                <CalendarIcon size={18} color={colors.bordeaux ?? colors.accent} />
+                <CalendarIcon size={18} color={theme.accent.ink} />
               </View>
               <View style={{ flex: 1, minWidth: 0 }}>
                 <Text style={styles.overline}>Data da visita</Text>
@@ -376,7 +383,7 @@ export default function NewReviewScreen() {
                 onChangeText={(t) => setPrice(Number(t.replace(/[^0-9]/g, '') || 0))}
                 keyboardType="numeric"
                 placeholder="0"
-                placeholderTextColor={colors.textTertiary}
+                placeholderTextColor={theme.text.muted}
                 style={styles.priceInput}
               />
               <Text style={styles.priceUnit}>/ pessoa</Text>
@@ -397,7 +404,7 @@ export default function NewReviewScreen() {
               value={text}
               onChangeText={(t) => setText(t.slice(0, MAX_TEXT))}
               placeholder="Conte como foi. O que comeu, o ambiente, o serviço…"
-              placeholderTextColor={colors.textTertiary}
+              placeholderTextColor={theme.text.muted}
               style={styles.textArea}
             />
           </View>
@@ -412,7 +419,7 @@ export default function NewReviewScreen() {
               value={tiktokUrl}
               onChangeText={setTiktokUrl}
               placeholder="https://www.tiktok.com/@voce/video/..."
-              placeholderTextColor={colors.textTertiary}
+              placeholderTextColor={theme.text.muted}
               keyboardType="url"
               autoCapitalize="none"
               autoCorrect={false}
@@ -441,7 +448,7 @@ export default function NewReviewScreen() {
                   onPress={addPhoto}
                   style={({ pressed }) => [styles.addPhoto, { opacity: pressed ? 0.7 : 1 }]}
                 >
-                  <CameraIcon size={20} color={colors.bordeaux ?? colors.accent} />
+                  <CameraIcon size={20} color={theme.accent.ink} />
                   <Text style={styles.addPhotoText}>Adicionar</Text>
                 </Pressable>
               )}
@@ -469,7 +476,7 @@ export default function NewReviewScreen() {
                     onPress={() => toggleAmenity(id)}
                     style={[styles.amenityChip, active && styles.amenityChipActive]}
                   >
-                    <Icon size={14} color={active ? '#FFFFFF' : colors.bordeaux ?? colors.accent} />
+                    <Icon size={14} color={active ? '#FFFFFF' : theme.accent.ink} />
                     <Text style={[styles.amenityChipText, active && styles.amenityChipTextActive]}>
                       {short}
                     </Text>
@@ -544,7 +551,7 @@ function SubRating({
 }) {
   return (
     <View style={styles.subRow}>
-      <Icon size={18} color={colors.bordeaux ?? colors.accent} />
+      <Icon size={18} color={theme.accent.ink} />
       <Text style={styles.subLabel}>{label}</Text>
       <View style={{ flex: 1 }} />
       <RatingInput value={value} onChange={onChange} size={36} />
@@ -552,7 +559,7 @@ function SubRating({
   );
 }
 
-const styles = themed((colors) => ({
+const styles = styled((t) => ({
   topSpacer: {
     width: 28,
   },
@@ -560,7 +567,7 @@ const styles = themed((colors) => ({
   dateBackdrop: {
     flex: 1,
     justifyContent: 'flex-end',
-    backgroundColor: colors.overlay,
+    backgroundColor: t.overlay.scrim,
   },
   dateSheet: {
     height: '38%',
@@ -570,7 +577,7 @@ const styles = themed((colors) => ({
     paddingBottom: spacing.xl,
     borderTopLeftRadius: 22,
     borderTopRightRadius: 22,
-    backgroundColor: colors.background,
+    backgroundColor: t.bg.canvas,
   },
   dateHandle: {
     alignSelf: 'center',
@@ -578,7 +585,7 @@ const styles = themed((colors) => ({
     height: 4,
     borderRadius: 2,
     marginBottom: spacing.md,
-    backgroundColor: colors.borderStrong,
+    backgroundColor: t.border.strong,
   },
   dateSheetHead: {
     flexDirection: 'row',
@@ -587,14 +594,14 @@ const styles = themed((colors) => ({
     marginBottom: spacing.sm,
   },
   dateSheetTitle: {
-    ...typography['body-lg'],
+    ...typography.bodyLg,
     fontSize: 17,
-    color: colors['charcoal-ink'] ?? colors.textPrimary,
+    color: t.text.primary,
   },
   dateSheetDone: {
-    ...typography['body-lg'],
+    ...typography.bodyLg,
     fontSize: 15,
-    color: colors.primary ?? colors.bordeaux,
+    color: t.accent.ink,
   },
 
   // A barra encostava nas margens: 12pt na lateral e 4pt no topo. Agora
@@ -607,9 +614,9 @@ const styles = themed((colors) => ({
     paddingHorizontal: layout.screenPaddingH,
     paddingTop: spacing.md,
     paddingBottom: spacing.md,
-    backgroundColor: colors.surface,
+    backgroundColor: t.bg.surface,
     borderBottomWidth: 0.5,
-    borderBottomColor: colors['divider-silk'] ?? colors.divider,
+    borderBottomColor: t.border.subtle,
   },
   topIcon: {
     width: 40,
@@ -622,14 +629,14 @@ const styles = themed((colors) => ({
   },
   topTitle: {
     flex: 1,
-    ...typography['body-lg'],
+    ...typography.bodyLg,
     fontSize: 17,
     lineHeight: 22,
-    color: colors.primary ?? colors.bordeaux,
+    color: t.accent.ink,
     textAlign: 'center',
   },
   card: {
-    backgroundColor: colors['surface-container-lowest'] ?? colors.surface,
+    backgroundColor: t.bg.surface,
     borderRadius: 16,
     padding: spacing.lg,
     marginBottom: spacing.md,
@@ -642,34 +649,34 @@ const styles = themed((colors) => ({
     marginBottom: spacing.lg,
   },
   cardTitle: {
-    ...typography['body-lg'],
+    ...typography.bodyLg,
     fontSize: 17,
-    color: colors['charcoal-ink'] ?? colors.textPrimary,
+    color: t.text.primary,
   },
   cardTitleSpaced: {
     marginBottom: spacing.lg,
   },
   cardHint: {
-    ...typography['meta-data'],
-    color: colors.textTertiary,
+    ...typography.caption,
+    color: t.text.muted,
   },
   cardDivider: {
     height: 1,
     marginVertical: spacing.lg,
-    backgroundColor: colors['divider-silk'] ?? colors.divider,
+    backgroundColor: t.border.subtle,
   },
   overline: {
-    ...typography['label-caps'],
+    ...typography.micro,
     fontSize: 10,
     letterSpacing: 1,
-    color: colors['on-surface-variant'] ?? colors.textSecondary,
+    color: t.text.secondary,
   },
   overlineCenter: {
-    ...typography['label-caps'],
+    ...typography.micro,
     fontSize: 10,
     letterSpacing: 1.2,
     textAlign: 'center',
-    color: colors['on-surface-variant'] ?? colors.textSecondary,
+    color: t.text.secondary,
   },
   overallStars: {
     alignItems: 'center',
@@ -681,10 +688,10 @@ const styles = themed((colors) => ({
     gap: spacing.sm,
   },
   subLabel: {
-    ...typography['body-lg'],
+    ...typography.bodyLg,
     fontSize: 15,
     fontWeight: '400',
-    color: colors['charcoal-ink'] ?? colors.textPrimary,
+    color: t.text.primary,
   },
   dateRow: {
     flexDirection: 'row',
@@ -697,46 +704,46 @@ const styles = themed((colors) => ({
     borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.bordeauxSoft ?? colors.surfaceAlt,
+    backgroundColor: t.accent.subtle ?? t.bg.surfaceAlt,
   },
   dateValue: {
-    ...typography['body-lg'],
+    ...typography.bodyLg,
     fontSize: 16,
     fontWeight: '400',
-    color: colors['charcoal-ink'] ?? colors.textPrimary,
+    color: t.text.primary,
     marginTop: 2,
   },
   ghostBtn: {
     paddingHorizontal: spacing.md,
     paddingVertical: 9,
     borderRadius: 10,
-    backgroundColor: colors['surface-container'] ?? colors.surfaceAlt,
+    backgroundColor: t.bg.surfaceAlt,
   },
   ghostBtnText: {
-    ...typography['body-md'],
+    ...typography.body,
     fontWeight: '400',
-    color: colors['charcoal-ink'] ?? colors.textPrimary,
+    color: t.text.primary,
   },
   priceUnit: {
-    ...typography['body-md'],
-    color: colors.textSecondary,
+    ...typography.body,
+    color: t.text.secondary,
   },
   priceBand: {
-    ...typography['meta-data'],
-    color: colors.textTertiary,
+    ...typography.caption,
+    color: t.text.muted,
     marginLeft: 'auto',
   },
   bottomBar: {
     paddingHorizontal: spacing.md,
     paddingTop: spacing.md,
     paddingBottom: spacing.lg,
-    backgroundColor: colors.surface,
+    backgroundColor: t.bg.surface,
     borderTopWidth: 0.5,
-    borderTopColor: colors['divider-silk'] ?? colors.divider,
+    borderTopColor: t.border.subtle,
   },
   container: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: t.bg.canvas,
   },
   scroll: {
     paddingHorizontal: spacing.md,
@@ -749,10 +756,10 @@ const styles = themed((colors) => ({
     gap: spacing.sm,
     paddingVertical: 16,
     borderRadius: 14,
-    backgroundColor: colors.primary ?? colors.bordeaux,
+    backgroundColor: t.accent.ink,
   },
   publishText: {
-    ...typography['body-lg'],
+    ...typography.bodyLg,
     fontSize: 16,
     fontWeight: '400',
     color: '#FFFFFF',
@@ -765,17 +772,17 @@ const styles = themed((colors) => ({
   },
   userName: {
     ...typography.h3,
-    color: colors.textPrimary,
+    color: t.text.primary,
   },
   placeCard: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: spacing.md,
-    backgroundColor: colors.surface,
+    backgroundColor: t.bg.surface,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: t.border.subtle,
     padding: spacing.md,
     marginBottom: spacing.md,
   },
@@ -784,25 +791,25 @@ const styles = themed((colors) => ({
   },
   placeCardName: {
     ...typography.h3,
-    color: colors.textPrimary,
+    color: t.text.primary,
   },
   placeCardMeta: {
     ...typography.caption,
-    color: colors.textSecondary,
+    color: t.text.secondary,
     marginTop: 2,
   },
   placeCardImage: {
     width: 72,
     height: 72,
     borderRadius: radius.sm,
-    backgroundColor: colors.surfaceAlt,
+    backgroundColor: t.bg.surfaceAlt,
   },
   section: {
     marginTop: spacing.xl,
   },
   label: {
-    ...typography.overline,
-    color: colors.textTertiary,
+    ...typography.micro,
+    color: t.text.muted,
     marginBottom: spacing.sm,
   },
   amenityChips: {
@@ -818,69 +825,69 @@ const styles = themed((colors) => ({
     paddingHorizontal: spacing.md,
     borderRadius: radius.pill,
     borderWidth: 1,
-    borderColor: colors.bordeaux ?? colors.accent,
+    borderColor: t.accent.ink,
   },
   amenityChipActive: {
-    backgroundColor: colors.bordeaux ?? colors.accent,
+    backgroundColor: t.accent.ink,
   },
   amenityChipText: {
-    ...typography.bodySmall,
+    ...typography.body,
     fontWeight: '400',
-    color: colors.bordeaux ?? colors.accent,
+    color: t.accent.ink,
   },
   amenityChipTextActive: {
     color: '#FFFFFF',
   },
   ratingsBox: {
-    backgroundColor: colors.surface,
+    backgroundColor: t.bg.surface,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: t.border.subtle,
     padding: spacing.lg,
     gap: spacing.md,
   },
   ratingDivider: {
     height: 1,
-    backgroundColor: colors.divider,
+    backgroundColor: t.border.subtle,
     marginVertical: 2,
   },
   linkInput: {
-    ...typography['body-lg'],
-    color: colors['charcoal-ink'] ?? colors.textPrimary,
+    ...typography.bodyLg,
+    color: t.text.primary,
     borderWidth: 1,
-    borderColor: colors['divider-silk'] ?? colors.divider,
+    borderColor: t.border.subtle,
     borderRadius: radius.md,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
     minHeight: 48,
   },
   linkInputError: {
-    borderColor: colors.danger,
+    borderColor: t.status.error,
   },
   linkHint: {
-    ...typography['meta-data'],
-    color: colors.textTertiary,
+    ...typography.caption,
+    color: t.text.muted,
     marginTop: spacing.sm,
   },
   linkError: {
-    ...typography['meta-data'],
-    color: colors.danger,
+    ...typography.caption,
+    color: t.status.error,
     marginTop: spacing.sm,
   },
   textArea: {
     ...typography.body,
-    color: colors.textPrimary,
+    color: t.text.primary,
     minHeight: 140,
     padding: spacing.md,
-    backgroundColor: colors.surface,
+    backgroundColor: t.bg.surface,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: t.border.subtle,
     textAlignVertical: 'top',
   },
   helpText: {
     ...typography.caption,
-    color: colors.textTertiary,
+    color: t.text.muted,
     marginTop: 4,
     textAlign: 'right',
   },
@@ -888,36 +895,36 @@ const styles = themed((colors) => ({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    backgroundColor: colors.surface,
+    backgroundColor: t.bg.surface,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: t.border.subtle,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
   },
   currencyPrefix: {
     ...typography.body,
-    color: colors.textSecondary,
+    color: t.text.secondary,
     fontWeight: '400',
   },
   priceInput: {
     ...typography.body,
-    color: colors.textPrimary,
+    color: t.text.primary,
     flex: 1,
     minWidth: 0,
     paddingVertical: 0,
   },
   dateTrigger: {
-    backgroundColor: colors.surface,
+    backgroundColor: t.bg.surface,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: t.border.subtle,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.md,
   },
   dateTriggerText: {
     ...typography.body,
-    color: colors.textPrimary,
+    color: t.text.primary,
     fontWeight: '400',
   },
   photosRow: {
@@ -929,7 +936,7 @@ const styles = themed((colors) => ({
     height: 88,
     borderRadius: radius.sm,
     overflow: 'hidden',
-    backgroundColor: colors.surfaceAlt,
+    backgroundColor: t.bg.surfaceAlt,
   },
   photoImg: {
     width: '100%',
@@ -952,15 +959,15 @@ const styles = themed((colors) => ({
     borderRadius: radius.sm,
     borderWidth: 1,
     borderStyle: 'dashed',
-    borderColor: colors.bordeaux ?? colors.accent,
-    backgroundColor: colors.bordeauxSoft ?? colors.accentSoft,
+    borderColor: t.accent.ink,
+    backgroundColor: t.accent.subtle,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 4,
   },
   addPhotoText: {
     ...typography.caption,
-    color: colors.bordeaux ?? colors.accent,
+    color: t.accent.ink,
     fontSize: 11,
     fontWeight: '400',
   },
@@ -968,19 +975,19 @@ const styles = themed((colors) => ({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     borderRadius: radius.md,
-    backgroundColor: colors.surface,
+    backgroundColor: t.bg.surface,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: t.border.subtle,
   },
   placeOptionActive: {
-    backgroundColor: colors.surfaceDark,
-    borderColor: colors.surfaceDark,
+    backgroundColor: t.text.primary,
+    borderColor: t.text.primary,
   },
   placeOptionText: {
-    ...typography.bodySmall,
-    color: colors.textPrimary,
+    ...typography.body,
+    color: t.text.primary,
   },
   placeOptionTextActive: {
-    color: colors.textInverse,
+    color: t.bg.surface,
   },
 }));

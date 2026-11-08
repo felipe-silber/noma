@@ -1,6 +1,11 @@
 import React, { useMemo, useRef } from 'react';
 import { PanResponder, StyleSheet, Text, View, type ViewInstance } from 'react-native';
-import { themed, colors, spacing, typography } from '@/theme';
+import {
+  spacing,
+  styled,
+  theme,
+  typography,
+} from '@/design-system';
 import { StarHalfIcon, StarIcon, StarOutline } from './icons/Icons';
 
 interface Props {
@@ -85,15 +90,15 @@ export function RatingInput({ label, emoji, value, onChange, size = 28 }: Props)
           return (
             <View key={i} style={[styles.starWrap, { width: size, height: size }]}>
               {filled ? (
-                <StarIcon size={size} color={colors.star} />
+                <StarIcon size={size} color={theme.rating.fill} />
               ) : half ? (
                 <StarHalfIcon
                   size={size}
-                  color={colors.star}
-                  trackColor={colors.starTrack ?? colors.textTertiary}
+                  color={theme.rating.fill}
+                  trackColor={theme.rating.track ?? theme.text.muted}
                 />
               ) : (
-                <StarOutline size={size} color={colors.starTrack ?? colors.textTertiary} />
+                <StarOutline size={size} color={theme.rating.track ?? theme.text.muted} />
               )}
             </View>
           );
@@ -103,7 +108,7 @@ export function RatingInput({ label, emoji, value, onChange, size = 28 }: Props)
   );
 }
 
-const styles = themed((colors) => ({
+const styles = styled((t) => ({
   row: {
     gap: spacing.xs,
   },
@@ -116,8 +121,8 @@ const styles = themed((colors) => ({
     fontSize: 16,
   },
   label: {
-    ...typography.bodySmall,
-    color: colors.textPrimary,
+    ...typography.body,
+    color: t.text.primary,
     fontWeight: '400',
   },
   stars: {

@@ -1,7 +1,14 @@
 import React, { useMemo, useState } from 'react';
 import { Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { themed, colors, layout, radius, spacing, typography } from '@/theme';
+import {
+  layout,
+  radius,
+  spacing,
+  styled,
+  theme,
+  typography,
+} from '@/design-system';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import SearchBar from '@/components/SearchBar';
 import { EmptyState } from '@/components/EmptyState';
@@ -77,7 +84,7 @@ export default function FavoritesScreen() {
               return (
                 <View key={`empty-${i}`} style={[styles.slot, styles.slotEmpty]}>
                   <View style={styles.slotCenter}>
-                    <PlusIcon size={20} color={colors.textTertiary} />
+                    <PlusIcon size={20} color={theme.text.muted} />
                     <Text style={styles.slotEmptyText}>Vazio</Text>
                   </View>
                 </View>
@@ -121,7 +128,7 @@ export default function FavoritesScreen() {
           <EmptyState
             compact
             style={styles.emptyState}
-            icon={<SearchIcon size={22} color={colors.textTertiary} />}
+            icon={<SearchIcon size={22} color={theme.text.muted} />}
             title="Nenhum lugar encontrado"
             text="Tente outro nome ou bairro."
           />
@@ -138,7 +145,7 @@ export default function FavoritesScreen() {
                     <View style={styles.rowMeta}>
                       {p.reviewCount > 0 ? (
                         <>
-                                              <StarIcon size={11} color={colors.star} />
+                                              <StarIcon size={11} color={theme.rating.fill} />
                                               <Text style={styles.rowRating}>{p.averageOverallRating.toFixed(1)}</Text>
                         </>
                       ) : (
@@ -163,7 +170,7 @@ export default function FavoritesScreen() {
                     {favorite ? (
                       <CheckIcon size={14} color="#FFFFFF" />
                     ) : (
-                      <PlusIcon size={14} color={colors.bordeaux ?? colors.accent} />
+                      <PlusIcon size={14} color={theme.accent.ink} />
                     )}
                   </Pressable>
                 </View>
@@ -177,18 +184,18 @@ export default function FavoritesScreen() {
   );
 }
 
-const styles = themed((colors) => ({
+const styles = styled((t) => ({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: t.bg.canvas,
   },
   scroll: {
     paddingHorizontal: layout.screenPaddingH,
     paddingTop: spacing.lg,
   },
   kicker: {
-    ...typography.overline,
-    color: colors.textTertiary,
+    ...typography.micro,
+    color: t.text.muted,
     marginBottom: spacing.sm,
   },
   slots: {
@@ -205,12 +212,12 @@ const styles = themed((colors) => ({
     aspectRatio: 1.2,
     borderRadius: 16,
     overflow: 'hidden',
-    backgroundColor: colors.surfaceAlt,
+    backgroundColor: t.bg.surfaceAlt,
   },
   slotEmpty: {
     borderWidth: 1.5,
     borderStyle: 'dashed',
-    borderColor: colors.borderStrong ?? colors.border,
+    borderColor: t.border.strong ?? t.border.subtle,
     backgroundColor: 'transparent',
   },
   slotCenter: {
@@ -220,8 +227,8 @@ const styles = themed((colors) => ({
     gap: spacing.xs,
   },
   slotEmptyText: {
-    ...typography.bodySmall,
-    color: colors.textTertiary,
+    ...typography.body,
+    color: t.text.muted,
   },
   slotImage: {
     position: 'absolute',
@@ -245,7 +252,7 @@ const styles = themed((colors) => ({
     backgroundColor: 'rgba(20,16,14,0.38)',
   },
   slotName: {
-    ...typography['headline-md'],
+    ...typography.cardTitle,
     fontSize: 16,
     lineHeight: 20,
     color: '#FFFFFF',
@@ -263,17 +270,17 @@ const styles = themed((colors) => ({
   },
   sectionTitle: {
     ...typography.h3,
-    color: colors.textPrimary,
+    color: t.text.primary,
     marginBottom: spacing.md,
   },
   hint: {
-    ...typography.bodySmall,
-    color: colors.bordeaux ?? colors.accent,
+    ...typography.body,
+    color: t.accent.ink,
     marginTop: spacing.sm,
   },
   count: {
-    ...typography.overline,
-    color: colors.textTertiary,
+    ...typography.micro,
+    color: t.text.muted,
     marginTop: spacing.lg,
     marginBottom: spacing.sm,
   },
@@ -285,17 +292,17 @@ const styles = themed((colors) => ({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    backgroundColor: colors.surface,
+    backgroundColor: t.bg.surface,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: t.border.subtle,
     padding: spacing.sm,
   },
   rowImage: {
     width: 52,
     height: 52,
     borderRadius: radius.sm,
-    backgroundColor: colors.surfaceAlt,
+    backgroundColor: t.bg.surfaceAlt,
   },
   rowBody: {
     flex: 1,
@@ -305,7 +312,7 @@ const styles = themed((colors) => ({
   rowName: {
     ...typography.h3,
     fontSize: 15,
-    color: colors.textPrimary,
+    color: t.text.primary,
   },
   rowMeta: {
     flexDirection: 'row',
@@ -313,13 +320,13 @@ const styles = themed((colors) => ({
     gap: 3,
   },
   rowRating: {
-    ...typography['meta-data'],
+    ...typography.caption,
     fontSize: 12,
-    color: colors['charcoal-ink'] ?? colors.textPrimary,
+    color: t.text.primary,
   },
   rowMetaText: {
-    ...typography['meta-data'],
-    color: colors.textSecondary,
+    ...typography.caption,
+    color: t.text.secondary,
     flexShrink: 1,
   },
   addBtn: {
@@ -329,9 +336,9 @@ const styles = themed((colors) => ({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: colors.bordeaux ?? colors.accent,
+    borderColor: t.accent.ink,
   },
   addBtnActive: {
-    backgroundColor: colors.bordeaux ?? colors.accent,
+    backgroundColor: t.accent.ink,
   },
 }));

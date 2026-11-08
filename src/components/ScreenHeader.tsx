@@ -1,7 +1,13 @@
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { themed, colors, layout, spacing, typography } from '@/theme';
+import {
+  layout,
+  spacing,
+  styled,
+  theme,
+  typography,
+} from '@/design-system';
 import { ArrowLeftIcon } from './icons/Icons';
 
 interface Props {
@@ -24,8 +30,8 @@ export function ScreenHeader({ title, showBack, right, transparent }: Props) {
       style={[
         styles.container,
         {
-          backgroundColor: transparent ? 'transparent' : colors['surface-container'] || colors.background,
-          borderBottomColor: transparent ? 'transparent' : colors['divider-silk'] || colors.divider,
+          backgroundColor: transparent ? 'transparent' : theme.bg.canvas || theme.bg.canvas,
+          borderBottomColor: transparent ? 'transparent' : theme.border.subtle || theme.border.subtle,
         },
       ]}
     >
@@ -37,7 +43,7 @@ export function ScreenHeader({ title, showBack, right, transparent }: Props) {
             accessibilityRole="button"
             accessibilityLabel="Voltar"
           >
-            <ArrowLeftIcon size={20} color={colors['charcoal-ink'] ?? colors.textPrimary} />
+            <ArrowLeftIcon size={20} color={theme.text.primary} />
           </Pressable>
         )}
       </View>
@@ -49,7 +55,7 @@ export function ScreenHeader({ title, showBack, right, transparent }: Props) {
   );
 }
 
-const styles = themed((colors) => ({
+const styles = styled((t) => ({
   // Barra baixa e colada no topo.
   container: {
     flexDirection: 'row',
@@ -82,10 +88,10 @@ const styles = themed((colors) => ({
   // Etiqueta curta, centralizada, em bordô.
   title: {
     flex: 1,
-    ...typography['body-lg'],
+    ...typography.bodyLg,
     fontSize: 15,
     lineHeight: 20,
-    color: colors.primary ?? colors.bordeaux,
+    color: t.accent.ink,
     textAlign: 'center',
   },
 }));

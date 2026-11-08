@@ -1,6 +1,11 @@
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { themed, colors, spacing, typography } from '@/theme';
+import {
+  spacing,
+  styled,
+  theme,
+  typography,
+} from '@/design-system';
 import { ChevronRightIcon } from './icons/Icons';
 
 /** Quantos rótulos aparecem antes do "+N". */
@@ -45,26 +50,26 @@ export function FilterRow({ label, values, emptyLabel, onPress }: Props) {
         </Text>
         <ChevronRightIcon
           size={16}
-          color={active ? colors.bordeaux ?? colors.accent : colors.textTertiary}
+          color={active ? theme.accent.ink : theme.text.muted}
         />
       </View>
     </Pressable>
   );
 }
 
-const styles = themed((colors) => ({
+const styles = styled((t) => ({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
     paddingVertical: spacing.lg,
     borderBottomWidth: 1,
-    borderBottomColor: colors['divider-silk'] ?? colors.border,
+    borderBottomColor: t.border.subtle,
   },
   label: {
-    ...typography['body-lg'],
+    ...typography.bodyLg,
     fontWeight: '400',
-    color: colors['charcoal-ink'] ?? colors.textPrimary,
+    color: t.text.primary,
   },
   right: {
     flex: 1,
@@ -74,13 +79,13 @@ const styles = themed((colors) => ({
     gap: spacing.xs,
   },
   value: {
-    ...typography.bodySmall,
-    color: colors.textSecondary,
+    ...typography.body,
+    color: t.text.secondary,
     flexShrink: 1,
     textAlign: 'right',
   },
   valueActive: {
-    color: colors.bordeaux ?? colors.accent,
+    color: t.accent.ink,
     fontWeight: '400',
   },
 }));

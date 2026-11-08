@@ -2,7 +2,14 @@ import React, { useMemo } from 'react';
 import { Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { themed, colors, layout, radius, spacing, typography } from '@/theme';
+import {
+  layout,
+  radius,
+  spacing,
+  styled,
+  theme,
+  typography,
+} from '@/design-system';
 import { EmptyState } from '@/components/EmptyState';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { ListCover } from '@/components/ListCover';
@@ -49,7 +56,7 @@ export default function ManageScreen() {
             {favoritePlacesData.length === 0 ? (
               <EmptyState
                 compact
-                icon={<HeartFilledIcon size={22} color={colors.textTertiary} />}
+                icon={<HeartFilledIcon size={22} color={theme.text.muted} />}
                 title="Nenhum favorito ainda"
                 text="Marque um lugar como favorito para gerenciá-lo aqui."
               />
@@ -67,7 +74,7 @@ export default function ManageScreen() {
                         <View style={styles.ratingRow}>
                           {place.reviewCount > 0 ? (
                             <>
-                                                      <StarIcon size={11} color={colors.star} />
+                                                      <StarIcon size={11} color={theme.rating.fill} />
                                                       <Text style={styles.ratingText}>{place.rating.toFixed(1)}</Text>
                             </>
                           ) : (
@@ -83,14 +90,14 @@ export default function ManageScreen() {
                         hitSlop={8}
                         style={styles.iconBtn}
                       >
-                        <HeartFilledIcon size={16} color={colors.bordeaux ?? colors.accent} />
+                        <HeartFilledIcon size={16} color={theme.accent.ink} />
                       </Pressable>
                       <Pressable
                         onPress={() => handleRemoveFavorite(place.id)}
                         hitSlop={8}
                         style={styles.iconBtn}
                       >
-                        <TrashIcon size={16} color={colors.textTertiary} />
+                        <TrashIcon size={16} color={theme.text.muted} />
                       </Pressable>
                     </View>
                   </View>
@@ -106,7 +113,7 @@ export default function ManageScreen() {
             {favoritePlacesData.length === 0 ? (
               <EmptyState
                 compact
-                icon={<HeartFilledIcon size={22} color={colors.textTertiary} />}
+                icon={<HeartFilledIcon size={22} color={theme.text.muted} />}
                 title="Nenhum favorito ainda"
                 text="Marque um lugar como favorito para gerenciá-lo aqui."
               />
@@ -124,7 +131,7 @@ export default function ManageScreen() {
                         <View style={styles.ratingRow}>
                           {place.reviewCount > 0 ? (
                             <>
-                                                      <StarIcon size={11} color={colors.star} />
+                                                      <StarIcon size={11} color={theme.rating.fill} />
                                                       <Text style={styles.ratingText}>{place.rating.toFixed(1)}</Text>
                             </>
                           ) : (
@@ -139,7 +146,7 @@ export default function ManageScreen() {
                       hitSlop={8}
                       style={styles.iconBtn}
                     >
-                      <TrashIcon size={16} color={colors.textTertiary} />
+                      <TrashIcon size={16} color={theme.text.muted} />
                     </Pressable>
                   </View>
                 ))}
@@ -152,7 +159,7 @@ export default function ManageScreen() {
             {myLists.length === 0 ? (
               <EmptyState
                 compact
-                icon={<ListIcon size={22} color={colors.textTertiary} />}
+                icon={<ListIcon size={22} color={theme.text.muted} />}
                 title="Nenhuma lista ainda"
                 text="Crie uma lista para reunir seus lugares."
                 actionLabel="Criar lista"
@@ -180,14 +187,14 @@ export default function ManageScreen() {
                         hitSlop={8}
                         style={styles.iconBtn}
                       >
-                        <ListIcon size={16} color={colors.textPrimary} />
+                        <ListIcon size={16} color={theme.text.primary} />
                       </Pressable>
                       <Pressable
                         onPress={() => handleRemoveList(list.id)}
                         hitSlop={8}
                         style={styles.iconBtn}
                       >
-                        <TrashIcon size={16} color={colors.textTertiary} />
+                        <TrashIcon size={16} color={theme.text.muted} />
                       </Pressable>
                     </View>
                   </View>
@@ -201,10 +208,10 @@ export default function ManageScreen() {
   );
 }
 
-const styles = themed((colors) => ({
+const styles = styled((t) => ({
   container: {
     flex: 1,
-    backgroundColor: colors.background,
+    backgroundColor: t.bg.canvas,
   },
   scroll: {
     paddingHorizontal: layout.screenPaddingH,
@@ -216,7 +223,7 @@ const styles = themed((colors) => ({
   },
   sectionTitle: {
     ...typography.h3,
-    color: colors.textPrimary,
+    color: t.text.primary,
     marginBottom: spacing.md,
     fontWeight: '400',
   },
@@ -224,17 +231,17 @@ const styles = themed((colors) => ({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    backgroundColor: colors.surface,
+    backgroundColor: t.bg.surface,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: t.border.subtle,
     padding: spacing.md,
   },
   itemImage: {
     width: 68,
     height: 68,
     borderRadius: radius.sm,
-    backgroundColor: colors.surfaceAlt,
+    backgroundColor: t.bg.surfaceAlt,
   },
   itemBody: {
     flex: 1,
@@ -243,17 +250,17 @@ const styles = themed((colors) => ({
   itemName: {
     ...typography.h3,
     fontSize: 15,
-    color: colors.textPrimary,
+    color: t.text.primary,
     lineHeight: 20,
   },
   itemMeta: {
     ...typography.caption,
-    color: colors.textSecondary,
+    color: t.text.secondary,
     marginTop: 2,
   },
   itemMetaMuted: {
     ...typography.caption,
-    color: colors.textTertiary,
+    color: t.text.muted,
     marginTop: 2,
   },
   itemFooter: {
@@ -269,12 +276,12 @@ const styles = themed((colors) => ({
   },
   ratingText: {
     ...typography.caption,
-    color: colors.textPrimary,
+    color: t.text.primary,
     fontWeight: '400',
   },
   priceText: {
     ...typography.caption,
-    color: colors.textSecondary,
+    color: t.text.secondary,
     fontWeight: '500',
   },
   actions: {
@@ -286,13 +293,13 @@ const styles = themed((colors) => ({
     width: 30,
     height: 30,
     borderRadius: 15,
-    backgroundColor: colors.surfaceAlt,
+    backgroundColor: t.bg.surfaceAlt,
     alignItems: 'center',
     justifyContent: 'center',
   },
   empty: {
-    ...typography.bodySmall,
-    color: colors.textSecondary,
+    ...typography.body,
+    color: t.text.secondary,
     textAlign: 'center',
     paddingVertical: spacing.xl,
   },
