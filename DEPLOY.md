@@ -68,13 +68,13 @@ A versão visível na loja é o `version` do `app.json`.
 
 **Apple Developer › Certificates, Identifiers & Profiles**
 
-- O App ID `com.noma.app` com a capacidade *Sign in with Apple*. O EAS
+- O App ID `br.com.noma.app` com a capacidade *Sign in with Apple*. O EAS
   costuma criar sozinho no primeiro build; confira se a capacidade ficou
   marcada.
 
 **App Store Connect**
 
-- Crie o app com o bundle `com.noma.app`.
+- Crie o app com o bundle `br.com.noma.app`.
 - **Privacidade do app** (o "rótulo"): coleta email, nome, fotos, localização
   aproximada/precisa e conteúdo do usuário (avaliações), vinculados à
   identidade, **sem rastreamento**. Nada é usado para publicidade.

@@ -82,8 +82,8 @@ precisa de um client ID por plataforma:
 
 1. <https://console.cloud.google.com/apis/credentials> (selecione o mesmo
    projeto do Firebase) → **Criar credenciais > ID do cliente OAuth**.
-2. Crie um **iOS** com o bundle `com.noma.app` e um **Android** com o pacote
-   `com.noma.app` + a SHA-1 do seu keystore de debug:
+2. Crie um **iOS** com o bundle `br.com.noma.app` e um **Android** com o pacote
+   `br.com.noma.app` + a SHA-1 do seu keystore de debug:
 
 ```bash
 keytool -keystore ~/.android/debug.keystore -list -v -alias androiddebugkey \
@@ -103,7 +103,7 @@ EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID=...apps.googleusercontent.com
 
 ```jsonc
 "ios": {
-  "bundleIdentifier": "com.noma.app",
+  "bundleIdentifier": "br.com.noma.app",
   "infoPlist": {
     "CFBundleURLTypes": [
       { "CFBundleURLSchemes": ["com.googleusercontent.apps.SEU-IOS-CLIENT-ID"] }

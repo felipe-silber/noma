@@ -12,7 +12,7 @@
     ],
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.noma.app",
+      "bundleIdentifier": "br.com.noma.app",
       "infoPlist": {
         "NSLocationWhenInUseUsageDescription": "noma usa sua localização para mostrar bares e restaurantes próximos."
       },
@@ -22,7 +22,7 @@
       }
     },
     "android": {
-      "package": "com.noma.app",
+      "package": "br.com.noma.app",
       "permissions": [
         "ACCESS_FINE_LOCATION",
         "ACCESS_COARSE_LOCATION"
