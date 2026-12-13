@@ -152,8 +152,10 @@ export class ModerationService {
       update: { reason: dto.reason, message, resolved: false, resolution: null, resolvedAt: null },
     });
 
-    // Aparece no log (e no Sentry, quando configurado) para a fila não
-    // depender de alguém lembrar de abrir o painel.
+    // Só vai para o log do host. NÃO chega ao Sentry (que captura exceções,
+    // não avisos) nem avisa ninguém: hoje a fila só é vista por quem a abre.
+    // O compromisso de 24 horas depende de alguém olhar `listReports()` todo
+    // dia até existir um alerta de verdade.
     this.logger.warn(`Denúncia: ${dto.targetType} ${dto.targetId} (${dto.reason})`);
     return { ok: true };
   }
