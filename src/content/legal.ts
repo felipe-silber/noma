@@ -9,9 +9,8 @@
  * Quando o comportamento mudar, o texto muda junto. Dois pontos já conhecidos
  * que vão exigir revisão:
  *
- *  - Hospedagem de imagem. Hoje fotos e avatares não saem do aparelho (são
- *    caminhos locais). Quando passarem a ser enviadas para um servidor, a
- *    seção "Fotos" precisa dizer isso.
+ *  - Hospedagem de imagem. Fotos e avatares sobem para o Firebase Storage e
+ *    ficam públicos; a seção "Fotos" diz isso. Se mudar de provedor, mude lá.
  *  - Analytics ou relatório de erro. Não existe nenhum hoje. Se entrar
  *    Sentry, Firebase Analytics ou equivalente, entra aqui também.
  *
@@ -60,8 +59,8 @@ export const PRIVACY_POLICY: LegalSection[] = [
   {
     heading: 'Fotos',
     body: [
-      'As fotos que você escolhe para o perfil ou para uma avaliação ficam no seu aparelho. O app guarda apenas o caminho do arquivo, não a imagem — então hoje elas não aparecem para outras pessoas.',
-      'Isso vai mudar: quando o envio de fotos para servidor entrar no ar, esta seção será atualizada antes, e fotos de avaliação passarão a ser públicas junto com a avaliação.',
+      'As fotos que você envia — de perfil, de avaliação ou de capa de lista — são reduzidas no seu aparelho e guardadas no Firebase Storage (Google). Elas ficam públicas junto com o conteúdo a que pertencem: a foto de uma avaliação aparece para quem vê a avaliação.',
+      'Ao apagar sua conta, apagamos também as fotos que você enviou.',
     ],
   },
   {
@@ -77,6 +76,7 @@ export const PRIVACY_POLICY: LegalSection[] = [
       'Firebase Authentication (Google LLC): cuida do login e da sua senha.',
       'Apple e Google, quando você escolhe entrar com eles: confirmam sua identidade. Ao apagar uma conta criada com a Apple, revogamos o acesso da noma junto à Apple.',
       'Neon (banco de dados): onde seu perfil e seu conteúdo ficam armazenados.',
+      'Firebase Storage (Google): onde ficam as fotos que você envia.',
       'Google Places API: consultamos para mostrar fotos de alguns lugares. Enviamos o identificador do lugar, nunca os seus dados.',
     ],
     body: [

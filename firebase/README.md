@@ -9,8 +9,14 @@ login. O backend nunca vê o binário: recebe só a URL final.
 Para publicar as regras:
 
 ```bash
-firebase deploy --only storage
+npm install -g firebase-tools
+firebase login
+firebase deploy --only storage --project ID_DO_PROJETO
 ```
+
+O `firebase.json` da raiz aponta para `firebase/storage.rules`. Se preferir
+não usar a linha de comando: Storage › Regras no console, cole o conteúdo do
+arquivo e publique.
 
 As regras estão em `storage.rules`. Elas liberam leitura pública (toda imagem
 do app já é pública dentro dele) e restringem escrita ao dono da pasta, que é
@@ -26,6 +32,9 @@ identificado pelo `uid` no caminho.
 
 ### Custo
 
-O plano gratuito (Spark) dá 5 GB de armazenamento e 1 GB/dia de download. Uma
-foto já reduzida pesa ~250 KB, então 5 GB são cerca de 20 mil fotos. Acima
-disso o Blaze cobra por uso.
+**Confira o plano antes de ativar.** Pelo que sei, buckets novos do Cloud
+Storage for Firebase exigem o plano Blaze (pago por uso), e só algumas
+regiões dos EUA têm cota gratuita. Isto muda com o tempo — o console mostra o
+que vale hoje. Uma foto já reduzida pesa ~250 KB. Seja qual for o plano,
+crie um alerta de orçamento no Google Cloud (Faturamento › Orçamentos e
+alertas) para não ser surpreendido.

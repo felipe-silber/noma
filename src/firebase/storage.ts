@@ -1,5 +1,13 @@
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
-import { FirebaseStorage, getDownloadURL, getStorage, ref, uploadBytes } from 'firebase/storage';
+import {
+  FirebaseStorage,
+  deleteObject,
+  getDownloadURL,
+  getStorage,
+  listAll,
+  ref,
+  uploadBytes,
+} from 'firebase/storage';
 import { firebaseApp, firebaseAuth, isFirebaseConfigured } from './app';
 
 /**
@@ -125,4 +133,30 @@ export async function uploadImages(
     onProgress?.(index + 1, localUris.length);
   }
   return urls;
+}
+
+/**
+ * Apaga do Storage tudo o que a pessoa enviou.
+ *
+ * Sem isto, apagar a conta removia o registro no banco mas deixava os
+ * arquivos no bucket — ainda legíveis por quem tivesse a URL, o que
+ * contradiz a política de privacidade ("apagar é apagar").
+ *
+ * Roda com a pessoa ainda autenticada: as regras só deixam o dono apagar na
+ * própria pasta, e depois de `deleteUser` ela já não é ninguém.
+ *
+ * Melhor esforço, de propósito: se o Storage estiver fora do ar, a exclusão
+ * da conta não pode travar — a pessoa pediu para sair, e ficar presa aqui é
+ * pior que deixar arquivos órfãos. O custo é que uma falha não é detectada.
+ */
+export async function deleteAllUserImages(uid: string): Promise<void> {
+  const bucket = storage();
+  for (const folder of ['avatars', 'reviews', 'lists'] as const) {
+    try {
+      const { items } = await listAll(ref(bucket, `${folder}/${uid}`));
+      await Promise.all(items.map((item) => deleteObject(item)));
+    } catch {
+      // Segue para a próxima pasta; ver a nota acima.
+    }
+  }
 }

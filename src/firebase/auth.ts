@@ -14,6 +14,7 @@ import {
   signOut as firebaseSignOut,
 } from 'firebase/auth';
 import { firebaseAuth, isFirebaseConfigured } from './app';
+import { deleteAllUserImages } from './storage';
 
 export { isFirebaseConfigured };
 
@@ -175,6 +176,9 @@ export async function deleteFirebaseAccount(reauth?: Reauthentication): Promise<
       );
       await revokeAccessToken(auth, reauth.authorizationCode);
     }
+    // As fotos saem antes da credencial: depois de `deleteUser` não há mais
+    // identidade para as regras do Storage autorizarem a remoção.
+    await deleteAllUserImages(user.uid);
     await deleteUser(user);
   } catch (err) {
     throw toAuthError(err);
