@@ -1,7 +1,7 @@
 /**
  * Operação da cobertura do catálogo pela Places API.
  *
- * Quatro tarefas, da mais barata para a mais cara:
+ * Três tarefas, da mais barata para a mais cara:
  *
  *   link     grátis.  Descobre o `place_id` dos lugares que ainda não têm.
  *                     Text Search com field mask `places.id` cai no SKU
@@ -11,20 +11,19 @@
  *                     não casaram: busca por nome + bairro (o endereço do OSM
  *                     costuma ser o que atrapalha), conferida por coordenada
  *                     para não aceitar homônimo.
- *   photos   pago.    Busca foto para quem está sem. Use `--limit` como
- *                     orçamento: cada lugar custa ~1 Place Details (Pro) +
- *                     1 Place Photos. Rode nos mais relevantes primeiro — é
- *                     a ordem natural da fila.
  *   refresh  pago.    Renova o cache do Google dos lugares vivos cujo prazo
  *                     venceu. Só toca em campo cuja procedência ainda é
  *                     'google'; correção de usuário é intocável.
  *   purge    grátis.  Descarta lugares criados pelo Google, com cache vencido,
  *                     que ninguém nunca usou. Padrão é dry-run.
  *
+ * Não existe tarefa de foto. Foto da Places API não é cacheável pelos termos
+ * (§3 e §14.3), então não há o que enriquecer: ela é resolvida ao vivo na
+ * página do lugar. Ver `src/places/google/photo-policy.ts`.
+ *
  * Uso:
  *   npm run db:google -- link --limit 2000
  *   npm run db:google -- link --retry-unmatched --limit 500
- *   npm run db:google -- photos --limit 200
  *   npm run db:google -- refresh --limit 100
  *   npm run db:google -- purge --limit 500 --apply
  *   npm run db:google -- status
@@ -36,7 +35,7 @@ import { PlacesAdminService } from '../src/places/places-admin.service';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { PlacesUnavailableError } from '../src/places/google/places-provider';
 
-type Task = 'link' | 'photos' | 'refresh' | 'purge' | 'status';
+type Task = 'link' | 'refresh' | 'purge' | 'status';
 
 function parseArgs() {
   const args = process.argv.slice(2);
@@ -142,15 +141,6 @@ async function main() {
     console.log(`\n${ok}/${places.length} vinculados.`);
   }
 
-  if (args.task === 'photos') {
-    const places = await enrichment.photoQueue(args.limit);
-    console.log(`Buscando foto para ${places.length} lugares (PAGO)...`);
-    let ok = 0;
-    await pooled(places, args.concurrency, async (place) => {
-      if (await enrichment.enrichPhoto(place)) ok += 1;
-    });
-    console.log(`${ok}/${places.length} ganharam foto real.`);
-  }
 
   if (args.task === 'refresh') {
     const places = await enrichment.staleQueue(args.limit);

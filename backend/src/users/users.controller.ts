@@ -42,6 +42,26 @@ export class UsersController {
     return this.usersService.updateProfile(userId, dto);
   }
 
+  /*
+   * Precisa vir antes de qualquer rota ':param' com DELETE — não há nenhuma
+   * hoje, mas a de seguir usa ':userId', e "me" cairia nela se a ordem
+   * mudasse.
+   */
+  @Delete('me')
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Apaga a conta e todo o conteúdo dela' })
+  async deleteMe(@CurrentUser('userId') userId: string) {
+    const { firebaseUid } = await this.usersService.deleteAccount(userId);
+    /*
+     * O app usa isto para apagar também a credencial no Firebase, que é onde
+     * a identidade mora. A ordem é essa de propósito: se o Firebase falhar,
+     * sobra uma credencial sem perfil — a pessoa entra e o app a trata como
+     * conta nova. O inverso (perfil sem credencial) deixaria dados de alguém
+     * que pediu para sair.
+     */
+    return { deleted: true, firebaseUid };
+  }
+
   @Patch('me/avatar')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Atualiza a foto de perfil' })

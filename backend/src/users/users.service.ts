@@ -5,13 +5,18 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
+import { PlaceImagesService } from '../places/place-images.service';
+import { recomputePlaceAggregates } from '../places/place-aggregates';
 import { mapUser } from '../common/serializers';
 import { buildPaginatedResult } from '../common/dto/pagination.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 
 @Injectable()
 export class UsersService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly placeImages: PlaceImagesService,
+  ) {}
 
   /** Monta o objeto User completo (com contadores) consumido pelo frontend. */
   async buildUserResponse(userId: string): Promise<Record<string, unknown>> {
@@ -188,6 +193,67 @@ export class UsersService {
       select: { followingId: true },
     });
     return rows.map((r) => r.followingId);
+  }
+
+  /**
+   * Apaga a conta e tudo que ela produziu.
+   *
+   * Exigido pela diretriz 5.1.1(v) da App Store: app que cria conta precisa
+   * permitir apagá-la de dentro do próprio app. Mas o motivo de existir não é
+   * a loja — é que quem entrega dados precisa poder retirá-los.
+   *
+   * Apagar é de verdade: `onDelete: Cascade` leva reviews, listas, salvos,
+   * favoritos, conquistas, denúncias e os dois lados do seguir. Não há
+   * "desativado" escondido no banco.
+   *
+   * O trabalho desta função é o que o cascade NÃO alcança:
+   *
+   *  - **Agregados do lugar.** `averageOverallRating` e `totalReviews` são
+   *    desnormalizados em `Place`. Sem recalcular, um restaurante ficaria com
+   *    a média de uma review que não existe mais.
+   *  - **Fotos no acervo.** As fotos de uma review são copiadas para
+   *    `PlaceImage` como `noma_user`. Elas não têm dono no esquema, então o
+   *    cascade não as alcança — e deixá-las seria manter conteúdo de quem
+   *    pediu para sair.
+   *
+   * Devolve o `firebaseUid` para quem chamou poder apagar a identidade lá
+   * também: aqui só mora o perfil; a credencial é do Firebase.
+   */
+  async deleteAccount(userId: string): Promise<{ firebaseUid: string | null }> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, firebaseUid: true },
+    });
+    if (!user) throw new NotFoundException('Usuário não encontrado');
+
+    // Levantado ANTES de apagar: depois do delete não há como saber quais
+    // lugares foram afetados nem quais fotos eram dele.
+    const reviews = await this.prisma.review.findMany({
+      where: { userId },
+      select: { placeId: true, photos: true },
+    });
+    const affectedPlaces = [...new Set(reviews.map((r) => r.placeId))];
+    const photoUrls = reviews.flatMap((r) => r.photos);
+
+    await this.prisma.user.delete({ where: { id: userId } });
+
+    if (photoUrls.length > 0) {
+      await this.prisma.placeImage.deleteMany({
+        where: { source: 'noma_user', imageUrl: { in: photoUrls } },
+      });
+    }
+
+    // Em série e tolerante a falha: a conta já foi apagada, e um erro de
+    // recálculo não pode transformar uma exclusão bem-sucedida em erro 500
+    // para quem pediu. O que sobra é um agregado velho, não um dado vazado.
+    for (const placeId of affectedPlaces) {
+      await Promise.all([
+        recomputePlaceAggregates(this.prisma, placeId),
+        this.placeImages.recomputeCover(placeId),
+      ]).catch(() => undefined);
+    }
+
+    return { firebaseUid: user.firebaseUid };
   }
 
   private async assertUsernameAvailable(username: string, exceptUserId: string) {

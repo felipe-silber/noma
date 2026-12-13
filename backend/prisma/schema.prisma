@@ -66,18 +66,22 @@ enum SavedListType {
 
 /// Procedência de uma foto de lugar. O Google é cobertura: assim que a noma
 /// tem foto própria, ela vira capa (veja `cover-image.ts`).
+/// Procedência de uma foto do acervo. Só existe foto própria: foto da Places
+/// API não é cacheável pelos termos do Google (§3 e §14.3) e por isso nunca é
+/// gravada — ela é resolvida ao vivo na página do lugar. A ausência de um
+/// valor `google_places` aqui é o que torna isso impossível de violar por
+/// descuido. Ver `src/places/google/photo-policy.ts`.
 enum PlaceImageSource {
   noma_user
   noma_admin
-  google_places
 }
 
 /// Quem está servindo a capa do lugar hoje. `fallback` significa que nenhuma
-/// foto real existe — o lugar entra na fila de enriquecimento.
+/// foto própria existe — o app desenha a marca d'água da noma, e na página do
+/// lugar (e só lá) uma foto do Google pode ser resolvida ao vivo.
 enum CoverImageType {
   noma_user
   noma_admin
-  google_places
   fallback
 }
 
@@ -181,8 +185,6 @@ model Place {
   /// correção de usuário. Veja `places/provenance.ts`.
   fieldSources    Json      @default("{}")
   /// Última tentativa de conseguir uma foto real, com ou sem sucesso — evita
-  /// repetir a chamada para lugares que simplesmente não têm foto na fonte.
-  photoEnrichedAt DateTime?
 
   /// Motivo de o lugar estar fora das vitrines. Nulo = aparece normalmente.
   hiddenReason PlaceHiddenReason?
@@ -446,16 +448,11 @@ model PlaceImage {
   placeId String
   source  PlaceImageSource
 
-  /// URL servível. Para o Google é a URL assinada devolvida pelo endpoint de
-  /// mídia — tem validade, então é revalidada por `googlePhotoResource`.
-  imageUrl            String?
-  /// Nome do recurso de foto do Google ("places/XXX/photos/YYY"), usado para
-  /// pedir uma URL nova quando a atual expira.
-  googlePhotoResource String?
-  /// Validade estimada da `imageUrl` atual. Nulo = não expira (fotos da noma).
-  imageUrlExpiresAt   DateTime?
+  /// URL servível da foto. Sempre nossa, e sem validade: o que está aqui é
+  /// acervo, não empréstimo.
+  imageUrl String?
 
-  /// Crédito exigido pela fonte (`authorAttributions` do Google).
+  /// Crédito, quando a foto tem autor a creditar.
   attributionText String?
   attributionUri  String?
 
@@ -467,7 +464,6 @@ model PlaceImage {
 
   place Place @relation(fields: [placeId], references: [id], onDelete: Cascade)
 
-  @@unique([placeId, googlePhotoResource])
   @@index([placeId])
 }
 

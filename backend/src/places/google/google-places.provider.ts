@@ -1,8 +1,10 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
+  ExternalPhotoRef,
   ExternalPlace,
   ExternalPlaceSuggestion,
+  LiveOpeningHours,
   PhotoOptions,
   PlacePhotoResult,
   PlacesProvider,
@@ -55,6 +57,28 @@ const DEFAULT_INCLUDED_TYPES = ['restaurant', 'bar', 'cafe', 'bakery', 'night_cl
  * Search IDs Only". Qualquer campo a mais muda a faixa e passa a ser cobrado.
  */
 const TEXT_SEARCH_ID_ONLY = 'places.id';
+
+/**
+ * Field mask da busca de foto. **Não acrescente nada aqui**: `id,photos` é
+ * exatamente o que mantém a chamada no SKU gratuito "Place Details Essentials
+ * (IDs Only)". `photos` e `attributions` moram nessa faixa; `displayName`,
+ * `primaryType` e `businessStatus` são Pro, e a cobrança segue o campo mais
+ * caro da máscara.
+ */
+const PHOTO_REFS_FIELDS = 'id,photos';
+
+/**
+ * Field mask de foto **mais horário**.
+ *
+ * `regularOpeningHours` é do SKU Place Details Enterprise: $20 por 1.000, com
+ * mil grátis por mês. Como a cobrança segue o campo mais caro da máscara,
+ * acrescentá-lo transforma a chamada acima — que é gratuita e ilimitada — numa
+ * cobrada. A foto vem de carona sem custo adicional, e é por isso que as duas
+ * coisas são pedidas juntas.
+ *
+ * Não acrescente nada aqui sem saber o SKU do campo.
+ */
+const PHOTO_AND_HOURS_FIELDS = 'id,photos,regularOpeningHours';
 
 /** URL de mídia do Google tem validade; damos uma margem antes dela. */
 const PHOTO_URL_TTL_MS = 50 * 60 * 1000;
@@ -278,6 +302,87 @@ export class GooglePlacesProvider implements PlacesProvider {
   // Place Photos
   // --------------------------------------------------------------------------
 
+  /**
+   * Fotos e horário numa chamada só. Ver o contrato em `places-provider.ts`.
+   *
+   * `free` segue `options.hours`: sem horário a máscara é `id,photos`, que
+   * não é cobrada e por isso não deve consumir o orçamento diário; com
+   * horário a chamada é Enterprise e entra na conta como qualquer outra.
+   */
+  async getPlaceLive(
+    externalId: string,
+    options: { hours: boolean },
+  ): Promise<{ photos: ExternalPhotoRef[]; hours?: LiveOpeningHours } | null> {
+    if (!this.enabled || !externalId) return null;
+
+    const mask = options.hours ? PHOTO_AND_HOURS_FIELDS : PHOTO_REFS_FIELDS;
+
+    return this.once(`live:${externalId}:${mask}`, DETAILS_CACHE_MS, async () => {
+      const url = new URL(`${BASE_URL}/places/${encodeURIComponent(externalId)}`);
+      url.searchParams.set('languageCode', this.languageCode);
+      url.searchParams.set('regionCode', this.regionCode);
+
+      const data = await this.request<GooglePlaceDetails>(url.toString(), {
+        method: 'GET',
+        fieldMask: mask,
+        free: !options.hours,
+      });
+      if (!data) return null;
+      void this.telemetry.increment(PLACES_METRICS.googlePlaceDetails);
+
+      const hours = data.regularOpeningHours;
+      return {
+        photos: (data.photos ?? []).map((photo) => ({
+          resource: photo.name,
+          width: photo.widthPx,
+          height: photo.heightPx,
+          attributionText: photo.authorAttributions?.[0]?.displayName,
+          attributionUri: photo.authorAttributions?.[0]?.uri,
+        })),
+        hours:
+          hours && hours.weekdayDescriptions?.length
+            ? {
+                openNow: hours.openNow,
+                weekdayDescriptions: hours.weekdayDescriptions,
+              }
+            : undefined,
+      };
+    });
+  }
+
+  /**
+   * Referências de foto de um lugar — a metade gratuita do fluxo de foto.
+   *
+   * `free: true` porque o SKU é gratuito e sem limite: fazer esta chamada
+   * competir com o orçamento diário encolheria o teto das chamadas que
+   * realmente custam (o `/media` abaixo).
+   */
+  async getPlacePhotoRefs(externalId: string): Promise<ExternalPhotoRef[]> {
+    if (!this.enabled || !externalId) return [];
+
+    return this.once(`photorefs:${externalId}`, DETAILS_CACHE_MS, async () => {
+      const url = new URL(`${BASE_URL}/places/${encodeURIComponent(externalId)}`);
+      url.searchParams.set('languageCode', this.languageCode);
+      url.searchParams.set('regionCode', this.regionCode);
+
+      const data = await this.request<GooglePlaceDetails>(url.toString(), {
+        method: 'GET',
+        fieldMask: PHOTO_REFS_FIELDS,
+        free: true,
+      });
+      if (!data?.photos?.length) return [];
+      void this.telemetry.increment(PLACES_METRICS.googlePlaceDetails);
+
+      return data.photos.map((photo) => ({
+        resource: photo.name,
+        width: photo.widthPx,
+        height: photo.heightPx,
+        attributionText: photo.authorAttributions?.[0]?.displayName,
+        attributionUri: photo.authorAttributions?.[0]?.uri,
+      }));
+    });
+  }
+
   async getPlacePhoto(
     photoResource: string,
     options: PhotoOptions = {},
@@ -483,6 +588,10 @@ interface GooglePlaceDetails {
     heightPx?: number;
     authorAttributions?: { displayName?: string; uri?: string }[];
   }[];
+  regularOpeningHours?: {
+    openNow?: boolean;
+    weekdayDescriptions?: string[];
+  };
 }
 
 interface GooglePhotoMedia {

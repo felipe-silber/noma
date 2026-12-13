@@ -3,6 +3,7 @@ import { CreatePlaceReportDto } from './dto/create-place-report.dto';
 import { Place, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { PlaceEnrichmentService } from './place-enrichment.service';
+import { GooglePlaceLiveService, type LiveGooglePhoto } from './google/google-live.service';
 import { UsersService } from '../users/users.service';
 import {
   FriendAggregates,
@@ -40,6 +41,7 @@ export class PlacesService {
     private readonly prisma: PrismaService,
     private readonly usersService: UsersService,
     private readonly enrichment: PlaceEnrichmentService,
+    private readonly googleLive: GooglePlaceLiveService,
   ) {}
 
   // --------------------------------------------------------------------------
@@ -89,12 +91,30 @@ export class PlacesService {
     return result;
   }
 
-  async enrich(places: Place[], viewerId?: string): Promise<Record<string, unknown>[]> {
-    const friends = await this.buildFriendAggregates(
-      places.map((p) => p.id),
-      viewerId,
-    );
-    return places.map((p) => mapPlace(p, friends.get(p.id)));
+  async enrich(
+    places: Place[],
+    viewerId?: string,
+    options: { withPhotos?: boolean } = {},
+  ): Promise<Record<string, unknown>[]> {
+    const [friends, photos] = await Promise.all([
+      this.buildFriendAggregates(
+        places.map((p) => p.id),
+        viewerId,
+      ),
+      /*
+       * Foto do Google em card só quando quem chamou pediu, e nunca pelo
+       * módulo do mapa — ver `withPhotos` no DTO e o §14.2.
+       */
+      options.withPhotos
+        ? this.googleLive.resolveCardPhotos(places)
+        : Promise.resolve(new Map<string, LiveGooglePhoto>()),
+    ]);
+
+    return places.map((p) => {
+      const mapped = mapPlace(p, friends.get(p.id));
+      const photo = photos.get(p.id);
+      return photo ? { ...mapped, googlePhoto: photo } : mapped;
+    });
   }
 
   // --------------------------------------------------------------------------
@@ -143,7 +163,7 @@ export class PlacesService {
       }),
       this.prisma.place.count({ where }),
     ]);
-    const data = await this.enrich(places, viewerId);
+    const data = await this.enrich(places, viewerId, { withPhotos: query.withPhotos });
     return buildPaginatedResult(data, total, query.page, query.limit);
   }
 
@@ -200,27 +220,46 @@ export class PlacesService {
     const friends = await this.buildFriendAggregates([id], viewerId);
 
     /*
-     * Abrir a página de um lugar sem foto é o sinal mais barato que existe de
-     * que vale a pena pagar por uma: alguém se interessou. Dispara e não
-     * espera — a página responde agora com o fallback e a foto aparece na
-     * próxima visita. É assim que a cobertura fotográfica cresce sem nunca
-     * pagar por lugar que ninguém abre.
+     * Esta é a única tela do app que pode exibir foto do Google, e por duas
+     * razões independentes:
+     *
+     *  - **Conformidade (§14.2).** O app usa Apple Maps. Conteúdo da Places
+     *    API não pode ser exibido junto de mapa que não seja do Google — e é
+     *    por isso que a página do lugar não tem mais mini-mapa. As telas que
+     *    têm mapa (Explorar) só mostram foto própria.
+     *  - **Custo.** Place Photos é cobrado por chamada, para sempre. Numa
+     *    página aberta de propósito a foto vira produto; num card de lista ela
+     *    multiplicaria a fatura pela quantidade de cards na tela.
+     *
+     * Resolve ao vivo, com prazo, e nunca grava. Fora da Zona Oeste ou com
+     * foto própria disponível, nem chega a perguntar.
      */
-    this.enrichment.enrichPhotoInBackground(place);
-
-    // Crédito da foto, quando a fonte exige um (`authorAttributions` do
-    // Google). Só na página do lugar: é onde a imagem aparece grande e onde o
-    // crédito cabe sem poluir a lista. Uma consulta a mais por página, não por
-    // card — por isso não está em `mapPlace`.
-    const cover = place.coverImageId
-      ? await this.prisma.placeImage.findUnique({
-          where: { id: place.coverImageId },
-          select: { attributionText: true, attributionUri: true },
-        })
-      : null;
+    const [cover, live] = await Promise.all([
+      // Crédito da foto própria, quando a procedência exige um.
+      place.coverImageId
+        ? this.prisma.placeImage.findUnique({
+            where: { id: place.coverImageId },
+            select: { attributionText: true, attributionUri: true },
+          })
+        : Promise.resolve(null),
+      this.googleLive.resolve(place),
+    ]);
 
     return {
       ...mapPlace(place, friends.get(id)),
+      /*
+       * A foto do Google entra num campo separado, nunca sobrescrevendo
+       * `coverImage`. O app precisa saber de onde veio cada imagem: a do
+       * Google exige crédito visível e não pode ser reaproveitada em card,
+       * lista ou compartilhamento — a própria pode.
+       */
+      googlePhoto: live.photo,
+      /*
+       * Horário do Google, em campo separado de `hours` pelo mesmo motivo da
+       * foto: `hours` vem do OpenStreetMap e pode ser guardado; este não
+       * pode, e o app precisa saber a diferença para creditar a fonte certa.
+       */
+      googleHours: live.hours,
       coverAttributionText: cover?.attributionText ?? undefined,
       coverAttributionUri: cover?.attributionUri ?? undefined,
     };

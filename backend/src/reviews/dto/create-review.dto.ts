@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Amenity } from '@prisma/client';
 import { Type } from 'class-transformer';
+import { IsServableImageUrl } from '../../common/is-servable-image-url';
 import {
   IsArray,
   IsDateString,
@@ -92,6 +93,7 @@ export class CreateReviewDto {
   @IsOptional()
   @IsArray()
   @IsString({ each: true })
+  @IsServableImageUrl({ each: true })
   photos?: string[];
 
   @ApiPropertyOptional({

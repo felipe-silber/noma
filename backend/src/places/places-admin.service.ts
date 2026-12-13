@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { CoverImageType } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { PlacesTelemetryService } from './google/places-telemetry.service';
+import { GOOGLE_PHOTO_DISTRICTS } from './google/photo-policy';
 import { buildPaginatedResult } from '../common/dto/pagination.dto';
 
 /**
@@ -33,15 +34,27 @@ export class PlacesAdminService {
     }
   }
 
-  /** Consumo da Places API, hit rate da busca local e cobertura de fotografia. */
+  /**
+   * Consumo da Places API, hit rate da busca local e cobertura de fotografia.
+   *
+   * `googlePhotoCoverage` não existe mais e não pode existir: foto do Google
+   * não é gravada, então não há como contá-la no banco. O que mede a
+   * dependência do Google é `photo_served` em `usage` — chamadas cobradas no
+   * período —, e o que a derruba é `nomaPhotoCoverage` subir.
+   */
   async metrics(days = 30) {
-    const [usage, coverage, totalPlaces, linked, pendingPhoto] = await Promise.all([
+    const [usage, coverage, totalPlaces, linked, googlePhotoEligible] = await Promise.all([
       this.telemetry.summary(days),
       this.prisma.place.groupBy({ by: ['coverImageType'], _count: { _all: true } }),
       this.prisma.place.count(),
       this.prisma.place.count({ where: { googlePlaceId: { not: null } } }),
+      // Lugares que, abertos hoje, geram uma chamada cobrada de Place Photos.
       this.prisma.place.count({
-        where: { coverImageType: 'fallback', photoEnrichedAt: null },
+        where: {
+          coverImageType: 'fallback',
+          googlePlaceId: { not: null },
+          district: { in: [...GOOGLE_PHOTO_DISTRICTS] },
+        },
       }),
     ]);
 
@@ -56,10 +69,11 @@ export class PlacesAdminService {
       ...usage,
       photoCoverage: {
         totalPlaces,
-        /** Fração com foto de verdade — o número que precisa chegar perto de 1. */
-        realPhotoCoverage: share(nomaPhotos + (byType.google_places ?? 0)),
+        /**
+         * Fração com foto PRÓPRIA. É o único número de cobertura que significa
+         * algo durável — foto do Google não é acervo, é aluguel por exibição.
+         */
         nomaPhotoCoverage: share(nomaPhotos),
-        googlePhotoCoverage: share(byType.google_places),
         /** Meta: abaixo de 0,05, depois abaixo de 0,01. */
         fallbackRate: share(byType.fallback),
         byType,
@@ -68,8 +82,11 @@ export class PlacesAdminService {
         /** Vínculo com o Google é gratuito: isto deveria tender a 1. */
         placeIdLinkRate: share(linked),
         linkedPlaces: linked,
-        /** Fila de foto ainda não tentada — o trabalho que resta. */
-        photoQueueSize: pendingPhoto,
+        /**
+         * Quantos lugares ainda dependem do Google para ter foto. Cada foto de
+         * usuário que entra na Zona Oeste tira um daqui — e da fatura.
+         */
+        googlePhotoEligible,
       },
     };
   }

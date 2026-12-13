@@ -8,6 +8,7 @@ import {
   MaxLength,
 } from 'class-validator';
 import { PaginationDto } from '../../common/dto/pagination.dto';
+import { IsServableImageUrl } from '../../common/is-servable-image-url';
 
 export class CreateListDto {
   @ApiProperty()
@@ -24,6 +25,7 @@ export class CreateListDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
+  @IsServableImageUrl()
   coverImage?: string;
 
   @ApiPropertyOptional({ default: true })

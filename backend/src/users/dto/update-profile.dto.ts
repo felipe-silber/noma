@@ -1,5 +1,6 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
 import { IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
+import { IsServableImageUrl } from '../../common/is-servable-image-url';
 
 export class UpdateProfileDto {
   @ApiPropertyOptional()
@@ -27,6 +28,7 @@ export class UpdateProfileDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
+  @IsServableImageUrl()
   avatar?: string;
 
   @ApiPropertyOptional()

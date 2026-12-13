@@ -22,20 +22,17 @@ import {
  *
  *  1. **Vincular o `place_id`** — grátis (Text Search IDs Only). Dá para fazer
  *     com o catálogo inteiro. É o que abre a porta para tudo o mais.
- *  2. **Buscar foto quando alguém olha** — pago, mas só para o lugar que uma
- *     pessoa de verdade abriu. Fotografar 28 mil lugares preventivamente
- *     custaria uma fortuna para que ninguém visse a maioria delas; fotografar
- *     os que são abertos concentra o gasto exatamente onde ele vira produto.
- *  3. **Renovar o cache** — pago, e só para lugares vivos (com review, salvo
+ *  2. **Renovar o cache** — pago, e só para lugares vivos (com review, salvo
  *     ou em lista). Lugar que ninguém tocou e cujo cache venceu é descartado.
+ *
+ * Foto não está nesta lista: ela não é cacheável pelos termos e por isso não é
+ * enriquecida. Ver o bloco 2 abaixo.
  */
 
 /** Dias até o cache de um campo do Google precisar ser renovado. */
 const REFRESH_AFTER_DAYS = 25;
 /** Dias até um lugar nunca usado, criado pelo Google, ser descartado. */
 const PURGE_AFTER_DAYS = 30;
-/** Espera antes de tentar foto de novo num lugar que não tinha nenhuma. */
-const PHOTO_RETRY_DAYS = 30;
 
 /**
  * Distância máxima entre o nosso ponto e o do candidato do Google para a
@@ -168,123 +165,22 @@ export class PlaceEnrichmentService {
   }
 
   // --------------------------------------------------------------------------
-  // 2. Foto sob demanda
+  // 2. Foto: não mora aqui
   // --------------------------------------------------------------------------
 
-  /** Vale a pena gastar uma chamada de foto por este lugar agora? */
-  private needsPhoto(place: Place): boolean {
-    if (place.coverImageType !== 'fallback') return false;
-    if (!place.photoEnrichedAt) return true;
-    const age = Date.now() - place.photoEnrichedAt.getTime();
-    return age > PHOTO_RETRY_DAYS * 24 * 60 * 60 * 1000;
-  }
-
-  /**
-   * Consegue uma foto para um lugar que está sendo aberto agora.
+  /*
+   * Não existe enriquecimento de foto neste serviço, e isso é deliberado.
    *
-   * Não é esperada por quem chamou: a página responde na hora com o fallback e
-   * a foto aparece na próxima abertura. Trocar latência de página por foto
-   * seria um mau negócio — e um erro do Google não pode derrubar a tela.
-   */
-  enrichPhotoInBackground(place: Place): void {
-    if (!this.provider.enabled || !this.needsPhoto(place)) return;
-    if (this.inFlight.has(place.id)) return;
-    this.inFlight.add(place.id);
-
-    void this.enrichPhoto(place)
-      .catch((error) => {
-        // Transitório: o lugar segue na fila e a próxima visita tenta de novo.
-        const transient = error instanceof PlacesUnavailableError;
-        this.logger.warn(
-          `Enriquecimento de ${place.name} ${transient ? 'adiado' : 'falhou'}: ${(error as Error).message}`,
-        );
-      })
-      .finally(() => this.inFlight.delete(place.id));
-  }
-
-  /**
-   * O trabalho de verdade — também exposto para o script de backfill.
+   * Enriquecer significa gravar, e os Termos Específicos da Plataforma Google
+   * Maps não permitem guardar foto da Places API — só `place_id` (§3) e
+   * coordenada por 30 dias (§14.3). A foto do Google é resolvida ao vivo em
+   * `google/google-photo.service.ts`, vive no cache em memória do provider e
+   * nunca toca o banco.
    *
-   * `photoEnrichedAt` só é gravado quando a pergunta foi efetivamente feita e
-   * respondida. Marcar a tentativa depois de uma falha de comunicação tiraria
-   * o lugar da fila por 30 dias por causa de um 503 de um minuto — dano
-   * silencioso, do tipo que só aparece quando alguém nota que a cobertura
-   * parou de crescer.
-   *
-   * Por isso a indisponibilidade sobe como `PlacesUnavailableError`: quem
-   * chamou tenta de novo depois, e o lugar continua na fila.
+   * O que cresce com o tempo é o acervo próprio: `PlaceImage` com
+   * `noma_user`/`noma_admin`, que vem das reviews. Cada foto dessas tira um
+   * lugar da dependência do Google de forma permanente.
    */
-  async enrichPhoto(place: Place): Promise<boolean> {
-    const placeId = place.googlePlaceId ?? (await this.linkPlaceId(place));
-    // Sem vínculo não há foto possível; a tentativa fica registrada mesmo
-    // assim, para não repetir a busca a cada visita.
-    if (!placeId) {
-      await this.markPhotoAttempt(place.id);
-      return false;
-    }
-
-    const details = await this.provider.getPlaceDetails(placeId);
-
-    /*
-     * Carona: `businessStatus` já vem nesta resposta — está na field mask
-     * desde o começo e é cobrado junto. Descobrir que o lugar fechou sai de
-     * graça aqui; pedir isso numa chamada separada seria pagar duas vezes pela
-     * mesma informação.
-     */
-    await this.applyClosure(place, details?.businessStatus);
-
-    const photo = details?.photos?.[0];
-    if (!photo) {
-      // Resposta legítima: este lugar não tem foto no Google. Marca e sai.
-      await this.markPhotoAttempt(place.id);
-      return false;
-    }
-
-    await this.images.attachGoogleCover(place.id, photo);
-    await this.markPhotoAttempt(place.id);
-    void this.telemetry.increment(PLACES_METRICS.photoEnriched);
-    return true;
-  }
-
-  /**
-   * Esconde (ou revela) o lugar conforme o que o Google diz do funcionamento.
-   *
-   * Guardamos a conclusão, não o `businessStatus`: um lugar escondido continua
-   * no banco com os dados abertos intactos — só para de aparecer no mapa e nas
-   * vitrines. Nada é apagado, porque "fechou" é uma informação reversível e
-   * errar escondendo é menos grave do que errar apagando.
-   */
-  private async applyClosure(place: Place, businessStatus?: string | null): Promise<void> {
-    const update = closureUpdate(place.hiddenReason, businessStatus);
-    if (Object.keys(update).length === 0) return;
-    await this.prisma.place.update({ where: { id: place.id }, data: update });
-    if (update.hiddenReason) {
-      this.logger.log(`"${place.name}" escondido: ${update.hiddenReason}`);
-    }
-  }
-
-  private markPhotoAttempt(placeId: string) {
-    return this.prisma.place.update({
-      where: { id: placeId },
-      data: { photoEnrichedAt: new Date() },
-    });
-  }
-
-  /**
-   * Fila de enriquecimento por foto, na ordem em que importa: quem tem review,
-   * depois quem está em lista ou salvo, depois o resto.
-   */
-  async photoQueue(limit: number): Promise<Place[]> {
-    const cutoff = new Date(Date.now() - PHOTO_RETRY_DAYS * 24 * 60 * 60 * 1000);
-    return this.prisma.place.findMany({
-      where: {
-        coverImageType: 'fallback',
-        OR: [{ photoEnrichedAt: null }, { photoEnrichedAt: { lt: cutoff } }],
-      },
-      orderBy: [{ totalReviews: 'desc' }, { sourceConfidence: { sort: 'desc', nulls: 'last' } }],
-      take: limit,
-    });
-  }
 
   // --------------------------------------------------------------------------
   // 3. Renovação e descarte do cache do Google
@@ -308,6 +204,23 @@ export class PlaceEnrichmentService {
       orderBy: { googleMatchedAt: 'asc' },
       take: limit,
     });
+  }
+
+  /**
+   * Esconde (ou revela) o lugar conforme o que o Google diz do funcionamento.
+   *
+   * Guardamos a conclusão, não o `businessStatus`: um lugar escondido continua
+   * no banco com os dados abertos intactos — só para de aparecer no mapa e nas
+   * vitrines. Nada é apagado, porque "fechou" é uma informação reversível e
+   * errar escondendo é menos grave do que errar apagando.
+   */
+  private async applyClosure(place: Place, businessStatus?: string | null): Promise<void> {
+    const update = closureUpdate(place.hiddenReason, businessStatus);
+    if (Object.keys(update).length === 0) return;
+    await this.prisma.place.update({ where: { id: place.id }, data: update });
+    if (update.hiddenReason) {
+      this.logger.log(`"${place.name}" escondido: ${update.hiddenReason}`);
+    }
   }
 
   /**

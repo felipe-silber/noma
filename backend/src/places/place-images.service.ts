@@ -1,31 +1,20 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { CoverImageType, Place, PlaceImage, PlaceImageSource } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
-import { PLACES_PROVIDER, PlacesProvider } from './google/places-provider';
 
 /**
- * Prioridade da capa, da melhor para a pior. É uma regra de produto: foto da
- * noma sempre ganha do Google, porque é o acervo que o produto quer construir.
- * Assim que alguém manda uma foto própria, ela substitui a do Google sozinha.
+ * Prioridade da capa, da melhor para a pior.
+ *
+ * Só existe foto da noma aqui. Foto do Google não é gravada (ver
+ * `google/photo-policy.ts`): ela é resolvida ao vivo na página do lugar e
+ * nunca entra nesta tabela. Por isso `PlaceImage` é, por construção, o acervo
+ * próprio — e é ele que faz a dependência do Google cair com o tempo.
  */
-const COVER_PRIORITY: PlaceImageSource[] = ['noma_user', 'noma_admin', 'google_places'];
-
-/** Tamanho pedido ao Google: capa de card, não pôster. */
-export const CARD_PHOTO_WIDTH = 640;
-/** Página do lugar — a foto ocupa a largura da tela em telas retina. */
-export const DETAIL_PHOTO_WIDTH = 1200;
-
-/** Margem antes do vencimento para já pedir uma URL nova. */
-const REFRESH_MARGIN_MS = 5 * 60 * 1000;
+const COVER_PRIORITY: PlaceImageSource[] = ['noma_user', 'noma_admin'];
 
 @Injectable()
 export class PlaceImagesService {
-  private readonly logger = new Logger(PlaceImagesService.name);
-
-  constructor(
-    private readonly prisma: PrismaService,
-    @Inject(PLACES_PROVIDER) private readonly provider: PlacesProvider,
-  ) {}
+  constructor(private readonly prisma: PrismaService) {}
 
   // --------------------------------------------------------------------------
   // Leitura
@@ -48,16 +37,13 @@ export class PlaceImagesService {
     const images = await this.prisma.placeImage.findMany({ where: { placeId: place.id } });
     const best = pickCover(images);
 
-    if (best) {
-      const url = await this.servableUrl(best);
-      if (url) {
-        return {
-          url,
-          source: best.source as unknown as CoverImageType,
-          attributionText: best.attributionText ?? undefined,
-          attributionUri: best.attributionUri ?? undefined,
-        };
-      }
+    if (best?.imageUrl) {
+      return {
+        url: best.imageUrl,
+        source: best.source as unknown as CoverImageType,
+        attributionText: best.attributionText ?? undefined,
+        attributionUri: best.attributionUri ?? undefined,
+      };
     }
 
     // Catálogo legado (OSM/Foursquare) ainda guarda a capa direto no lugar.
@@ -65,86 +51,14 @@ export class PlaceImagesService {
     return { url: null, source: 'fallback' };
   }
 
-  /**
-   * URL servível de uma foto. Para o Google, a URL de mídia vence; quando isso
-   * acontece pedimos outra pelo recurso da foto, que é estável.
-   */
-  async servableUrl(image: PlaceImage): Promise<string | null> {
-    const fresh =
-      !!image.imageUrl &&
-      (!image.imageUrlExpiresAt ||
-        image.imageUrlExpiresAt.getTime() - REFRESH_MARGIN_MS > Date.now());
-    if (fresh) return image.imageUrl;
-
-    if (!image.googlePhotoResource) return image.imageUrl;
-
-    // Renovar a URL é melhor-esforço: se o Google não responde agora, a URL
-    // vencida ainda costuma carregar por um tempo, e mesmo que não carregue o
-    // `RestaurantImage` cai no fallback. Nada disso justifica derrubar a
-    // página do lugar.
-    const photo = await this.provider
-      .getPlacePhoto(image.googlePhotoResource, { maxWidthPx: CARD_PHOTO_WIDTH })
-      .catch((error) => {
-        this.logger.warn(`Não renovei a foto de ${image.placeId}: ${(error as Error).message}`);
-        return null;
-      });
-    if (!photo) return image.imageUrl;
-
-    await this.prisma.placeImage.update({
-      where: { id: image.id },
-      data: { imageUrl: photo.url, imageUrlExpiresAt: photo.expiresAt },
-    });
-    return photo.url;
-  }
-
   // --------------------------------------------------------------------------
   // Escrita
   // --------------------------------------------------------------------------
 
   /**
-   * Registra a primeira foto do Google de um lugar, se ele ainda não tem foto
-   * real. Só a primeira: um card precisa de uma capa, não de um álbum — e cada
-   * foto a mais é uma chamada de Place Photos a mais.
-   */
-  async attachGoogleCover(
-    placeId: string,
-    photo: {
-      resource: string;
-      width?: number;
-      height?: number;
-      attributionText?: string;
-      attributionUri?: string;
-    },
-    options: { maxWidthPx?: number } = {},
-  ): Promise<PlaceImage | null> {
-    const media = await this.provider.getPlacePhoto(photo.resource, {
-      maxWidthPx: options.maxWidthPx ?? CARD_PHOTO_WIDTH,
-    });
-    if (!media) return null;
-
-    const image = await this.prisma.placeImage.upsert({
-      where: { placeId_googlePhotoResource: { placeId, googlePhotoResource: photo.resource } },
-      create: {
-        placeId,
-        source: 'google_places',
-        googlePhotoResource: photo.resource,
-        imageUrl: media.url,
-        imageUrlExpiresAt: media.expiresAt,
-        width: photo.width,
-        height: photo.height,
-        attributionText: photo.attributionText,
-        attributionUri: photo.attributionUri,
-      },
-      update: { imageUrl: media.url, imageUrlExpiresAt: media.expiresAt },
-    });
-
-    await this.recomputeCover(placeId);
-    return image;
-  }
-
-  /**
-   * Fotos que vieram de uma review. Entram como `noma_user` e, por prioridade,
-   * passam na frente da foto do Google na próxima recomputação da capa.
+   * Fotos que vieram de uma review. Entram como `noma_user` e viram a capa na
+   * recomputação seguinte — é por aqui que o acervo próprio cresce e o lugar
+   * deixa de precisar do Google.
    */
   async addUserPhotos(placeId: string, urls: string[]): Promise<void> {
     const clean = urls.map((u) => u.trim()).filter(Boolean);
@@ -178,8 +92,9 @@ export class PlaceImagesService {
    *
    * O valor fica desnormalizado em `coverImageUrl`/`coverImageType` porque toda
    * listagem precisa dele: resolver imagem por lugar em cada card seria uma
-   * consulta por item. `coverImageType = fallback` é o que põe o lugar na fila
-   * de enriquecimento.
+   * consulta por item. `coverImageType = fallback` significa "nenhuma foto
+   * própria ainda" — é o que faz o app desenhar a marca d'água e o que libera
+   * a foto ao vivo do Google na página do lugar.
    */
   async recomputeCover(placeId: string): Promise<void> {
     const [place, images] = await Promise.all([
@@ -218,7 +133,7 @@ export class PlaceImagesService {
  * procedência; empatando, a mais recente.
  */
 export function pickCover(images: PlaceImage[]): PlaceImage | null {
-  const usable = images.filter((i) => i.imageUrl || i.googlePhotoResource);
+  const usable = images.filter((i) => i.imageUrl);
   if (usable.length === 0) return null;
 
   const marked = usable.find((i) => i.isCover);

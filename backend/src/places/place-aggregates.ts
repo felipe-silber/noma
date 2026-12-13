@@ -16,6 +16,7 @@ export async function recomputePlaceAggregates(
   const reviews = await prisma.review.findMany({
     where: { placeId },
     select: {
+      userId: true,
       overallRating: true,
       foodRating: true,
       serviceRating: true,
@@ -44,6 +45,18 @@ export async function recomputePlaceAggregates(
     where: { id: placeId },
     data: {
       totalReviews: count,
+      /*
+       * Visitantes distintos, não avaliações.
+       *
+       * `totalVisits` existia na tabela e nunca era escrito: os 39.514
+       * lugares tinham zero, e a seção "Mais visitados" da Home ordenava por
+       * uma coluna morta — a ordem que aparecia era a que o banco devolvia.
+       *
+       * O §9 pede visitantes distintos, que é o número que diz algo diferente
+       * de `totalReviews`: duas avaliações da mesma pessoa no mesmo lugar são
+       * uma pessoa que voltou, não duas que foram.
+       */
+      totalVisits: new Set(reviews.map((r) => r.userId)).size,
       averageOverallRating: avg('overallRating'),
       averageFoodRating: avg('foodRating'),
       averageServiceRating: avg('serviceRating'),

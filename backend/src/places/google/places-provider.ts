@@ -40,6 +40,25 @@ export interface ExternalPhotoRef {
   attributionUri?: string;
 }
 
+/**
+ * Horário de funcionamento vindo do Google, como ele entrega.
+ *
+ * Nada é reinterpretado aqui de propósito: `openNow` já vem calculado no fuso
+ * do estabelecimento e `weekdayDescriptions` já vem em pt-BR. Qualquer conta
+ * nossa em cima disso seria uma segunda fonte de verdade — e provavelmente
+ * errada, como provou o parser de string que não lia o próprio formato que o
+ * importador do OSM gravava.
+ *
+ * Não pode ser gravado: é conteúdo da Places API fora da lista do §3 dos
+ * termos. Ver `photo-policy.ts`.
+ */
+export interface LiveOpeningHours {
+  /** Calculado pelo Google no momento da chamada. */
+  openNow?: boolean;
+  /** Uma linha por dia, já em português, começando na segunda. */
+  weekdayDescriptions: string[];
+}
+
 export interface PhotoOptions {
   /** Largura máxima pedida — peça o tamanho do card, não o maior possível. */
   maxWidthPx?: number;
@@ -92,6 +111,40 @@ export interface PlacesProvider {
   ): Promise<ExternalPlaceSuggestion[]>;
 
   getPlaceDetails(externalId: string, sessionToken?: string): Promise<ExternalPlace | null>;
+
+  /**
+   * Só as referências de foto de um lugar, com a atribuição de autor que o
+   * Google exige exibir.
+   *
+   * Field mask `id,photos` sozinha mantém a chamada no SKU "Place Details
+   * Essentials (IDs Only)", que é gratuito e sem limite. **Não acrescente
+   * campo aqui**: `displayName`, `primaryType` e `businessStatus` são do SKU
+   * Pro, e o Google cobra pela faixa mais cara da máscara — um campo a mais
+   * transforma uma chamada gratuita numa cobrada.
+   *
+   * O resultado não pode ser gravado: é conteúdo da Places API que não está na
+   * lista do §3 dos termos. Veja `photo-policy.ts`.
+   */
+  getPlacePhotoRefs(externalId: string): Promise<ExternalPhotoRef[]>;
+
+  /**
+   * Fotos e horário de funcionamento numa chamada só.
+   *
+   * Uma chamada e não duas porque a cobrança do Google segue o campo mais
+   * caro da field mask: pedir foto e horário separadamente custa o mesmo que
+   * pedir os dois juntos, e gasta uma ida à rede a mais.
+   *
+   * **Atenção ao custo.** Com `hours: true` a máscara passa a incluir
+   * `regularOpeningHours`, que é do SKU Place Details Enterprise — $20 por
+   * 1.000, contra os $0 de `id,photos` sozinho. Só peça horário quando ele
+   * vai de fato aparecer na tela.
+   *
+   * Nada do resultado pode ser gravado.
+   */
+  getPlaceLive(
+    externalId: string,
+    options: { hours: boolean },
+  ): Promise<{ photos: ExternalPhotoRef[]; hours?: LiveOpeningHours } | null>;
 
   getPlacePhoto(photoResource: string, options?: PhotoOptions): Promise<PlacePhotoResult | null>;
 }

@@ -23,7 +23,8 @@
     "db:seed:categories": "ts-node prisma/seed-categories.ts",
     "db:seed:achievements": "ts-node prisma/seed-achievements.ts",
     "db:google": "ts-node prisma/google-coverage.ts",
-    "db:seed:test-reviews": "ts-node prisma/seed-test-reviews.ts"
+    "db:seed:test-reviews": "ts-node prisma/seed-test-reviews.ts",
+    "db:demo": "ts-node prisma/seed-demo.ts"
   },
   "prisma": {
     "seed": "ts-node prisma/seed.ts"
@@ -36,11 +37,15 @@
     "@nestjs/passport": "^10.0.3",
     "@nestjs/platform-express": "^10.4.0",
     "@nestjs/swagger": "^7.4.0",
+    "@nestjs/throttler": "^6.7.1",
     "@prisma/client": "^5.18.0",
+    "@sentry/nestjs": "^11.11.0",
+    "@sentry/node": "^11.11.0",
     "bcrypt": "^5.1.1",
     "class-transformer": "^0.5.1",
     "class-validator": "^0.14.1",
     "firebase-admin": "^14.3.0",
+    "helmet": "^8.3.0",
     "passport": "^0.7.0",
     "passport-jwt": "^4.0.1",
     "reflect-metadata": "^0.2.2",

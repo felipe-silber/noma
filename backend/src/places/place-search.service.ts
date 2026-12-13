@@ -2,7 +2,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { Place, Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { haversineKm, PlacesService } from './places.service';
-import { PlaceImagesService, CARD_PHOTO_WIDTH } from './place-images.service';
+import { PlaceImagesService } from './place-images.service';
 import {
   PLACES_PROVIDER,
   PlacesProvider,
@@ -238,26 +238,22 @@ export class PlaceSearchService {
           };
         }
 
-        // Candidato novo: só aqui vale um Details, e só pelos campos de foto.
-        // Falhar a foto de um candidato não pode sumir com a linha inteira —
-        // sem foto ele aparece com o fallback, que é um resultado legítimo.
-        const details = await this.provider
-          .getPlaceDetails(suggestion.externalId)
-          .catch(() => null);
-        const photo = details?.photos?.[0];
-        const media = photo
-          ? await this.provider
-              .getPlacePhoto(photo.resource, { maxWidthPx: CARD_PHOTO_WIDTH })
-              .catch(() => null)
-          : null;
-
+        /*
+         * Candidato que ainda não está no catálogo: vai sem foto.
+         *
+         * Buscar foto aqui custava duas chamadas por linha de resultado — um
+         * Place Details na faixa Pro e um Place Photos cobrado — numa lista
+         * que a pessoa percorre para escolher UM lugar. Era a superfície mais
+         * cara do app e a de menor valor: uma miniatura de 76px num seletor.
+         *
+         * `null` é resposta final, não ausência: o app desenha a marca d'água
+         * da noma, que é o estado normal de um lugar que ainda não conhecemos.
+         */
         return {
           externalId: suggestion.externalId,
           name: suggestion.name,
           secondaryText: suggestion.secondaryText,
-          // `null` é resposta final, não ausência: o app desenha o fallback.
-          coverImage: media?.url ?? null,
-          attributionText: photo?.attributionText,
+          coverImage: null,
         };
       }),
     );
@@ -334,17 +330,14 @@ export class PlaceSearchService {
       return this.serialize(raced, viewerId);
     }
 
-    // A foto vem depois da criação, de propósito: o lugar já pode ser usado
-    // numa review enquanto a imagem é resolvida, e um erro de foto não impede
-    // o cadastro. Sem foto, o lugar nasce em `fallback` e entra na fila.
-    const photo = details.photos[0];
-    if (photo) {
-      await this.images
-        .attachGoogleCover(place.id, photo)
-        .catch((error) => this.logger.warn(`Foto do Google indisponível: ${(error as Error).message}`));
-      place = (await this.prisma.place.findUnique({ where: { id: place.id } })) ?? place;
-    }
-
+    /*
+     * O lugar nasce em `fallback`, sem foto gravada — e continua assim até
+     * alguém mandar uma foto numa review.
+     *
+     * A foto do Google não é gravada aqui nem em lugar nenhum: os termos não
+     * permitem (ver `google/photo-policy.ts`). Se este lugar for da Zona
+     * Oeste, a página dele resolve uma foto do Google ao vivo na abertura.
+     */
     return this.serialize(place, viewerId);
   }
 

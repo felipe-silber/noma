@@ -25,8 +25,19 @@ export const PLACES_METRICS = {
   /** Chamadas barradas pelo teto diário — se aparecer, o teto está apertado
    *  demais ou alguma tela está chamando o que não devia. */
   budgetBlocked: 'google_budget_blocked',
-  /** Fotos conseguidas sob demanda, quando alguém abriu um lugar sem foto. */
-  photoEnriched: 'photo_enriched',
+  /**
+   * Fotos do Google servidas ao vivo numa página de lugar. É o contador que
+   * corresponde 1:1 à cobrança do SKU Place Photos — se este número cresce, a
+   * fatura cresce junto, e cada foto de usuário que entra o faz cair.
+   */
+  photoServed: 'photo_served',
+  /**
+   * Horários do Google servidos ao vivo. Corresponde 1:1 à cobrança do SKU
+   * Place Details Enterprise — $20/1.000, o item mais caro do app. Se este
+   * número cresce, a fatura cresce quase três vezes mais rápido que a de
+   * foto; o que o derruba é o import do OSM preencher `Place.hours`.
+   */
+  hoursServed: 'hours_served',
   /** Vínculos `place_id` criados pelo casamento gratuito (Text Search IDs Only). */
   placeIdLinked: 'place_id_linked',
   /** Campos de cache do Google renovados pelo job de refresh. */

@@ -1,6 +1,6 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
-import { IsEnum, IsNumber, IsOptional, IsString } from 'class-validator';
+import { Transform, Type } from 'class-transformer';
+import { IsBoolean, IsEnum, IsNumber, IsOptional, IsString } from 'class-validator';
 import { PaginationDto } from '../../common/dto/pagination.dto';
 
 export enum PlaceSort {
@@ -35,6 +35,24 @@ export class QueryPlacesDto extends PaginationDto {
   @IsOptional()
   @IsEnum(PlaceSort)
   sort?: PlaceSort;
+
+  /**
+   * Pede foto do Google para os primeiros cards da listagem.
+   *
+   * Opcional e desligado por padrão porque **custa**: cada card resolvido é
+   * uma chamada de Place Photos, $7 por 1.000, cobrada de novo a cada janela
+   * de cache. O teto de quantos cards recebem foto está em
+   * `GOOGLE_CARD_PHOTO_LIMIT`.
+   *
+   * Só mande `true` a partir de tela sem mapa — Home, busca, categoria. O
+   * §14.2 proíbe exibir conteúdo da Places API junto de mapa que não seja do
+   * Google, e o Explorar usa Apple Maps.
+   */
+  @ApiPropertyOptional({ description: 'Resolve foto do Google para os primeiros cards' })
+  @IsOptional()
+  @Transform(({ value }) => value === true || value === 'true')
+  @IsBoolean()
+  withPhotos?: boolean;
 }
 
 export class SearchPlacesDto extends QueryPlacesDto {
