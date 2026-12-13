@@ -49,6 +49,7 @@ interface AppActions {
   signIn: (credentials: { email: string; password: string }) => Promise<void>;
   /** Recebe o id_token do Google e abre a sessão no Firebase. */
   signInWithGoogle: (idToken: string) => Promise<void>;
+  signInWithApple: (idToken: string, rawNonce: string, fullName?: string) => Promise<void>;
   signUp: (data: { email: string; password: string; username: string }) => Promise<void>;
   signOut: () => Promise<void>;
   /** Tenta buscar o perfil de novo depois de uma falha. */
@@ -226,6 +227,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const signInWithGoogle = useCallback<AppActions['signInWithGoogle']>(
     async (idToken) => {
       const { user, uid } = await authService.loginWithGoogle(idToken);
+      await applySignedIn(user, uid);
+    },
+    [applySignedIn],
+  );
+
+  const signInWithApple = useCallback<AppActions['signInWithApple']>(
+    async (idToken, rawNonce, fullName) => {
+      const { user, uid } = await authService.loginWithApple(idToken, rawNonce, fullName);
       await applySignedIn(user, uid);
     },
     [applySignedIn],
@@ -532,6 +541,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       ...state,
       signIn,
       signInWithGoogle,
+      signInWithApple,
       signUp,
       signOut,
       refreshProfile,
@@ -554,6 +564,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       state,
       signIn,
       signInWithGoogle,
+      signInWithApple,
       signUp,
       signOut,
       refreshProfile,

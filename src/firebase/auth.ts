@@ -1,10 +1,12 @@
 import {
   EmailAuthProvider,
   GoogleAuthProvider,
+  OAuthProvider,
   User as FirebaseUser,
   createUserWithEmailAndPassword,
   deleteUser,
   reauthenticateWithCredential,
+  revokeAccessToken,
   onIdTokenChanged,
   signInWithCredential,
   sendPasswordResetEmail,
@@ -93,25 +95,85 @@ export async function signInWithGoogleIdToken(idToken: string): Promise<Firebase
 }
 
 /**
+ * Troca o token do Sign in with Apple por uma sessão do Firebase.
+ *
+ * `rawNonce` é o nonce em claro; a Apple recebeu o hash SHA-256 dele. O
+ * Firebase confere os dois — é o que impede que um token da Apple
+ * interceptado seja reaproveitado em outra sessão.
+ */
+export async function signInWithAppleIdToken(
+  idToken: string,
+  rawNonce: string,
+): Promise<FirebaseUser> {
+  try {
+    const credential = new OAuthProvider('apple.com').credential({ idToken, rawNonce });
+    const { user } = await signInWithCredential(requireAuth(), credential);
+    return user;
+  } catch (err) {
+    throw err instanceof AuthError ? err : toAuthError(err);
+  }
+}
+
+/** Como a pessoa entra: decide o que pedir antes de apagar a conta. */
+export type SignInProvider = 'password' | 'apple.com' | 'google.com';
+
+export function currentSignInProvider(): SignInProvider | null {
+  const user = firebaseAuth()?.currentUser;
+  if (!user) return null;
+  const ids = user.providerData.map((p) => p.providerId);
+  // A Apple primeiro: se a conta tem Apple ligada, a revogação é obrigatória
+  // mesmo que outro provedor também esteja vinculado.
+  if (ids.includes('apple.com')) return 'apple.com';
+  if (ids.includes('google.com')) return 'google.com';
+  return 'password';
+}
+
+/** A prova de identidade recente que o Firebase pede para apagar a conta. */
+export type Reauthentication =
+  | { kind: 'password'; password: string }
+  | { kind: 'google'; idToken: string }
+  | { kind: 'apple'; idToken: string; rawNonce: string; authorizationCode: string };
+
+/**
  * Apaga a credencial do Firebase da pessoa que está logada.
  *
  * O Firebase exige login recente para operações sensíveis. Quando a sessão
- * está velha ele responde `auth/requires-recent-login`, e aí a única saída é
- * a pessoa confirmar a senha — por isso `password` é opcional: o app tenta
- * sem, e só pede a senha se o Firebase recusar.
+ * está velha ele responde `auth/requires-recent-login`, e a saída depende de
+ * como a pessoa entra: senha para quem usa email, uma nova passagem pelo
+ * Google ou pela Apple para quem usa um deles.
+ *
+ * **Conta da Apple tem uma etapa a mais, obrigatória.** As diretrizes da
+ * App Store exigem que, ao apagar uma conta criada com Sign in with Apple, o
+ * app revogue o token junto à Apple — senão a Apple continua listando a noma
+ * como app conectado na conta da pessoa. A revogação precisa do
+ * `authorizationCode` de um login recente, que é por isso que a conta da
+ * Apple sempre passa pela folha da Apple antes de ser apagada.
  *
  * Não lança quando não há usuário logado: a conta já foi apagada no backend e
  * ficar preso aqui deixaria a pessoa sem saída.
  */
-export async function deleteFirebaseAccount(password?: string): Promise<void> {
+export async function deleteFirebaseAccount(reauth?: Reauthentication): Promise<void> {
   const auth = requireAuth();
   const user = auth.currentUser;
   if (!user) return;
 
   try {
-    if (password && user.email) {
-      const credential = EmailAuthProvider.credential(user.email, password);
-      await reauthenticateWithCredential(user, credential);
+    if (reauth?.kind === 'password' && user.email) {
+      await reauthenticateWithCredential(
+        user,
+        EmailAuthProvider.credential(user.email, reauth.password),
+      );
+    } else if (reauth?.kind === 'google') {
+      await reauthenticateWithCredential(user, GoogleAuthProvider.credential(reauth.idToken));
+    } else if (reauth?.kind === 'apple') {
+      await reauthenticateWithCredential(
+        user,
+        new OAuthProvider('apple.com').credential({
+          idToken: reauth.idToken,
+          rawNonce: reauth.rawNonce,
+        }),
+      );
+      await revokeAccessToken(auth, reauth.authorizationCode);
     }
     await deleteUser(user);
   } catch (err) {
@@ -119,7 +181,7 @@ export async function deleteFirebaseAccount(password?: string): Promise<void> {
   }
 }
 
-/** `true` quando o Firebase vai exigir a senha antes de apagar. */
+/** `true` quando o Firebase vai exigir uma prova de identidade recente. */
 export function requiresRecentLogin(err: unknown): boolean {
   return err instanceof AuthError && /entre de novo/.test(err.message);
 }

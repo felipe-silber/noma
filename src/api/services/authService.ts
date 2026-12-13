@@ -2,6 +2,7 @@ import { User } from '@/types';
 import { apiClient } from '../client';
 import {
   signInWithEmail,
+  signInWithAppleIdToken,
   signInWithGoogleIdToken,
   signOutFirebase,
   signUpWithEmail,
@@ -48,6 +49,27 @@ export const authService = {
   async loginWithGoogle(idToken: string): Promise<SignedInUser> {
     const account = await signInWithGoogleIdToken(idToken);
     return { user: await authService.me(), uid: account.uid };
+  },
+
+  /**
+   * Entra com a Apple.
+   *
+   * A Apple só entrega o nome da pessoa no PRIMEIRO login, e fora do token —
+   * o backend, que provisiona a conta a partir do token do Firebase, nunca o
+   * veria. Por isso, quando ele vem, o app sincroniza o nome logo em seguida;
+   * sem isso o perfil nasceria com o username como nome de exibição.
+   */
+  async loginWithApple(
+    idToken: string,
+    rawNonce: string,
+    fullName?: string,
+  ): Promise<SignedInUser> {
+    const account = await signInWithAppleIdToken(idToken, rawNonce);
+    const user = await authService.me();
+    if (fullName && fullName !== user.name) {
+      return { user: await authService.sync({ displayName: fullName }), uid: account.uid };
+    }
+    return { user, uid: account.uid };
   },
 
   /** Perfil do usuário autenticado (provisiona a conta no primeiro acesso). */

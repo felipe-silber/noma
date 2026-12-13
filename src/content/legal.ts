@@ -44,7 +44,7 @@ export const PRIVACY_POLICY: LegalSection[] = [
   {
     heading: 'Dados que você nos dá',
     bullets: [
-      'Conta: seu email e sua senha, que ficam no Firebase Authentication (Google). Nós nunca vemos sua senha.',
+      'Conta: seu email e sua senha, que ficam no Firebase Authentication (Google). Nós nunca vemos sua senha. Se você entrar com a Apple ou com o Google, recebemos só o nome e o email que você autorizar — com a Apple, pode ser um email de encaminhamento que esconde o seu.',
       'Perfil: nome de exibição, nome de usuário e, se você quiser, foto, bio e cidade.',
       'Conteúdo: suas avaliações, notas, preço por pessoa, acompanhantes, texto, link de vídeo, listas, lugares salvos e favoritos.',
       'Quem você segue e quem segue você.',
@@ -75,6 +75,7 @@ export const PRIVACY_POLICY: LegalSection[] = [
     heading: 'Com quem compartilhamos',
     bullets: [
       'Firebase Authentication (Google LLC): cuida do login e da sua senha.',
+      'Apple e Google, quando você escolhe entrar com eles: confirmam sua identidade. Ao apagar uma conta criada com a Apple, revogamos o acesso da noma junto à Apple.',
       'Neon (banco de dados): onde seu perfil e seu conteúdo ficam armazenados.',
       'Google Places API: consultamos para mostrar fotos de alguns lugares. Enviamos o identificador do lugar, nunca os seus dados.',
     ],

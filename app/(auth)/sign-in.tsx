@@ -28,6 +28,9 @@ import { ArrowLeftIcon, EyeIcon, EyeOffIcon, GoogleIcon } from '@/components/ico
 import { useApp } from '@/store/AppContext';
 import { sendPasswordReset } from '@/firebase/auth';
 import { useGoogleSignIn } from '@/firebase/useGoogleSignIn';
+import { useAppleSignIn } from '@/firebase/useAppleSignIn';
+import * as AppleAuthentication from 'expo-apple-authentication';
+import { useTheme } from '@/store/ThemeContext';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -43,7 +46,8 @@ export default function SignInScreen() {
   const insets = useSafeAreaInsets();
   const [keyboardOffset, setKeyboardOffset] = useState(0);
   const [resetting, setResetting] = useState(false);
-  const { signIn, signInWithGoogle } = useApp();
+  const { signIn, signInWithGoogle, signInWithApple } = useApp();
+  const { scheme } = useTheme();
   /** 0 = boas-vindas; 1 = email; 2 = senha. */
   const [step, setStep] = useState(0);
   const [email, setEmail] = useState('');
@@ -94,6 +98,18 @@ export default function SignInScreen() {
     }
   });
 
+  const apple = useAppleSignIn(async (idToken, rawNonce, fullName) => {
+    setError('');
+    await signInWithApple(idToken, rawNonce, fullName);
+  });
+
+  const onApplePress = () => {
+    Keyboard.dismiss();
+    apple.signIn().catch((err) => {
+      setError(err instanceof Error ? err.message : 'Não foi possível entrar com a Apple.');
+    });
+  };
+
   const onGooglePress = () => {
     Keyboard.dismiss();
     if (!google.available) {
@@ -130,7 +146,7 @@ export default function SignInScreen() {
           </View>
 
           <View style={styles.actions}>
-            {/* Erros do Google aparecem aqui, já que ele não passa pelas etapas. */}
+            {/* Erros de Apple e Google aparecem aqui, já que eles não passam pelas etapas. */}
             {!!error && <Text style={styles.welcomeError}>{error}</Text>}
 
             <NomaButton
@@ -141,6 +157,27 @@ export default function SignInScreen() {
               }}
               fullWidth
             />
+
+            {/*
+              Botão oficial da Apple, não um desenhado por nós: as diretrizes
+              de interface da Apple restringem forma, texto e logotipo, e o
+              componente nativo já as cumpre. Vem antes do Google porque a
+              diretriz 4.8 pede que ele tenha ao menos o mesmo destaque.
+              Só no iOS — `available` é falso no Android.
+            */}
+            {apple.available && (
+              <AppleAuthentication.AppleAuthenticationButton
+                buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
+                buttonStyle={
+                  scheme === 'dark'
+                    ? AppleAuthentication.AppleAuthenticationButtonStyle.WHITE
+                    : AppleAuthentication.AppleAuthenticationButtonStyle.BLACK
+                }
+                cornerRadius={radius.md}
+                style={[styles.appleBtn, apple.pending && { opacity: 0.5 }]}
+                onPress={apple.pending ? () => {} : onApplePress}
+              />
+            )}
 
             <Pressable
               onPress={onGooglePress}
@@ -392,6 +429,11 @@ const styles = styled((t) => ({
     ...typography.body,
     color: t.status.error,
     textAlign: 'center',
+  },
+  appleBtn: {
+    // Mesma altura do botão do Google, para os dois lerem como um par.
+    height: 48,
+    width: '100%',
   },
   googleBtn: {
     flexDirection: 'row',

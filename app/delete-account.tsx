@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -8,10 +8,10 @@ import {
   Text,
   TextInput,
   View,
-} from 'react-native';
-import { router } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ArrowLeftIcon } from '@/components/icons/Icons';
+} from "react-native";
+import { router } from "expo-router";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ArrowLeftIcon } from "@/components/icons/Icons";
 import {
   NomaButton,
   NomaIconButton,
@@ -21,14 +21,22 @@ import {
   styled,
   theme,
   typography,
-} from '@/design-system';
-import { profileService } from '@/api/services/profileService';
-import { AuthError, deleteFirebaseAccount, requiresRecentLogin } from '@/firebase/auth';
-import { useApp } from '@/store/AppContext';
-import { useToast } from '@/store/ToastContext';
+} from "@/design-system";
+import { profileService } from "@/api/services/profileService";
+import {
+  AuthError,
+  currentSignInProvider,
+  deleteFirebaseAccount,
+  requiresRecentLogin,
+  type Reauthentication,
+} from "@/firebase/auth";
+import { requestAppleCredential } from "@/firebase/useAppleSignIn";
+import { useGoogleSignIn } from "@/firebase/useGoogleSignIn";
+import { useApp } from "@/store/AppContext";
+import { useToast } from "@/store/ToastContext";
 
 /** O que a pessoa digita para confirmar. Maiúsculas/minúsculas não importam. */
-const CONFIRMATION = 'APAGAR';
+const CONFIRMATION = "APAGAR";
 
 /**
  * Exclusão de conta.
@@ -51,50 +59,111 @@ export default function DeleteAccountScreen() {
   const { user, signOut } = useApp();
   const toast = useToast();
 
-  const [typed, setTyped] = useState('');
-  const [password, setPassword] = useState('');
+  const [typed, setTyped] = useState("");
+  const [password, setPassword] = useState("");
   const [needsPassword, setNeedsPassword] = useState(false);
+  const [needsGoogle, setNeedsGoogle] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
+
+  /** Como a pessoa entra — decide que prova de identidade pedir. */
+  const provider = currentSignInProvider();
+
+  /*
+   * O backend só é apagado uma vez. Numa segunda tentativa — depois de a
+   * pessoa digitar a senha, por exemplo — o perfil já saiu, e chamar de novo
+   * faria o guard de autenticação provisionar uma conta vazia só para apagá-la
+   * em seguida.
+   */
+  const backendDone = useRef(false);
 
   const confirmed = typed.trim().toUpperCase() === CONFIRMATION;
 
-  const run = async () => {
-    setBusy(true);
-    setError('');
-    try {
+  const finish = async (reauth?: Reauthentication) => {
+    if (!backendDone.current) {
       // 1. O perfil e tudo que ele produziu.
       await profileService.deleteAccount();
-      // 2. A credencial. Pode exigir senha se a sessão estiver velha.
-      await deleteFirebaseAccount(needsPassword ? password : undefined);
-      // 3. Limpa a sessão local — o `RootNavigator` leva para o login.
-      await signOut();
-      toast.showSuccess('Sua conta foi apagada.');
-    } catch (err) {
-      if (requiresRecentLogin(err) && !needsPassword) {
-        // A conta já saiu do backend; só falta a credencial. Pedimos a senha
-        // e tentamos de novo, sem refazer a chamada ao backend.
-        setNeedsPassword(true);
-        setError('Confirme sua senha para concluir.');
-      } else {
-        setError(
-          err instanceof AuthError
-            ? err.message
-            : 'Não foi possível apagar a conta agora. Tente de novo.',
-        );
+      backendDone.current = true;
+    }
+    // 2. A credencial (e, na Apple, a revogação do token).
+    await deleteFirebaseAccount(reauth);
+    // 3. Limpa a sessão local — o `RootNavigator` leva para o login.
+    await signOut();
+    toast.showSuccess("Sua conta foi apagada.");
+  };
+
+  const fail = (err: unknown) => {
+    if (requiresRecentLogin(err) && provider === "google.com") {
+      setNeedsGoogle(true);
+      setError("Confirme com o Google para concluir.");
+    } else if (
+      requiresRecentLogin(err) &&
+      provider === "password" &&
+      !needsPassword
+    ) {
+      setNeedsPassword(true);
+      setError("Confirme sua senha para concluir.");
+    } else {
+      setError(
+        err instanceof AuthError
+          ? err.message
+          : "Não foi possível apagar a conta agora. Tente de novo.",
+      );
+    }
+  };
+
+  const run = async () => {
+    setBusy(true);
+    setError("");
+    try {
+      let reauth: Reauthentication | undefined;
+
+      /*
+       * Conta da Apple: a folha da Apple vem ANTES de qualquer exclusão. A
+       * revogação do token é obrigatória e precisa de um código recente — e
+       * se a pessoa fechar a folha, nada terá sido apagado ainda.
+       */
+      if (provider === "apple.com") {
+        const apple = await requestAppleCredential();
+        if (!apple) return;
+        reauth = {
+          kind: "apple",
+          idToken: apple.idToken,
+          rawNonce: apple.rawNonce,
+          authorizationCode: apple.authorizationCode,
+        };
+      } else if (needsPassword) {
+        reauth = { kind: "password", password };
       }
+
+      await finish(reauth);
+    } catch (err) {
+      fail(err);
     } finally {
       setBusy(false);
     }
   };
 
+  // Conta do Google com sessão velha: nova passagem pelo Google e conclui.
+  const google = useGoogleSignIn(async (idToken) => {
+    setBusy(true);
+    setError("");
+    try {
+      await finish({ kind: "google", idToken });
+    } catch (err) {
+      fail(err);
+    } finally {
+      setBusy(false);
+    }
+  });
+
   const confirm = () => {
     Alert.alert(
-      'Apagar sua conta?',
-      'Isso é permanente. Suas avaliações, listas e fotos somem e não há como recuperar.',
+      "Apagar sua conta?",
+      "Isso é permanente. Suas avaliações, listas e fotos somem e não há como recuperar.",
       [
-        { text: 'Cancelar', style: 'cancel' },
-        { text: 'Apagar conta', style: 'destructive', onPress: run },
+        { text: "Cancelar", style: "cancel" },
+        { text: "Apagar conta", style: "destructive", onPress: run },
       ],
     );
   };
@@ -112,25 +181,28 @@ export default function DeleteAccountScreen() {
 
       <KeyboardAvoidingView
         style={styles.flex}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <ScrollView
-          contentContainerStyle={[styles.body, { paddingBottom: insets.bottom + spacing['4xl'] }]}
+          contentContainerStyle={[
+            styles.body,
+            { paddingBottom: insets.bottom + spacing["4xl"] },
+          ]}
           keyboardShouldPersistTaps="handled"
         >
           <Text style={styles.lead}>
-            {user?.name ? `${user.name}, isso` : 'Isso'} apaga sua conta para sempre. Não dá para
-            desfazer.
+            {user?.name ? `${user.name}, isso` : "Isso"} apaga sua conta para
+            sempre. Não dá para desfazer.
           </Text>
 
           <View style={styles.card}>
             <Text style={styles.cardTitle}>O que some junto</Text>
             {[
-              'Suas avaliações e as notas que elas deram aos lugares',
-              'Suas listas e os lugares salvos nelas',
-              'Suas fotos, inclusive as que aparecem na página dos lugares',
-              'Quem você segue e quem segue você',
-              'Suas conquistas e seu histórico',
+              "Suas avaliações e as notas que elas deram aos lugares",
+              "Suas listas e os lugares salvos nelas",
+              "Suas fotos, inclusive as que aparecem na página dos lugares",
+              "Quem você segue e quem segue você",
+              "Suas conquistas e seu histórico",
             ].map((item) => (
               <View key={item} style={styles.bullet}>
                 <View style={styles.dot} />
@@ -140,13 +212,14 @@ export default function DeleteAccountScreen() {
           </View>
 
           <Text style={styles.label}>
-            Para confirmar, digite <Text style={styles.strong}>{CONFIRMATION}</Text>
+            Para confirmar, digite{" "}
+            <Text style={styles.strong}>{CONFIRMATION}</Text>
           </Text>
           <TextInput
             value={typed}
             onChangeText={(t) => {
               setTyped(t);
-              if (error) setError('');
+              if (error) setError("");
             }}
             placeholder={CONFIRMATION}
             placeholderTextColor={theme.text.muted}
@@ -177,18 +250,41 @@ export default function DeleteAccountScreen() {
 
           {!!error && <Text style={styles.error}>{error}</Text>}
 
-          <NomaButton
-            label="Apagar minha conta"
-            variant="destructive"
-            fullWidth
-            disabled={!confirmed || busy || (needsPassword && password.length === 0)}
-            onPress={confirm}
-            style={styles.action}
-          />
-          {busy && <ActivityIndicator style={styles.spinner} color={theme.accent.ink} />}
+          {needsGoogle ? (
+            <NomaButton
+              label="Confirmar com o Google e apagar"
+              variant="destructive"
+              fullWidth
+              disabled={busy || google.pending || !google.available}
+              onPress={google.signIn}
+              style={styles.action}
+            />
+          ) : (
+            <NomaButton
+              label={
+                provider === "apple.com"
+                  ? "Confirmar com a Apple e apagar"
+                  : "Apagar minha conta"
+              }
+              variant="destructive"
+              fullWidth
+              disabled={
+                !confirmed || busy || (needsPassword && password.length === 0)
+              }
+              onPress={confirm}
+              style={styles.action}
+            />
+          )}
+          {busy && (
+            <ActivityIndicator
+              style={styles.spinner}
+              color={theme.accent.ink}
+            />
+          )}
 
           <Text style={styles.footnote}>
-            Prefere só sair? Voltar e usar “Deslogar” mantém sua conta e seus dados.
+            Prefere só sair? Voltar e usar “Deslogar” mantém sua conta e seus
+            dados.
           </Text>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -205,8 +301,8 @@ const styles = styled((t) => ({
     flex: 1,
   },
   header: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: spacing.md,
     paddingHorizontal: layout.screenPaddingH,
     paddingBottom: spacing.md,
@@ -237,8 +333,8 @@ const styles = styled((t) => ({
     marginBottom: spacing.xs,
   },
   bullet: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
+    flexDirection: "row",
+    alignItems: "flex-start",
     gap: spacing.sm,
   },
   dot: {
@@ -284,6 +380,6 @@ const styles = styled((t) => ({
   footnote: {
     ...typography.caption,
     color: t.text.muted,
-    textAlign: 'center',
+    textAlign: "center",
   },
 }));
