@@ -29,7 +29,7 @@
       ],
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#651124"
+        "backgroundColor": "#FFFFFF"
       }
     },
     "plugins": [
@@ -52,10 +52,14 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#5d1223",
+          "backgroundColor": "#FBF5F1",
           "image": "./assets/splash-logo.png",
-          "imageWidth": 150,
-          "resizeMode": "contain"
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "dark": {
+            "backgroundColor": "#140D0F",
+            "image": "./assets/splash-logo-dark.png"
+          }
         }
       ],
       "expo-status-bar",
@@ -65,6 +69,17 @@
     ],
     "experiments": {
       "typedRoutes": true
-    }
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "ac404989-1b1a-44b2-90c4-d3e14f7a2253"
+      }
+    },
+    "owner": "felipesilber01"
   }
 }
