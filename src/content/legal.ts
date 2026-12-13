@@ -20,7 +20,7 @@
  */
 
 /** Precisa ser um endereço que alguém lê. As lojas verificam. */
-export const CONTACT_EMAIL = 'privacidade@noma.app';
+export const CONTACT_EMAIL = 'fsilber1@gmail.com';
 
 /** Data da última revisão, exibida no topo dos documentos. */
 export const LEGAL_UPDATED_AT = '8 de novembro de 2026';
