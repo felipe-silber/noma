@@ -18,6 +18,7 @@ import { StatsModule } from './stats/stats.module';
 import { AchievementsModule } from './achievements/achievements.module';
 import { CategoriesModule } from './categories/categories.module';
 import { MapModule } from './map/map.module';
+import { ModerationModule } from './moderation/moderation.module';
 
 @Module({
   imports: [
@@ -57,6 +58,7 @@ import { MapModule } from './map/map.module';
     AchievementsModule,
     CategoriesModule,
     MapModule,
+    ModerationModule,
   ],
   providers: [
     /*

@@ -10,9 +10,10 @@ import { GooglePlacesProvider } from './google/google-places.provider';
 import { PLACES_PROVIDER } from './google/places-provider';
 import { PlacesTelemetryService } from './google/places-telemetry.service';
 import { UsersModule } from '../users/users.module';
+import { ModerationModule } from '../moderation/moderation.module';
 
 @Module({
-  imports: [UsersModule, PlaceImagesModule],
+  imports: [ModerationModule, UsersModule, PlaceImagesModule],
   controllers: [PlacesController],
   providers: [
     PlacesService,

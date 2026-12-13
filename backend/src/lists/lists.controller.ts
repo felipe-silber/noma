@@ -53,9 +53,10 @@ export class ListsController {
 
   @Get('user/:userId')
   @Public()
+  @UseGuards(OptionalFirebaseAuthGuard)
   @ApiOperation({ summary: 'Listas públicas de um usuário (perfil público)' })
-  findPublicByUser(@Param('userId') userId: string) {
-    return this.listsService.findPublicByUser(userId);
+  findPublicByUser(@Param('userId') userId: string, @CurrentUser('userId') viewerId?: string) {
+    return this.listsService.findPublicByUser(userId, viewerId);
   }
 
   @Post(':id/save')
@@ -93,9 +94,10 @@ export class ListsController {
   // Antes de ':id', senão "search" seria lido como id.
   @Get('search')
   @Public()
+  @UseGuards(OptionalFirebaseAuthGuard)
   @ApiOperation({ summary: 'Busca listas públicas por título' })
-  search(@Query() query: SearchListsDto) {
-    return this.listsService.search(query.q ?? '', query);
+  search(@Query() query: SearchListsDto, @CurrentUser('userId') viewerId?: string) {
+    return this.listsService.search(query.q ?? '', query, viewerId);
   }
 
   @Get(':id')

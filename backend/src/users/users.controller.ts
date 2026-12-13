@@ -79,9 +79,10 @@ export class UsersController {
   // Antes de ':username', senão "search" seria lido como username.
   @Get('search')
   @Public()
+  @UseGuards(OptionalFirebaseAuthGuard)
   @ApiOperation({ summary: 'Busca usuários por @ ou nome' })
-  search(@Query() query: SearchUsersDto) {
-    return this.usersService.search(query.q ?? '', query.page, query.limit);
+  search(@Query() query: SearchUsersDto, @CurrentUser('userId') viewerId?: string) {
+    return this.usersService.search(query.q ?? '', query.page, query.limit, viewerId);
   }
 
   @Get(':username')

@@ -7,6 +7,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { PlacesService } from '../places/places.service';
 import { mapList, mapUser } from '../common/serializers';
 import { buildPaginatedResult, PaginationDto } from '../common/dto/pagination.dto';
+import { ModerationService } from '../moderation/moderation.service';
 import {
   AddListPlaceDto,
   CreateListDto,
@@ -21,6 +22,7 @@ export class ListsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly placesService: PlacesService,
+    private readonly moderation: ModerationService,
   ) {}
 
   async create(userId: string, dto: CreateListDto) {
@@ -51,7 +53,8 @@ export class ListsService {
   }
 
   /** Listas que aparecem no perfil de outra pessoa: só as públicas. */
-  async findPublicByUser(userId: string) {
+  async findPublicByUser(userId: string, viewerId?: string) {
+    if (await this.moderation.isHidden(viewerId, userId)) return [];
     const lists = await this.prisma.list.findMany({
       where: { userId, isPublic: true },
       include: listInclude,
@@ -61,7 +64,9 @@ export class ListsService {
   }
 
   async recommended(userId: string | undefined, pagination: PaginationDto) {
-    const where = { isPublic: true, ...(userId ? { userId: { not: userId } } : {}) };
+    const hidden = await this.moderation.hiddenUserIds(userId);
+    const excluded = userId ? [userId, ...hidden] : hidden;
+    const where = { isPublic: true, ...(excluded.length ? { userId: { notIn: excluded } } : {}) };
     const [lists, total] = await Promise.all([
       this.prisma.list.findMany({
         where,
@@ -84,6 +89,9 @@ export class ListsService {
     if (!list) throw new NotFoundException('Lista não encontrada');
     if (!list.isPublic && list.userId !== viewerId) {
       throw new ForbiddenException('Esta lista é privada');
+    }
+    if (await this.moderation.isHidden(viewerId, list.userId)) {
+      throw new NotFoundException('Lista não encontrada');
     }
 
     const ordered = [...list.places].sort((a, b) => a.position - b.position);
@@ -196,11 +204,13 @@ export class ListsService {
   }
 
   /** Listas públicas cujo título ou descrição contém o termo. */
-  async search(q: string, pagination: PaginationDto) {
+  async search(q: string, pagination: PaginationDto, viewerId?: string) {
     const term = q.trim();
     if (!term) return buildPaginatedResult([], 0, pagination.page, pagination.limit);
+    const hidden = await this.moderation.hiddenUserIds(viewerId);
     const where = {
       isPublic: true,
+      ...(hidden.length ? { userId: { notIn: hidden } } : {}),
       OR: [
         { title: { contains: term, mode: 'insensitive' as const } },
         { description: { contains: term, mode: 'insensitive' as const } },

@@ -122,6 +122,11 @@ model User {
   favoritePlaces FavoritePlace[]
   achievements   UserAchievement[]
   placeReports   PlaceReport[]
+  /// Denúncias de conteúdo que esta pessoa fez.
+  contentReports ContentReport[]
+  /// Quem esta pessoa bloqueou, e quem a bloqueou.
+  blocking       UserBlock[]     @relation("Blocker")
+  blockedBy      UserBlock[]     @relation("Blocked")
 
   // Relacionamentos de seguir
   following UserFollow[] @relation("Follower")
@@ -479,4 +484,67 @@ model PlacesApiUsage {
 
   @@unique([day, metric])
   @@index([day])
+}
+
+/// Por que um conteúdo foi denunciado. Poucas opções de propósito: quem
+/// denuncia está incomodado, não preenchendo formulário.
+enum ContentReportReason {
+  spam
+  offensive
+  harassment
+  fake
+  other
+}
+
+enum ContentReportTarget {
+  review
+  list
+  user
+}
+
+/// Denúncia de conteúdo gerado por usuário.
+///
+/// Exigida pela diretriz 1.2 da App Store: app com conteúdo de usuário precisa
+/// de um jeito de denunciar e de um compromisso de agir em até 24 horas. A
+/// fila de trabalho está em `GET /moderation/admin/reports`.
+///
+/// `targetId` não tem chave estrangeira porque aponta para tabelas
+/// diferentes conforme `targetType` — e porque a denúncia precisa sobreviver
+/// à remoção do conteúdo, como registro do que foi feito.
+model ContentReport {
+  id         String              @id @default(cuid())
+  reporterId String
+  targetType ContentReportTarget
+  targetId   String
+  /// Autor do conteúdo denunciado, gravado na hora — sobrevive à remoção do
+  /// conteúdo e é o que permite ver quem acumula denúncias.
+  targetUserId String?
+  reason     ContentReportReason
+  message    String?
+  resolved   Boolean             @default(false)
+  /// O que foi feito: "dismissed" ou "removed".
+  resolution String?
+  resolvedAt DateTime?
+  createdAt  DateTime            @default(now())
+
+  reporter User @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+
+  @@unique([reporterId, targetType, targetId])
+  @@index([resolved, createdAt])
+  @@index([targetUserId])
+}
+
+/// Um bloqueio. Vale nos dois sentidos para o que se vê: quem bloqueou não vê
+/// o conteúdo do bloqueado, e o bloqueado não vê o de quem o bloqueou.
+model UserBlock {
+  id        String   @id @default(cuid())
+  blockerId String
+  blockedId String
+  createdAt DateTime @default(now())
+
+  blocker User @relation("Blocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blocked User @relation("Blocked", fields: [blockedId], references: [id], onDelete: Cascade)
+
+  @@unique([blockerId, blockedId])
+  @@index([blockedId])
 }

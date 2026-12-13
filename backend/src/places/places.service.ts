@@ -13,6 +13,7 @@ import {
 } from '../common/serializers';
 import { buildPaginatedResult } from '../common/dto/pagination.dto';
 import { NearbyPlacesDto, PlaceSort, QueryPlacesDto, SearchPlacesDto } from './dto/query-places.dto';
+import { ModerationService } from '../moderation/moderation.service';
 
 function round2(n: number): number {
   return Number(n.toFixed(2));
@@ -42,6 +43,7 @@ export class PlacesService {
     private readonly usersService: UsersService,
     private readonly enrichment: PlaceEnrichmentService,
     private readonly googleLive: GooglePlaceLiveService,
+    private readonly moderation: ModerationService,
   ) {}
 
   // --------------------------------------------------------------------------
@@ -302,11 +304,16 @@ export class PlacesService {
   }
 
   private async listReviewsByFilter(
-    where: Prisma.ReviewWhereInput,
+    filter: Prisma.ReviewWhereInput,
     viewerId: string | undefined,
     page: number,
     limit: number,
   ) {
+    // Quem bloqueou ou foi bloqueado some das avaliações do lugar também.
+    const hidden = await this.moderation.hiddenUserIds(viewerId);
+    const where: Prisma.ReviewWhereInput = hidden.length
+      ? { AND: [filter, { userId: { notIn: hidden } }] }
+      : filter;
     const [reviews, total] = await Promise.all([
       this.prisma.review.findMany({
         where,

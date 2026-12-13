@@ -13,6 +13,7 @@ import { UsersService } from '../users/users.service';
 import { buildPaginatedResult } from '../common/dto/pagination.dto';
 import { CreateReviewDto } from './dto/create-review.dto';
 import { UpdateReviewDto } from './dto/update-review.dto';
+import { ModerationService } from '../moderation/moderation.service';
 
 @Injectable()
 export class ReviewsService {
@@ -21,6 +22,7 @@ export class ReviewsService {
     private readonly achievementsService: AchievementsService,
     private readonly usersService: UsersService,
     private readonly placeImages: PlaceImagesService,
+    private readonly moderation: ModerationService,
   ) {}
 
   /** Feed de reviews dos amigos (quem o usuário segue). */
@@ -36,11 +38,16 @@ export class ReviewsService {
   }
 
   private async list(
-    where: Prisma.ReviewWhereInput,
+    filter: Prisma.ReviewWhereInput,
     viewerId: string | undefined,
     page: number,
     limit: number,
   ) {
+    // Quem bloqueou ou foi bloqueado some de toda listagem de avaliações.
+    const hidden = await this.moderation.hiddenUserIds(viewerId);
+    const where: Prisma.ReviewWhereInput = hidden.length
+      ? { AND: [filter, { userId: { notIn: hidden } }] }
+      : filter;
     const [reviews, total] = await Promise.all([
       this.prisma.review.findMany({
         where,
@@ -101,6 +108,11 @@ export class ReviewsService {
       },
     });
     if (!review) throw new NotFoundException('Review não encontrada');
+    // Avaliação de quem está bloqueado responde como inexistente: confirmar
+    // que ela existe já diria a quem foi bloqueado que o bloqueio aconteceu.
+    if (await this.moderation.isHidden(viewerId, review.userId)) {
+      throw new NotFoundException('Review não encontrada');
+    }
     return mapReview({ ...review, likedByMe: review.likes.length > 0 });
   }
 

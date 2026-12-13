@@ -10,12 +10,14 @@ import { recomputePlaceAggregates } from '../places/place-aggregates';
 import { mapUser } from '../common/serializers';
 import { buildPaginatedResult } from '../common/dto/pagination.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
+import { ModerationService } from '../moderation/moderation.service';
 
 @Injectable()
 export class UsersService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly placeImages: PlaceImagesService,
+    private readonly moderation: ModerationService,
   ) {}
 
   /** Monta o objeto User completo (com contadores) consumido pelo frontend. */
@@ -71,6 +73,28 @@ export class UsersService {
       where: { OR: [{ username: usernameOrId }, { id: usernameOrId }] },
     });
     if (!user) throw new NotFoundException('Usuário não encontrado');
+
+    /*
+     * Bloqueio, nos dois sentidos, com respostas diferentes.
+     *
+     * Quem foi bloqueado recebe 404: o perfil simplesmente não existe para
+     * ele, e nada confirma que o bloqueio aconteceu. Quem bloqueou recebe o
+     * perfil marcado como bloqueado, sem conteúdo — precisa achar a pessoa
+     * para poder desbloquear.
+     */
+    if (viewerId && viewerId !== user.id) {
+      const [mine, theirs] = await Promise.all([
+        this.prisma.userBlock.count({ where: { blockerId: viewerId, blockedId: user.id } }),
+        this.prisma.userBlock.count({ where: { blockerId: user.id, blockedId: viewerId } }),
+      ]);
+      if (theirs > 0) throw new NotFoundException('Usuário não encontrado');
+      if (mine > 0) {
+        const out = mapUser(user);
+        delete out.email;
+        return { ...out, blockedByMe: true };
+      }
+    }
+
     const profile = await this.buildUserResponse(user.id);
     if (viewerId && viewerId !== user.id) {
       const isFollowing = await this.prisma.userFollow.findUnique({
@@ -161,10 +185,12 @@ export class UsersService {
 
   /** ids dos usuários que o viewer segue (usado para enriquecer lugares/reviews). */
   /** Busca por @usuário ou nome de exibição. Nunca devolve o email. */
-  async search(q: string, page: number, limit: number) {
+  async search(q: string, page: number, limit: number, viewerId?: string) {
     const term = q.trim().replace(/^@/, '');
     if (!term) return buildPaginatedResult([], 0, page, limit);
+    const hidden = await this.moderation.hiddenUserIds(viewerId);
     const where = {
+      ...(hidden.length ? { id: { notIn: hidden } } : {}),
       OR: [
         { username: { contains: term, mode: 'insensitive' as const } },
         { displayName: { contains: term, mode: 'insensitive' as const } },
