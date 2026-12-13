@@ -55,11 +55,22 @@ const checks = [
   },
   {
     rule: '§13 — "não inserir cores HEX diretamente em componentes".',
+    /*
+     * Cobre `app` inteiro, não só as telas principais.
+     *
+     * Antes a regra parava em `app/(tabs)` e `app/place`, e por isso não viu
+     * o pódio do ranking desenhado com três hexadecimais soltos e o número em
+     * branco por cima — 2,19:1, reprovado, e invisível para quem enxerga
+     * pouco contraste. Cor crua não quebra o build: ela quebra o tema escuro
+     * e a acessibilidade, em silêncio.
+     *
+     * `#000` e `#fff` de três dígitos passam: o padrão exige seis, e sombra
+     * preta é legítima.
+     */
     files: [
       'src/design-system/components',
       'src/features',
-      'app/(tabs)',
-      'app/place',
+      'app',
     ],
     forbidInTree: /#[0-9a-fA-F]{6}\b|rgba?\(/,
   },
