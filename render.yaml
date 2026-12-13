@@ -1,0 +1,44 @@
+# Blueprint do Render: descreve o backend inteiro para o painel criar o
+# serviço sozinho, em vez de você preencher cada campo à mão.
+#
+# Como usar: dashboard.render.com › New + › Blueprint › escolha o repositório.
+# O Render lê este arquivo, mostra o que vai criar e pede apenas os valores
+# marcados com `sync: false` (os segredos, que nunca ficam no repositório).
+services:
+  - type: web
+    name: noma-api
+    runtime: docker
+    # Caminhos relativos à RAIZ do repositório (o código do backend mora em
+    # /backend). Contexto e Dockerfile ficam juntos de propósito.
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    # Perto do banco no Neon (us-east-1).
+    region: virginia
+    # O plano gratuito dorme depois de alguns minutos sem uso; para um app
+    # que se abre a qualquer hora, use um pago.
+    plan: starter
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      # Segredos: o Render pergunta o valor na criação.
+      - key: DATABASE_URL # Neon COM pooler (host com "-pooler")
+        sync: false
+      - key: DIRECT_URL # Neon SEM pooler — só as migrações usam
+        sync: false
+      - key: FIREBASE_PROJECT_ID
+        sync: false
+      - key: FIREBASE_CLIENT_EMAIL
+        sync: false
+      - key: FIREBASE_PRIVATE_KEY # com os \n literais, sem aspas externas
+        sync: false
+      - key: GOOGLE_PLACES_API_KEY
+        sync: false
+      - key: SENTRY_DSN
+        sync: false
+      # Tuning: tem padrão no código, mas fica visível e ajustável aqui.
+      - key: GOOGLE_PLACES_DAILY_BUDGET
+        value: "2000"
+      - key: GOOGLE_CARD_PHOTO_LIMIT
+        value: "12"

@@ -5,6 +5,9 @@ umas das outras. Cada passo diz onde se faz.
 
 ## 1. Backend
 
+**Atalho:** o `render.yaml` da raiz descreve o serviço. No Render: *New + › Blueprint*,
+escolha o repositório, e ele só pergunta os valores secretos.
+
 Qualquer host que rode uma imagem Docker (Railway, Render, Fly.io). A imagem
 está em `backend/Dockerfile`; na subida ela aplica as migrações pendentes e
 inicia a API na porta `3333`.
