@@ -19,6 +19,7 @@ import { AchievementsModule } from './achievements/achievements.module';
 import { CategoriesModule } from './categories/categories.module';
 import { MapModule } from './map/map.module';
 import { ModerationModule } from './moderation/moderation.module';
+import { HealthModule } from './health/health.module';
 
 @Module({
   imports: [
@@ -59,6 +60,7 @@ import { ModerationModule } from './moderation/moderation.module';
     CategoriesModule,
     MapModule,
     ModerationModule,
+    HealthModule,
   ],
   providers: [
     /*

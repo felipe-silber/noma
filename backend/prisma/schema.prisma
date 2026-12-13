@@ -9,6 +9,11 @@ generator client {
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
+  /// Conexão SEM pooler, usada só pelas migrações. O `migrate deploy` precisa
+  /// de um advisory lock do Postgres, que o pooler do Neon (PgBouncer em modo
+  /// transação) não sustenta: com a URL do pooler a migração estoura o tempo
+  /// esperando o lock (P1002). A aplicação continua no pooler.
+  directUrl = env("DIRECT_URL")
 }
 
 // ----------------------------------------------------------------------------

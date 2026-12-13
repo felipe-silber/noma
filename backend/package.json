@@ -24,7 +24,8 @@
     "db:seed:achievements": "ts-node prisma/seed-achievements.ts",
     "db:google": "ts-node prisma/google-coverage.ts",
     "db:seed:test-reviews": "ts-node prisma/seed-test-reviews.ts",
-    "db:demo": "ts-node prisma/seed-demo.ts"
+    "db:demo": "ts-node prisma/seed-demo.ts",
+    "migrate:deploy": "prisma migrate deploy"
   },
   "prisma": {
     "seed": "ts-node prisma/seed.ts"
@@ -49,7 +50,8 @@
     "passport": "^0.7.0",
     "passport-jwt": "^4.0.1",
     "reflect-metadata": "^0.2.2",
-    "rxjs": "^7.8.1"
+    "rxjs": "^7.8.1",
+    "prisma": "^5.18.0"
   },
   "devDependencies": {
     "@duckdb/node-api": "^1.5.5-r.5",
@@ -59,7 +61,6 @@
     "@types/express": "^4.17.21",
     "@types/node": "^20.14.0",
     "@types/passport-jwt": "^4.0.1",
-    "prisma": "^5.18.0",
     "ts-node": "^10.9.2",
     "tsconfig-paths": "^4.2.0",
     "typescript": "^5.5.0"
