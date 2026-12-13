@@ -14,7 +14,8 @@
     "check:hooks": "python3 scripts/check-hooks.py",
     "check:ds": "node scripts/check-design-system.mjs",
     "check:google": "node scripts/check-google-compliance.mjs",
-    "build:legal": "tsc scripts/build-legal.ts src/content/legal.ts --ignoreConfig --ignoreDeprecations 6.0 --outDir .cache/legal --module commonjs --target es2020 --moduleResolution node --skipLibCheck --types node && node .cache/legal/scripts/build-legal.js"
+    "build:legal": "tsc scripts/build-legal.ts src/content/legal.ts --ignoreConfig --ignoreDeprecations 6.0 --outDir .cache/legal --module commonjs --target es2020 --moduleResolution node --skipLibCheck --types node && node .cache/legal/scripts/build-legal.js",
+    "check:prod": "node scripts/check-prod-urls.mjs"
   },
   "dependencies": {
     "@gorhom/bottom-sheet": "^5.2.14",
