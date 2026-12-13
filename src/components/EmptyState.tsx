@@ -1,25 +1,31 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View, ViewStyle } from 'react-native';
-import {
-  radius,
-  spacing,
-  styled,
-  typography,
-} from '@/design-system';
+import type { StyleProp, ViewStyle } from 'react-native';
+import { NomaEmptyState } from '@/design-system';
 
 interface Props {
-  /** Usually an icon element; rendered inside a circle. */
+  /** Elemento de ícone já montado — a forma antiga de passar ícone. */
   icon?: React.ReactNode;
   title: string;
   text?: string;
-  /** Optional call to action below the text. */
   actionLabel?: string;
   onActionPress?: () => void;
-  style?: ViewStyle;
+  style?: StyleProp<ViewStyle>;
   compact?: boolean;
 }
 
-/** Shared empty placeholder so every list/section reads the same when it has no data. */
+/**
+ * Estado vazio das telas internas.
+ *
+ * É um adaptador sobre `NomaEmptyState` (§7), não um segundo desenho. Existia
+ * como componente próprio desde antes do design system, e as onze telas que o
+ * usam passam o ícone já montado (`<UserIcon …/>`) em vez da função
+ * `(cor, tamanho) => nó` que o componente novo pede.
+ *
+ * Trocar as onze chamadas de uma vez seria mexer em onze arquivos para não
+ * mudar nada visível. Em vez disso, a ponte mora aqui: as telas continuam
+ * chamando do jeito que chamavam e passam a desenhar o estado vazio do
+ * design system — com a tipografia, o respiro e o botão certos.
+ */
 export function EmptyState({
   icon,
   title,
@@ -30,65 +36,16 @@ export function EmptyState({
   compact,
 }: Props) {
   return (
-    <View style={[styles.wrap, compact && styles.wrapCompact, style]}>
-      {icon && <View style={styles.iconWrap}>{icon}</View>}
-      <Text style={styles.title}>{title}</Text>
-      {!!text && <Text style={styles.text}>{text}</Text>}
-      {!!actionLabel && !!onActionPress && (
-        <Pressable
-          onPress={onActionPress}
-          style={({ pressed }) => [styles.action, { opacity: pressed ? 0.7 : 1 }]}
-        >
-          <Text style={styles.actionLabel}>{actionLabel}</Text>
-        </Pressable>
-      )}
-    </View>
+    <NomaEmptyState
+      // O ícone antigo já vem com cor e tamanho fixos: honramos o que foi
+      // passado em vez de tentar recolorir um elemento já construído.
+      icon={icon ? () => icon : undefined}
+      title={title}
+      text={text}
+      actionLabel={actionLabel}
+      onAction={onActionPress}
+      compact={compact}
+      style={style}
+    />
   );
 }
-
-export default EmptyState;
-
-const styles = styled((t) => ({
-  wrap: {
-    alignItems: 'center',
-    paddingVertical: spacing['3xl'],
-    paddingHorizontal: spacing.lg,
-    gap: spacing.xs,
-  },
-  wrapCompact: {
-    paddingVertical: spacing.lg,
-  },
-  iconWrap: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: t.bg.surfaceAlt,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.xs,
-  },
-  title: {
-    ...typography.h3,
-    fontSize: 16,
-    color: t.text.primary,
-    textAlign: 'center',
-  },
-  text: {
-    ...typography.body,
-    color: t.text.secondary,
-    textAlign: 'center',
-    maxWidth: 280,
-  },
-  action: {
-    marginTop: spacing.sm,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
-    borderRadius: radius.pill,
-    backgroundColor: t.accent.ink,
-  },
-  actionLabel: {
-    ...typography.body,
-    color: '#FFFFFF',
-    fontWeight: '400',
-  },
-}));

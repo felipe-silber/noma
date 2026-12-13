@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
-import MapView, { Marker, PROVIDER_DEFAULT } from 'react-native-maps';
+import { Linking, Pressable, Text, View } from 'react-native';
 import { AmenityGrid } from '@/components/AmenityGrid';
 import { ChevronRightIcon, NavigationIcon } from '@/components/icons/Icons';
 import {
@@ -14,7 +13,7 @@ import {
   typography,
 } from '@/design-system';
 import type { Place } from '@/types';
-import { getHoursInfo } from '@/utils/hours';
+import { resolvePlaceHours } from '@/utils/placeHours';
 
 interface Props {
   place: Place;
@@ -33,7 +32,7 @@ export function PlaceAbout({ place, onDirections }: Props) {
   const t = theme;
   const [hoursOpen, setHoursOpen] = useState(false);
 
-  const hoursInfo = place.hours ? getHoursInfo(place.hours) : null;
+  const hoursInfo = resolvePlaceHours(place);
 
   const { latitude, longitude } = place.coordinates ?? { latitude: NaN, longitude: NaN };
   // Lugares sem coordenada (ou com 0,0 de import quebrado) não ganham mapa.
@@ -63,7 +62,7 @@ export function PlaceAbout({ place, onDirections }: Props) {
       )}
 
       {/* ── Horário ──────────────────────────────────────────────────── */}
-      {hoursInfo?.ok ? (
+      {hoursInfo ? (
         <View style={styles.block}>
           <Pressable
             onPress={() => setHoursOpen((v) => !v)}
@@ -84,23 +83,32 @@ export function PlaceAbout({ place, onDirections }: Props) {
           {hoursOpen && (
             <View style={styles.week}>
               {hoursInfo.week.map((d) => {
-                const isToday = d.name === hoursInfo.todayName;
+                const isToday = d.label === hoursInfo.todayLabel && d.label !== '';
+                const fechado = /fechado/i.test(d.label) || d.label === '';
                 return (
-                  <View key={d.index} style={styles.dayRow}>
+                  <View key={d.name} style={styles.dayRow}>
                     <Text style={[styles.dayName, isToday && styles.dayToday]}>{d.name}</Text>
                     <Text
                       style={[
                         styles.dayTime,
                         tabularNums,
                         isToday && styles.dayToday,
-                        !d.isOpen && styles.dayClosed,
+                        fechado && styles.dayClosed,
                       ]}
                     >
-                      {d.timeLabel}
+                      {d.label || 'Fechado'}
                     </Text>
                   </View>
                 );
               })}
+
+              {/* Crédito exigido pelas políticas da Places API: conteúdo do
+                  Google exibido fora de um mapa do Google precisa atribuir ao
+                  "Google Maps". Só aparece quando o horário veio de lá — o do
+                  OpenStreetMap já é creditado em Ajustes › Créditos. */}
+              {hoursInfo.source === 'google' && (
+                <Text style={styles.hoursCredit}>Horário: Google Maps</Text>
+              )}
             </View>
           )}
         </View>
@@ -144,39 +152,21 @@ export function PlaceAbout({ place, onDirections }: Props) {
         </Pressable>
       )}
 
-      {/* ── Mapa ─────────────────────────────────────────────────────── */}
+      {/* ── Onde fica ─────────────────────────────────────────────────
+          Sem prévia de mapa, de propósito.
+
+          O app usa Apple Maps (`PROVIDER_DEFAULT`), e o §14.2 dos Termos
+          Específicos do Google Maps proíbe exibir conteúdo da Places API
+          junto de um mapa que não seja do Google. Esta tela é a única que
+          mostra foto do Google — então ela não pode ter mapa.
+
+          A perda é pequena: a prévia era decorativa (`pointerEvents="none"`)
+          e só levava ao mesmo lugar que o botão abaixo. O endereço continua
+          no subtítulo, e "Como chegar" abre o mapa do sistema, num app
+          separado — o que o §14.2 não alcança. */}
       {hasCoordinates && (
         <View style={styles.section}>
           <NomaSectionHeader title="Onde fica" subtitle={place.address || undefined} />
-          <Pressable
-            onPress={onDirections}
-            style={styles.mapCard}
-            accessibilityRole="button"
-            accessibilityLabel={`Como chegar em ${place.name}`}
-          >
-            {/* O mapa é só uma prévia: os gestos ficam com o scroll da página. */}
-            <View style={StyleSheet.absoluteFill} pointerEvents="none">
-              <MapView
-                provider={PROVIDER_DEFAULT}
-                style={StyleSheet.absoluteFill}
-                initialRegion={{
-                  latitude,
-                  longitude,
-                  latitudeDelta: 0.006,
-                  longitudeDelta: 0.006,
-                }}
-                scrollEnabled={false}
-                zoomEnabled={false}
-                rotateEnabled={false}
-                pitchEnabled={false}
-                toolbarEnabled={false}
-                liteMode
-              >
-                <Marker coordinate={{ latitude, longitude }} pinColor={t.accent.fill} />
-              </MapView>
-            </View>
-          </Pressable>
-
           <NomaButton
             label="Como chegar"
             variant="secondary"
@@ -268,15 +258,12 @@ const styles = styled((t) => ({
   dayClosed: {
     color: t.text.muted,
   },
-
-  mapCard: {
-    height: 170,
-    borderRadius: radius.md,
-    overflow: 'hidden',
-    backgroundColor: t.bg.surfaceAlt,
-    borderWidth: 1,
-    borderColor: t.border.subtle,
+  hoursCredit: {
+    ...typography.micro,
+    color: t.text.muted,
+    marginTop: spacing.sm,
   },
+
   directions: {
     marginTop: spacing.md,
   },

@@ -13,6 +13,7 @@ import {
 import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
+  PhotoScrim,
   layout,
   radius,
   spacing,
@@ -22,6 +23,7 @@ import {
 } from '@/design-system';
 import { Alert } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
+import { UploadError, uploadImage } from '@/firebase/storage';
 /*
  * ScrollView do gesture-handler, não o do React Native.
  *
@@ -37,7 +39,6 @@ import {
   type ReorderRenderArgs,
 } from '@/design-system';
 import { ListCover } from '@/components/ListCover';
-import { LinearGradient } from 'expo-linear-gradient';
 import {
   CameraIcon,
   CloseIcon,
@@ -177,27 +178,47 @@ export default function NewListScreen() {
   const openPicker = () =>
     router.push({ pathname: '/review/search', params: { mode: 'picker' } });
 
-  const save = () => {
-    if (!canSave) return;
-    const payload = {
-      title: title.trim(),
-      description: description.trim() || undefined,
-      // Na edição, string vazia apaga a capa antiga e volta para a montagem.
-      coverImage: coverImage || (listId ? '' : undefined),
-      placeIds: selected,
-      rankedPlaces: isRanked ? selected : [],
-      isRanked,
-      isPublic,
-    };
+  const [saving, setSaving] = useState(false);
 
-    if (listId) {
-      updateList(listId, payload);
-      router.replace(`/collection/${listId}`);
-      return;
+  const save = async () => {
+    if (!canSave || saving) return;
+    setSaving(true);
+    try {
+      /*
+       * A capa sobe antes de a lista ser gravada — o caminho que o picker
+       * devolve só existe neste aparelho. `uploadImage` deixa passar o que já
+       * é `http(s)`, então editar uma lista sem trocar a capa não reenvia
+       * nada.
+       */
+      const cover = coverImage ? await uploadImage(coverImage, 'lists') : coverImage;
+
+      const payload = {
+        title: title.trim(),
+        description: description.trim() || undefined,
+        // Na edição, string vazia apaga a capa antiga e volta para a montagem.
+        coverImage: cover || (listId ? '' : undefined),
+        placeIds: selected,
+        rankedPlaces: isRanked ? selected : [],
+        isRanked,
+        isPublic,
+      };
+
+      if (listId) {
+        updateList(listId, payload);
+        router.replace(`/collection/${listId}`);
+        return;
+      }
+
+      const id = addList(payload);
+      router.replace(`/collection/${id}`);
+    } catch (error) {
+      Alert.alert(
+        'Não foi possível salvar',
+        error instanceof UploadError ? error.message : 'Tente de novo em instantes.',
+      );
+    } finally {
+      setSaving(false);
     }
-
-    const id = addList(payload);
-    router.replace(`/collection/${id}`);
   };
 
   /**
@@ -265,12 +286,7 @@ export default function NewListScreen() {
           )}
           style={styles.coverFill}
         />
-        <LinearGradient
-          colors={['transparent', 'rgba(20,12,14,0.72)']}
-          locations={[0.45, 1]}
-          style={styles.coverScrim}
-          pointerEvents="none"
-        />
+          <PhotoScrim />
         <View style={styles.coverBtn}>
           <CameraIcon size={14} color={theme.text.primary} />
           <Text style={styles.coverBtnText}>Trocar capa</Text>
@@ -418,14 +434,16 @@ export default function NewListScreen() {
         <View style={styles.bottomBar}>
           <Pressable
             onPress={save}
-            disabled={!canSave}
+            disabled={!canSave || saving}
             style={({ pressed }) => [
               styles.publishBtn,
-              { opacity: !canSave ? 0.45 : pressed ? 0.88 : 1 },
+              { opacity: !canSave || saving ? 0.45 : pressed ? 0.88 : 1 },
             ]}
           >
-            <CollectionIcon size={18} color="#FFFFFF" />
-            <Text style={styles.publishText}>{listId ? 'Salvar alterações' : 'Publicar'}</Text>
+            <CollectionIcon size={18} color={theme.text.onAccent} />
+            <Text style={styles.publishText}>
+              {saving ? 'Salvando…' : listId ? 'Salvar alterações' : 'Publicar'}
+            </Text>
           </Pressable>
           <Text style={styles.bottomHint}>
             Você poderá alterar ou reordenar os lugares a qualquer momento.
@@ -462,8 +480,8 @@ function SettingRow({
       <Switch
         value={value}
         onValueChange={onChange}
-        trackColor={{ false: '#D9D0C9', true: theme.accent.ink }}
-        thumbColor="#FFFFFF"
+        trackColor={{ false: theme.border.strong, true: theme.accent.ink }}
+        thumbColor={theme.text.onAccent}
       />
     </View>
   );
@@ -483,9 +501,6 @@ const styles = styled((t) => ({
     padding: spacing.md,
     marginBottom: spacing.xl,
     backgroundColor: t.bg.surfaceAlt,
-  },
-  coverScrim: {
-    ...({ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 } as const),
   },
   coverBtn: {
     position: 'absolute',
@@ -604,7 +619,7 @@ const styles = styled((t) => ({
   publishText: {
     ...typography.bodyLg,
     fontSize: 16,
-    color: '#FFFFFF',
+    color: t.text.onAccent,
   },
   bottomHint: {
     ...typography.caption,
@@ -631,7 +646,7 @@ const styles = styled((t) => ({
     borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(20,16,14,0.6)',
+    backgroundColor: t.overlay.scrim,
   },
   coverRemove: {
     position: 'absolute',
@@ -642,7 +657,7 @@ const styles = styled((t) => ({
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(20,16,14,0.6)',
+    backgroundColor: t.overlay.scrim,
   },
   container: {
     flex: 1,

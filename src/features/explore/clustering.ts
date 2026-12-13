@@ -19,6 +19,33 @@ export const MAP_PLACE_LIMIT = 500;
  */
 export const NEARBY_DELTA = 0.014;
 
+/** O enquadramento do mapa, como o `react-native-maps` o define. */
+export type MapRegion = Region;
+
+/**
+ * Raio (km) que cobre a área visível de um enquadramento, com folga.
+ *
+ * `latitudeDelta` é a altura visível em graus; um grau de latitude tem ~111
+ * km. Metade disso é o raio até a borda, e a diagonal do retângulo pede o
+ * fator da raiz de dois para os cantos não ficarem vazios. Os 20% de folga
+ * evitam que o pino surja exatamente na borda enquanto a pessoa arrasta.
+ */
+export function regionRadiusKm(region: { latitudeDelta: number }): number {
+  return (region.latitudeDelta / 2) * 111 * Math.SQRT2 * 1.2;
+}
+
+/**
+ * Acima deste raio, a busca deixa de ser "o que está perto daqui" e passa a
+ * ser "os melhores da cidade".
+ *
+ * Com a cidade inteira na tela, trazer os 500 lugares mais próximos do centro
+ * do enquadramento desenha um borrão no meio e nada nas bordas. Sem
+ * coordenada, o backend ordena por nota e confiança — o que espalha os pins
+ * pelos lugares que valem a pena, que é o que serve a quem está olhando SP
+ * de cima.
+ */
+export const CITYWIDE_RADIUS_KM = 12;
+
 /** Raio (km) dos lugares buscados em volta do usuário ao abrir o mapa. */
 export const NEARBY_RADIUS_KM = 8;
 

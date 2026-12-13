@@ -1,0 +1,48 @@
+rules_version = '2';
+
+// Regras do Firebase Storage da noma.
+//
+// Publique com:  firebase deploy --only storage
+//
+// O modelo é simples porque o conteúdo é simples: toda imagem aqui já é
+// pública dentro do app — avatar aparece em review, foto de review aparece na
+// página do lugar. O que precisa de controle é a ESCRITA.
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    // Só imagem, e só até 8 MB. O app já reduz para 1440px/JPEG antes de
+    // enviar (ver src/firebase/storage.ts), então um arquivo acima disso ou
+    // não passou pelo app ou é algo que não queremos no bucket.
+    function imagemValida() {
+      return request.resource.contentType.matches('image/.*')
+          && request.resource.size < 8 * 1024 * 1024;
+    }
+
+    // O uid no caminho é o que amarra o arquivo ao dono: ninguém escreve na
+    // pasta de outra pessoa, e apagar a conta sabe exatamente o que remover.
+    function dono(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    match /avatars/{uid}/{arquivo} {
+      allow read: if true;
+      allow write: if dono(uid) && imagemValida();
+    }
+
+    match /reviews/{uid}/{arquivo} {
+      allow read: if true;
+      allow write: if dono(uid) && imagemValida();
+    }
+
+    match /lists/{uid}/{arquivo} {
+      allow read: if true;
+      allow write: if dono(uid) && imagemValida();
+    }
+
+    // Nada mais. Sem esta linha, um caminho não previsto herdaria o padrão do
+    // projeto — que em bucket novo costuma ser "qualquer autenticado escreve".
+    match /{todoResto=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -14,6 +14,15 @@ export interface ExploreMapHandle {
 
 interface Props {
   places: Place[];
+  /**
+   * Chamado quando o enquadramento se assentou num lugar novo.
+   *
+   * Só dispara no mesmo represamento que decide reagrupar os pins — não a
+   * cada quadro do arrasto. Quem recebe usa para buscar os lugares da área
+   * visível; sem isso, o mapa só tem os pins de onde a pessoa estava quando
+   * abriu a tela, e arrastar para longe mostra um mapa vazio.
+   */
+  onRegionSettled?: (region: Region) => void;
   selectedId: string | null;
   initialCenter: { latitude: number; longitude: number } | null;
   showUser: boolean;
@@ -35,7 +44,7 @@ interface Props {
  * vinha o mapa "encolhendo" a cada toque num pin.
  */
 export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMap(
-  { places, selectedId, initialCenter, showUser, onSelect, onPressEmpty },
+  { places, selectedId, initialCenter, showUser, onSelect, onPressEmpty, onRegionSettled },
   ref,
 ) {
   const mapRef = useRef<MapView>(null);
@@ -82,6 +91,18 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
   }, []);
 
   useImperativeHandle(ref, () => ({ panTo, focus }), [panTo, focus]);
+
+  /*
+   * O mesmo represamento serve a dois propósitos: reagrupar os pins e avisar
+   * quem está acima para buscar os lugares da nova área. Um só porque o
+   * critério é o mesmo — "o movimento foi grande o bastante para importar".
+   */
+  const settled = useRef<Region | null>(null);
+  useEffect(() => {
+    if (settled.current === region) return;
+    settled.current = region;
+    onRegionSettled?.(region);
+  }, [region, onRegionSettled]);
 
   const onRegionChangeComplete = useCallback((next: Region) => {
     liveRegion.current = next;

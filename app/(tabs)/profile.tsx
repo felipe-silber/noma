@@ -2,6 +2,7 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { Alert, RefreshControl, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
+import { UploadError, uploadImage } from '@/firebase/storage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   NomaEmptyState,
@@ -39,6 +40,25 @@ export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
   const toast = useToast();
 
+  /*
+   * O caminho que o picker devolve (`file://...`) só existe neste aparelho.
+   * Guardá-lo como avatar era o que fazia a foto de perfil não aparecer para
+   * mais ninguém — e sumir na reinstalação. Agora a imagem sobe para o
+   * Firebase Storage e o que vai para o backend é a URL pública.
+   */
+  const applyAvatar = async (localUri: string) => {
+    toast.showInfo('Enviando foto…');
+    try {
+      const url = await uploadImage(localUri, 'avatars', 'avatar');
+      await updateProfile({ avatar: url });
+      toast.showSuccess('Foto atualizada');
+    } catch (error) {
+      toast.showError(
+        error instanceof UploadError ? error.message : 'Não foi possível atualizar a foto.',
+      );
+    }
+  };
+
   const pickFromLibrary = async () => {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) {
@@ -51,11 +71,7 @@ export default function ProfileScreen() {
       aspect: [1, 1],
       quality: 0.8,
     });
-    if (!res.canceled && res.assets[0]) {
-      updateProfile({ avatar: res.assets[0].uri })
-        .then(() => toast.showSuccess('Foto atualizada'))
-        .catch(() => toast.showError('Não foi possível atualizar a foto.'));
-    }
+    if (!res.canceled && res.assets[0]) void applyAvatar(res.assets[0].uri);
   };
 
   const takePhoto = async () => {
@@ -69,11 +85,7 @@ export default function ProfileScreen() {
       aspect: [1, 1],
       quality: 0.8,
     });
-    if (!res.canceled && res.assets[0]) {
-      updateProfile({ avatar: res.assets[0].uri })
-        .then(() => toast.showSuccess('Foto atualizada'))
-        .catch(() => toast.showError('Não foi possível atualizar a foto.'));
-    }
+    if (!res.canceled && res.assets[0]) void applyAvatar(res.assets[0].uri);
   };
 
   const changePhoto = () => {

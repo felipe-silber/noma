@@ -18,6 +18,16 @@ export const profileService = {
     return apiClient.patch<User>('/users/me/username', { username });
   },
 
+  /**
+   * Apaga a conta e todo o conteúdo dela no backend.
+   *
+   * Devolve o `firebaseUid` para o app apagar também a credencial — o perfil
+   * mora aqui, a identidade mora no Firebase, e as duas precisam cair.
+   */
+  deleteAccount(): Promise<{ deleted: boolean; firebaseUid: string | null }> {
+    return apiClient.delete('/users/me');
+  },
+
   getByUsername(username: string): Promise<User & { isFollowing?: boolean }> {
     return apiClient.get(`/users/${username}`);
   },

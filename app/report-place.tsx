@@ -82,7 +82,7 @@ export default function ReportPlaceScreen() {
                     <Text style={styles.optionHint}>{option.hint}</Text>
                   </View>
                   <View style={[styles.radio, active && styles.radioActive]}>
-                    {active && <CheckIcon size={12} color="#FFFFFF" />}
+                    {active && <CheckIcon size={12} color={theme.text.onAccent} />}
                   </View>
                 </Pressable>
               );

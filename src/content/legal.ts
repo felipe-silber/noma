@@ -1,0 +1,177 @@
+/**
+ * Política de Privacidade e Termos de Uso.
+ *
+ * O texto mora aqui, em dados, para ser renderizado pelas telas e também
+ * exportado para a página pública que as lojas exigem — a mesma fonte nos
+ * dois lugares, para não divergirem com o tempo.
+ *
+ * IMPORTANTE: este texto descreve o que o app FAZ HOJE, verificado no código.
+ * Quando o comportamento mudar, o texto muda junto. Dois pontos já conhecidos
+ * que vão exigir revisão:
+ *
+ *  - Hospedagem de imagem. Hoje fotos e avatares não saem do aparelho (são
+ *    caminhos locais). Quando passarem a ser enviadas para um servidor, a
+ *    seção "Fotos" precisa dizer isso.
+ *  - Analytics ou relatório de erro. Não existe nenhum hoje. Se entrar
+ *    Sentry, Firebase Analytics ou equivalente, entra aqui também.
+ *
+ * Não é parecer jurídico: é a descrição honesta do tratamento de dados, que é
+ * o que a LGPD e as lojas pedem como base. Vale uma revisão antes da
+ * publicação.
+ */
+
+/** Precisa ser um endereço que alguém lê. As lojas verificam. */
+export const CONTACT_EMAIL = 'privacidade@noma.app';
+
+/** Data da última revisão, exibida no topo dos documentos. */
+export const LEGAL_UPDATED_AT = '8 de novembro de 2026';
+
+export interface LegalSection {
+  heading: string;
+  /** Parágrafos. */
+  body?: string[];
+  /** Itens de lista, quando a informação é um inventário. */
+  bullets?: string[];
+}
+
+export const PRIVACY_POLICY: LegalSection[] = [
+  {
+    heading: 'O que é a noma',
+    body: [
+      'A noma é um app para descobrir e avaliar bares e restaurantes. Esta política explica quais dados o app coleta, por que coleta, com quem compartilha e como você apaga tudo.',
+    ],
+  },
+  {
+    heading: 'Dados que você nos dá',
+    bullets: [
+      'Conta: seu email e sua senha, que ficam no Firebase Authentication (Google). Nós nunca vemos sua senha.',
+      'Perfil: nome de exibição, nome de usuário e, se você quiser, foto, bio e cidade.',
+      'Conteúdo: suas avaliações, notas, preço por pessoa, acompanhantes, texto, link de vídeo, listas, lugares salvos e favoritos.',
+      'Quem você segue e quem segue você.',
+    ],
+  },
+  {
+    heading: 'Localização',
+    body: [
+      'O app só pede sua localização quando você usa uma função que depende dela — ver lugares próximos ou centralizar o mapa. A permissão é sua e pode ser revogada nas configurações do aparelho a qualquer momento.',
+      'Quando você usa essas funções, suas coordenadas são enviadas ao nosso servidor para calcular o que está perto. Não guardamos histórico de localização: a coordenada é usada na consulta e descartada.',
+    ],
+  },
+  {
+    heading: 'Fotos',
+    body: [
+      'As fotos que você escolhe para o perfil ou para uma avaliação ficam no seu aparelho. O app guarda apenas o caminho do arquivo, não a imagem — então hoje elas não aparecem para outras pessoas.',
+      'Isso vai mudar: quando o envio de fotos para servidor entrar no ar, esta seção será atualizada antes, e fotos de avaliação passarão a ser públicas junto com a avaliação.',
+    ],
+  },
+  {
+    heading: 'O que é público',
+    body: [
+      'Seu perfil, suas avaliações e suas listas públicas podem ser vistos por outras pessoas no app. Seu email nunca aparece para outros usuários.',
+      'Ao criar uma lista você escolhe se ela é pública ou não.',
+    ],
+  },
+  {
+    heading: 'Com quem compartilhamos',
+    bullets: [
+      'Firebase Authentication (Google LLC): cuida do login e da sua senha.',
+      'Neon (banco de dados): onde seu perfil e seu conteúdo ficam armazenados.',
+      'Google Places API: consultamos para mostrar fotos de alguns lugares. Enviamos o identificador do lugar, nunca os seus dados.',
+    ],
+    body: [
+      'Não vendemos seus dados. Não usamos seus dados para publicidade. Não há rastreamento de terceiros nem ferramenta de analytics no app.',
+    ],
+  },
+  {
+    heading: 'De onde vêm os dados dos lugares',
+    body: [
+      'O catálogo de bares e restaurantes vem de fontes abertas — OpenStreetMap (ODbL), Overture Maps Foundation (CDLA-Permissive-2.0) e GeoSampa / Prefeitura de São Paulo (CC BY-SA 4.0) — e, para algumas fotos, do Google Maps. Os créditos completos estão em Configurações › Créditos.',
+    ],
+  },
+  {
+    heading: 'Por quanto tempo guardamos',
+    body: [
+      'Enquanto sua conta existir. Quando você apaga a conta, apagamos junto.',
+    ],
+  },
+  {
+    heading: 'Como apagar tudo',
+    body: [
+      'Em Configurações › Apagar conta. É permanente e imediato: somem suas avaliações, listas, lugares salvos, favoritos, conquistas, quem você segue, suas fotos no acervo dos lugares e o seu login.',
+      'Não há versão "desativada" guardada em segundo plano. Apagar é apagar.',
+    ],
+  },
+  {
+    heading: 'Seus direitos',
+    body: [
+      'Pela LGPD você pode pedir acesso, correção ou exclusão dos seus dados, e saber com quem foram compartilhados. Correção e exclusão você faz sozinho no app; para o resto, escreva para a gente.',
+    ],
+  },
+  {
+    heading: 'Crianças',
+    body: [
+      'A noma não é destinada a menores de 13 anos e não coletamos dados de quem sabemos ter menos que isso.',
+    ],
+  },
+  {
+    heading: 'Mudanças nesta política',
+    body: [
+      'Se algo mudar de forma relevante, avisamos no app antes de passar a valer.',
+    ],
+  },
+  {
+    heading: 'Contato',
+    body: [`Dúvidas sobre privacidade: ${CONTACT_EMAIL}`],
+  },
+];
+
+export const TERMS_OF_USE: LegalSection[] = [
+  {
+    heading: 'Usar a noma',
+    body: [
+      'A noma é gratuita e serve para descobrir, avaliar e organizar bares e restaurantes. Ao criar uma conta você concorda com estes termos.',
+      'Você precisa ter ao menos 13 anos.',
+    ],
+  },
+  {
+    heading: 'Sua conta',
+    body: [
+      'Você é responsável pelo que acontece na sua conta e por manter sua senha segura. Avise a gente se perceber uso indevido.',
+    ],
+  },
+  {
+    heading: 'O que você publica',
+    body: [
+      'O conteúdo que você cria continua seu. Ao publicá-lo na noma você nos dá permissão de exibi-lo no app para outras pessoas — é o que faz o app funcionar.',
+      'Publique só o que é seu. Não publique foto de terceiro sem autorização.',
+    ],
+  },
+  {
+    heading: 'O que não vale',
+    bullets: [
+      'Avaliação falsa, comprada ou de lugar onde você não esteve.',
+      'Ataque pessoal, discurso de ódio, assédio ou conteúdo ilegal.',
+      'Fazer-se passar por outra pessoa ou por um estabelecimento.',
+      'Raspar o catálogo, automatizar acesso ou tentar derrubar o serviço.',
+    ],
+    body: [
+      'Conteúdo que viole estas regras pode ser removido, e a conta pode ser encerrada.',
+    ],
+  },
+  {
+    heading: 'Sobre as informações dos lugares',
+    body: [
+      'Endereço, horário, telefone e fotos vêm de fontes externas e podem estar errados ou desatualizados. Confirme com o estabelecimento antes de se deslocar. As notas são opinião de quem avaliou, não nossa.',
+    ],
+  },
+  {
+    heading: 'Encerrar',
+    body: [
+      'Você pode apagar sua conta quando quiser, em Configurações › Apagar conta. Nós podemos encerrar contas que violem estes termos.',
+    ],
+  },
+  {
+    heading: 'Contato',
+    body: [`Dúvidas sobre os termos: ${CONTACT_EMAIL}`],
+  },
+];

@@ -19,6 +19,7 @@ import { MapPinIcon, UsersIcon } from '@/components/icons/Icons';
 import { ScreenLoader } from '@/components/ScreenLoader';
 import {
   GlassSurface,
+  GoogleAttribution,
   NomaEmptyState,
   NomaFriendActivityCard,
   NomaHighlightCard,
@@ -142,7 +143,7 @@ export default function HomeScreen() {
     () =>
       userLocation
         ? mapService.places({ ...userLocation, radius: 8, limit: 100 })
-        : placesService.list({ limit: 100 }).then((r) => r.data),
+        : placesService.list({ limit: 100, withPhotos: true }).then((r) => r.data),
     seedPlaces,
     [userLocation?.latitude, userLocation?.longitude],
   );
@@ -275,7 +276,26 @@ export default function HomeScreen() {
             paddingBottom: layout.navBarHeight + insets.bottom + spacing['4xl'],
           },
         ]}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            /*
+             * Sem isto o indicador nativo nasce no topo absoluto da
+             * ScrollView — bem onde o cabeçalho de vidro fica, sobreposto
+             * por cima dela. O cabeçalho é um `View` irmão, posicionado
+             * depois no JSX, então pinta por cima: o spinner girava
+             * escondido atrás dele, e quem arrastava via só a tela parada.
+             *
+             * O deslocamento empurra o indicador para a folga logo abaixo
+             * do cabeçalho — o mesmo respiro que já existe antes do
+             * primeiro conteúdo (`spacing.md` do `paddingTop` abaixo).
+             */
+            progressViewOffset={insets.top + HEADER_HEIGHT}
+            tintColor={theme.accent.ink}
+            colors={[theme.accent.ink]}
+          />
+        }
       >
         <View style={styles.greeting}>
           <Text style={styles.greetingTitle} numberOfLines={2}>
@@ -391,6 +411,11 @@ export default function HomeScreen() {
               ))}
             </View>
           )}
+
+          {/* Só quando há foto do Google de fato na tela. Creditar o Google
+              numa lista que só mostra foto própria seria afirmar algo falso —
+              e omitir quando há é descumprir as políticas da Places API. */}
+          {nearby.some((p) => p.googlePhoto) && <GoogleAttribution />}
         </View>
 
         {/* 4 — Lugares mais visitados */}
@@ -409,11 +434,10 @@ export default function HomeScreen() {
                   place={p}
                   position={i + 1}
                   visitorCount={p.totalVisits}
-                  // 'visits' e não 'people': o §9 quer visitantes distintos,
-                  // mas a API devolve `totalVisits`, que conta a mesma pessoa
-                  // várias vezes. Enquanto isso não muda no backend, o rótulo
-                  // diz o que o número é de verdade.
-                  countUnit="visits"
+                  // `totalVisits` agora é gente distinta, como o §9 pede —
+                  // `recomputePlaceAggregates` conta `userId` único. Antes a
+                  // coluna nunca era escrita e valia zero em todo o catálogo.
+                  countUnit="people"
                   scope="community"
                   onPress={() => router.push(`/place/${p.id}`)}
                 />

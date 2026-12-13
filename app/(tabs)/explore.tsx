@@ -50,9 +50,12 @@ import {
 import { ExploreFilterSheet } from '@/features/explore/ExploreFilterSheet';
 import { ExploreMap, type ExploreMapHandle } from '@/features/explore/ExploreMap';
 import {
+  CITYWIDE_RADIUS_KM,
+  type MapRegion,
   MAP_PLACE_LIMIT,
   NEARBY_DELTA,
   NEARBY_RADIUS_KM,
+  regionRadiusKm,
 } from '@/features/explore/clustering';
 import {
   CATEGORY_KEY,
@@ -107,17 +110,43 @@ export default function ExploreScreen() {
   const listSheetRef = useRef<BottomSheet>(null);
   const filterSheetRef = useRef<NomaBottomSheetRef>(null);
 
-  // O mapa precisa de todos os pins da região, não de uma página:
-  // /map/places não é paginado e devolve o lugar completo. Assim que a
-  // posição chega, a busca é refeita em volta dela.
+  // /map/places não é paginado e devolve o lugar completo: o mapa precisa de
+  // todos os pins da área de uma vez, não de uma página.
+  /*
+   * A busca segue a área visível, não a localização da pessoa.
+   *
+   * Antes o mapa buscava uma vez, num raio de 8 km em volta de onde o usuário
+   * estava, limitado a 500 pins ordenados por distância. Em bairro denso os
+   * 500 se esgotavam a poucos quarteirões: arrastar para o lado levava a um
+   * mapa vazio, e não havia nada que o trouxesse de volta.
+   *
+   * `region` vem represado pelo próprio mapa — o mesmo critério que decide
+   * reagrupar os pins decide refazer a busca, então arrastar não vira uma
+   * requisição por quadro.
+   */
+  const [region, setRegion] = useState<MapRegion | null>(null);
+
+  const area = useMemo(() => {
+    if (!region) {
+      // Primeira carga, antes de o mapa reportar: usa a localização quando ela
+      // já chegou, senão deixa o backend devolver os melhores da cidade.
+      return userLocation ? { ...userLocation, radius: NEARBY_RADIUS_KM } : null;
+    }
+    const radius = regionRadiusKm(region);
+    if (radius > CITYWIDE_RADIUS_KM) return null;
+    return { latitude: region.latitude, longitude: region.longitude, radius };
+  }, [region, userLocation?.latitude, userLocation?.longitude]);
+
   const { data: places, initialLoading: placesLoading } = useApiData(
-    () =>
-      mapService.places({
-        limit: MAP_PLACE_LIMIT,
-        ...(userLocation ? { ...userLocation, radius: NEARBY_RADIUS_KM } : null),
-      }),
+    () => mapService.places({ limit: MAP_PLACE_LIMIT, ...(area ?? {}) }),
     seedPlaces,
-    [userLocation?.latitude, userLocation?.longitude],
+    // Arredondado para a busca não se repetir por micromovimento que o
+    // represamento do mapa deixou passar.
+    [
+      area ? Math.round(area.latitude * 1000) : null,
+      area ? Math.round(area.longitude * 1000) : null,
+      area ? Math.round(area.radius) : null,
+    ],
   );
 
   const { data: categories, initialLoading: categoriesLoading } = useApiData(
@@ -483,6 +512,7 @@ export default function ExploreScreen() {
         showUser={userLocation !== null}
         onSelect={selectPlace}
         onPressEmpty={clearSelection}
+        onRegionSettled={setRegion}
       />
 
       {topChrome}

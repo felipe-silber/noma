@@ -28,7 +28,7 @@ import { ForkKnifeIcon, GlassIcon, PlateIcon } from './icons/Icons';
  */
 
 /** Procedência da capa, como o backend devolve em `coverImageSource`. */
-export type CoverImageSource = 'noma_user' | 'noma_admin' | 'google_places' | 'fallback';
+export type CoverImageSource = 'noma_user' | 'noma_admin' | 'fallback';
 
 interface Props {
   /** URL da capa. Vazia ou nula cai direto no fallback. */
@@ -149,16 +149,33 @@ export function RestaurantImageFallback({
 export function PlaceImage({
   place,
   ...rest
-}: { place: Pick<Place, 'name' | 'category' | 'coverImage' | 'coverImageSource'> } & Omit<
+}: {
+  place: Pick<Place, 'name' | 'category' | 'coverImage' | 'coverImageSource' | 'googlePhoto'>;
+} & Omit<
   Props,
   'uri' | 'name' | 'category' | 'source'
 >) {
+  /*
+   * Foto do Google quando ela veio, foto própria quando existe, marca d'água
+   * quando não há nenhuma.
+   *
+   * `googlePhoto` só chega preenchido nas rotas que o pediram — Home, busca,
+   * categoria. O módulo do mapa nunca o devolve, e é isso que impede o
+   * Explorar de exibir conteúdo da Places API ao lado do mapa da Apple
+   * (§14.2). A decisão é da rota, não deste componente.
+   *
+   * O crédito do autor não cabe numa miniatura, e as políticas da Places API
+   * permitem omiti-lo "quando o espaço é limitado, desde que o usuário possa
+   * acessar uma versão maior com a atribuição completa" — que é exatamente o
+   * que o toque no card faz: abre a página do lugar, onde o crédito está.
+   */
+  const google = place.googlePhoto?.url;
   return (
     <RestaurantImage
-      uri={place.coverImage}
+      uri={google ?? place.coverImage}
       name={place.name}
       category={place.category}
-      source={place.coverImageSource}
+      source={google ? 'noma_admin' : place.coverImageSource}
       {...rest}
     />
   );

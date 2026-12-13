@@ -489,7 +489,7 @@ export default function DesignCatalogue() {
 
         <Section
           title="NomaRankingRow"
-          note="Ordenado por visitantes distintos, não por nota (§9). Pódio em 1–3."
+          note="Ordenado por visitantes distintos, não por nota (§9). Pódio em 1–3. A nota é opcional e nasce desligada: ao lado de uma ordem que não é dela, confunde."
         >
           <View>
             {places.slice(0, 5).map((p, i) => (

@@ -1,7 +1,10 @@
 import {
+  EmailAuthProvider,
   GoogleAuthProvider,
   User as FirebaseUser,
   createUserWithEmailAndPassword,
+  deleteUser,
+  reauthenticateWithCredential,
   onIdTokenChanged,
   signInWithCredential,
   sendPasswordResetEmail,
@@ -24,6 +27,7 @@ const MESSAGES: Record<string, string> = {
   'auth/weak-password': 'A senha deve ter ao menos 6 caracteres.',
   'auth/too-many-requests': 'Muitas tentativas. Tente novamente em alguns minutos.',
   'auth/network-request-failed': 'Sem conexão com o servidor de autenticação.',
+  'auth/requires-recent-login': 'Por segurança, entre de novo antes de apagar a conta.',
 };
 
 function toAuthError(err: unknown): AuthError {
@@ -86,6 +90,38 @@ export async function signInWithGoogleIdToken(idToken: string): Promise<Firebase
   } catch (err) {
     throw err instanceof AuthError ? err : toAuthError(err);
   }
+}
+
+/**
+ * Apaga a credencial do Firebase da pessoa que está logada.
+ *
+ * O Firebase exige login recente para operações sensíveis. Quando a sessão
+ * está velha ele responde `auth/requires-recent-login`, e aí a única saída é
+ * a pessoa confirmar a senha — por isso `password` é opcional: o app tenta
+ * sem, e só pede a senha se o Firebase recusar.
+ *
+ * Não lança quando não há usuário logado: a conta já foi apagada no backend e
+ * ficar preso aqui deixaria a pessoa sem saída.
+ */
+export async function deleteFirebaseAccount(password?: string): Promise<void> {
+  const auth = requireAuth();
+  const user = auth.currentUser;
+  if (!user) return;
+
+  try {
+    if (password && user.email) {
+      const credential = EmailAuthProvider.credential(user.email, password);
+      await reauthenticateWithCredential(user, credential);
+    }
+    await deleteUser(user);
+  } catch (err) {
+    throw toAuthError(err);
+  }
+}
+
+/** `true` quando o Firebase vai exigir a senha antes de apagar. */
+export function requiresRecentLogin(err: unknown): boolean {
+  return err instanceof AuthError && /entre de novo/.test(err.message);
 }
 
 export async function signOutFirebase(): Promise<void> {

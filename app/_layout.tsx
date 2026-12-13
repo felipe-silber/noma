@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import '@/buffer-polyfill';
+import { initSentry } from '@/observability/sentry';
 import * as Font from 'expo-font';
 import { View } from 'react-native';
 import { Stack, router } from 'expo-router';
@@ -16,6 +17,10 @@ import {
   theme,
   typography,
 } from '@/design-system';
+
+// Antes de qualquer render: um crash durante o carregamento de fontes ou da
+// sessão é exatamente o tipo que ninguém reporta, e é o que mais afasta.
+initSentry();
 
 // Segura o splash nativo (fundo primary + logo) até o app estar pronto. Sem
 // isso ele some assim que o JS carrega, e aparecem telas em branco enquanto
@@ -110,7 +115,14 @@ function RootNavigator() {
         <Stack.Screen name="achievements" />
         <Stack.Screen name="settings" />
         <Stack.Screen name="edit-profile" />
+        <Stack.Screen name="delete-account" />
       </Stack.Protected>
+
+      {/* Privacidade e termos ficam FORA do guard de autenticação: as lojas
+          exigem que sejam alcançáveis, e quem está na tela de cadastro
+          precisa poder ler antes de criar a conta. */}
+      <Stack.Screen name="privacy" />
+      <Stack.Screen name="terms" />
 
       {/* Catálogo de componentes (§14). Fora do guard de autenticação porque
           é ferramenta de desenvolvimento, não tela do produto — abra por

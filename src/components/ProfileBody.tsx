@@ -179,7 +179,7 @@ export function ProfileBody({
           <View style={styles.card}>
             {!!stats.mostVisitedPlace && (
               <>
-                <Text style={styles.overline}>Mesa frequente</Text>
+                <Text style={styles.overline}>Lugar mais visitado</Text>
                 <Pressable
                   onPress={() => router.push(`/place/${stats.mostVisitedPlace!.id}`)}
                   style={({ pressed }) => [styles.favRow, { opacity: pressed ? 0.9 : 1 }]}

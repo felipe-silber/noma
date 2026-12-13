@@ -52,6 +52,7 @@ export { NomaSearchBar, NomaSearchTrigger } from './components/NomaSearchBar';
 export { NomaRatingBadge } from './components/NomaRatingBadge';
 export type { RatingKind, RatingBadgeSize } from './components/NomaRatingBadge';
 export { NomaSkeleton, NomaSkeletonRow, NomaSkeletonCard } from './components/NomaSkeleton';
+export { GoogleAttribution } from './components/GoogleAttribution';
 export { NomaEmptyState } from './components/NomaEmptyState';
 export { NomaBottomSheet } from './components/NomaBottomSheet';
 export type { NomaBottomSheetRef } from './components/NomaBottomSheet';

@@ -11,6 +11,7 @@ import {
 import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
+  GoogleAttribution,
   layout,
   radius,
   spacing,
@@ -25,7 +26,6 @@ import {
   ChevronRightIcon,
   ListIcon,
   MapPinIcon,
-  GlobeIcon,
   SearchIcon,
   StarIcon,
   UserIcon,
@@ -37,7 +37,7 @@ import { categoryLabel, formatDistance } from '@/utils/format';
 import { getUserLocation, useUserLocation } from '@/store/location';
 import { haversineKm } from '@/utils/geo';
 import { listsService, placesService, usePlaceSearch } from '@/api';
-import type { ExternalSuggestion, PlaceSearchState } from '@/api';
+import type { ExternalSuggestion } from '@/api';
 import { RestaurantImage } from '@/components/RestaurantImage';
 import type { RecommendedList } from '@/api/services/listsService';
 import { profileService } from '@/api/services/profileService';
@@ -74,12 +74,19 @@ export default function ReviewSearchScreen() {
   /*
    * Busca de lugares em duas camadas (veja `usePlaceSearch`):
    *  - o catálogo da noma responde a cada tecla, de graça;
-   *  - o Google só entra quando a pessoa toca em "Ver mais lugares".
+   *  - o Google completa a MESMA lista, e só quando o catálogo trouxe pouco.
+   *
+   * Antes havia um botão "Ver mais lugares" que separava as duas camadas em
+   * blocos. Ele existia como trava de custo, e a trava continua existindo —
+   * só mudou de lugar: agora é `suggestExternal`, que o backend liga quando
+   * não há resultado local suficiente. Quem busca vê uma lista só; quem paga
+   * a conta continua protegido de uma chamada por tecla digitada.
+   *
    * Com a busca vazia a tela mostra uma vitrine do próprio catálogo, que é
    * também o que o produto quer mostrar: lugares que já têm vida aqui dentro.
    */
   const { data: showcase, initialLoading: placesLoading } = useApiData(
-    () => placesService.list({ limit: 40 }).then((r) => r.data),
+    () => placesService.list({ limit: 40, withPhotos: true }).then((r) => r.data),
     seedPlaces,
   );
   const search = usePlaceSearch(query, {
@@ -89,6 +96,28 @@ export default function ReviewSearchScreen() {
 
   const searching = query.trim().length >= 2;
   const results = searching ? search.places : showcase;
+
+  /*
+   * O Google entra sozinho — mas só quando o catálogo não deu conta.
+   *
+   * `suggestExternal` vem do backend (`hasEnoughLocalResults`), então a
+   * decisão de gastar não mora na tela. O mínimo de três caracteres é o
+   * mesmo que o hook já impõe; repetido aqui para a chamada nem ser
+   * agendada numa busca de duas letras.
+   */
+  useEffect(() => {
+    if (!searching || query.trim().length < 3) return;
+    if (!search.suggestExternal || !search.externalAvailable) return;
+    if (search.externalRequested) return;
+    search.requestExternal();
+  }, [
+    searching,
+    query,
+    search.suggestExternal,
+    search.externalAvailable,
+    search.externalRequested,
+    search.requestExternal,
+  ]);
 
   // As abas só existem na busca geral (a da home). Nos modos de avaliar e de
   // montar lista a tela continua sendo só de lugares.
@@ -199,15 +228,12 @@ export default function ReviewSearchScreen() {
       >
         {tab === 'places' && (placesLoading || (searching && search.loading && results.length === 0) ? (
           <ScreenLoader style={styles.inlineLoader} />
-        ) : results.length === 0 && !search.externalRequested ? (
-          <>
-            <EmptyState
-              icon={<SearchIcon size={26} color={theme.text.muted} />}
-              title="Nenhum lugar encontrado"
-              text="Tente outro nome, bairro ou endereço — ou procure fora do catálogo."
-            />
-            <ExternalSearchButton search={search} query={query} />
-          </>
+        ) : results.length === 0 && search.external.length === 0 && !search.externalLoading ? (
+          <EmptyState
+            icon={<SearchIcon size={26} color={theme.text.muted} />}
+            title="Nenhum lugar encontrado"
+            text="Tente outro nome, bairro ou endereço."
+          />
         ) : (
         <>
         {results.length > 0 && (
@@ -215,16 +241,34 @@ export default function ReviewSearchScreen() {
             {results.length} {results.length === 1 ? 'lugar' : 'lugares'}
           </Text>
         )}
+        {/* Uma lista só: o que já está na noma primeiro, o que o Google
+            conhece em seguida, sem corte visível entre os dois. A linha
+            externa diz "ainda sem avaliações na noma", que é a diferença que
+            importa para quem escolhe. */}
         <View style={{ gap: spacing.sm }}>
           {results.map((p) => (
             <PlaceRow key={p.id} place={p} onPress={() => select(p.id)} showFriends />
           ))}
+
+          {search.external.map((suggestion) => (
+            <ExternalRow
+              key={suggestion.externalId}
+              suggestion={suggestion}
+              resolvingId={search.resolvingId}
+              onSelect={selectExternal}
+            />
+          ))}
         </View>
 
-        {/* O Google entra aqui — e só aqui, por toque explícito. */}
-        {searching && <ExternalSearchButton search={search} query={query} />}
-        {search.externalRequested && (
-          <ExternalResults search={search} onSelect={selectExternal} />
+        {searching && search.externalLoading && search.external.length === 0 && (
+          <ScreenLoader style={styles.inlineLoader} />
+        )}
+
+        {/* Exigido pelas políticas da Places API quando conteúdo do Google é
+            exibido fora de um mapa do Google. Condicional de propósito: sem
+            conteúdo do Google na tela, não há o que creditar. */}
+        {(results.some((p) => p.googlePhoto) || search.external.length > 0) && (
+          <GoogleAttribution label="Alguns resultados e fotos" />
         )}
         </>
         ))}
@@ -295,119 +339,53 @@ export default function ReviewSearchScreen() {
 }
 
 /**
- * A única porta da tela para o Google. Fica depois dos resultados da noma, de
- * propósito: o catálogo próprio é o que o produto quer mostrar, e cada toque
- * aqui é uma chamada paga de Autocomplete.
+ * Um candidato que ainda não existe na noma.
+ *
+ * Mora na mesma lista dos lugares já cadastrados, com a mesma anatomia de
+ * linha — o que muda é a legenda, que diz o que a pessoa precisa saber para
+ * escolher: aqui ainda não há avaliação nenhuma.
+ *
+ * Sem nota do Google, de propósito: nota, nesta tela, é sempre nota da noma.
  */
-function ExternalSearchButton({
-  search,
-  query,
+function ExternalRow({
+  suggestion,
+  resolvingId,
+  onSelect,
 }: {
-  search: PlaceSearchState;
-  query: string;
+  suggestion: ExternalSuggestion;
+  resolvingId: string | null;
+  onSelect: (suggestion: ExternalSuggestion) => void;
 }) {
-  // Sem chave configurada, ou com termo curto demais, o botão nem aparece.
-  if (!search.externalAvailable || search.externalRequested) return null;
-  if (query.trim().length < 3) return null;
-
   return (
     <Pressable
-      onPress={search.requestExternal}
-      style={({ pressed }) => [styles.moreRow, { opacity: pressed ? 0.8 : 1 }]}
+      onPress={() => onSelect(suggestion)}
+      disabled={resolvingId !== null}
+      style={({ pressed }) => [styles.row, { opacity: pressed ? 0.85 : 1 }]}
+      accessibilityRole="button"
+      accessibilityLabel={`${suggestion.name}. Ainda sem avaliações na noma`}
     >
-      <GlobeIcon size={16} color={theme.text.secondary} />
-      <Text style={styles.moreLabel}>Ver mais lugares</Text>
-      <ChevronRightIcon size={16} color={theme.text.muted} />
+      <RestaurantImage
+        uri={suggestion.coverImage}
+        name={suggestion.name}
+        style={styles.image}
+      />
+      <View style={styles.body}>
+        <Text style={styles.name} numberOfLines={1}>{suggestion.name}</Text>
+        {!!suggestion.secondaryText && (
+          <Text style={styles.meta} numberOfLines={1}>{suggestion.secondaryText}</Text>
+        )}
+        <Text style={styles.externalHint}>Ainda sem avaliações na noma</Text>
+      </View>
+      {resolvingId === suggestion.externalId ? (
+        <ActivityIndicator size="small" color={theme.text.muted} />
+      ) : (
+        <ChevronRightIcon size={16} color={theme.text.muted} />
+      )}
     </Pressable>
   );
 }
 
-/**
- * Candidatos que ainda não existem na noma. Mostram nome, onde ficam e foto —
- * nada de nota do Google: nota, aqui, é sempre nota da noma.
- */
-function ExternalResults({
-  search,
-  onSelect,
-}: {
-  search: PlaceSearchState;
-  onSelect: (suggestion: ExternalSuggestion) => void;
-}) {
-  return (
-    <View style={styles.externalBlock}>
-      <Text style={styles.externalTitle}>Outros lugares</Text>
-
-      {search.externalLoading && search.external.length === 0 && (
-        <ScreenLoader style={styles.inlineLoader} />
-      )}
-      {!search.externalLoading && search.external.length === 0 && (
-        <Text style={styles.externalEmpty}>Nenhum outro lugar encontrado.</Text>
-      )}
-
-      <View style={{ gap: spacing.sm }}>
-        {search.external.map((suggestion) => (
-          <Pressable
-            key={suggestion.externalId}
-            onPress={() => onSelect(suggestion)}
-            disabled={search.resolvingId !== null}
-            style={({ pressed }) => [styles.row, { opacity: pressed ? 0.85 : 1 }]}
-          >
-            <RestaurantImage
-              uri={suggestion.coverImage}
-              name={suggestion.name}
-              style={styles.image}
-            />
-            <View style={styles.body}>
-              <Text style={styles.name} numberOfLines={1}>{suggestion.name}</Text>
-              {!!suggestion.secondaryText && (
-                <Text style={styles.meta} numberOfLines={1}>{suggestion.secondaryText}</Text>
-              )}
-              <Text style={styles.externalHint}>Ainda sem avaliações na noma</Text>
-            </View>
-            {search.resolvingId === suggestion.externalId ? (
-              <ActivityIndicator size="small" color={theme.text.muted} />
-            ) : (
-              <ChevronRightIcon size={16} color={theme.text.muted} />
-            )}
-          </Pressable>
-        ))}
-      </View>
-    </View>
-  );
-}
-
 const styles = styled((t) => ({
-  moreRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.sm,
-    marginTop: spacing.sm,
-    borderRadius: radius.sm,
-    borderWidth: 0.5,
-    borderColor: t.border.subtle,
-    backgroundColor: t.bg.surface,
-  },
-  moreLabel: {
-    ...typography.bodyLg,
-    fontWeight: '400',
-    color: t.text.primary,
-    flex: 1,
-  },
-  externalBlock: {
-    marginTop: spacing.lg,
-    gap: spacing.sm,
-  },
-  externalTitle: {
-    ...typography.micro,
-    color: t.text.muted,
-  },
-  externalEmpty: {
-    ...typography.body,
-    color: t.text.muted,
-    paddingVertical: spacing.sm,
-  },
   externalHint: {
     ...typography.caption,
     fontSize: 11,
@@ -454,7 +432,7 @@ const styles = styled((t) => ({
     fontWeight: '400',
   },
   tabLabelActive: {
-    color: '#FFFFFF',
+    color: t.text.onAccent,
   },
   resultRow: {
     flexDirection: 'row',

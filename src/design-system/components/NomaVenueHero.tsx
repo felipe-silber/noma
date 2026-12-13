@@ -1,5 +1,6 @@
 import React from 'react';
-import { Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Linking, Pressable, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Image } from 'expo-image';
 import Animated, {
   interpolate,
   useAnimatedStyle,
@@ -21,6 +22,15 @@ interface Props {
   distanceKm?: number | null;
   /** Amigos que avaliaram — avatares empilhados (§7). */
   friends?: readonly User[];
+  /**
+   * Foto do Google resolvida ao vivo, quando o lugar não tem foto própria.
+   *
+   * Vem do backend só na página do lugar (ver `google/photo-policy.ts`), e
+   * aparecer aqui obriga a exibir o crédito do autor — o que este componente
+   * faz sozinho. Não repasse para card ou lista: fora desta tela a foto do
+   * Google não pode ser exibida.
+   */
+  googlePhoto?: Place['googlePhoto'];
   /** Deslocamento do scroll, para o parallax. */
   scrollY?: SharedValue<number>;
   height?: number;
@@ -46,6 +56,7 @@ export function NomaVenueHero({
   place,
   distanceKm,
   friends = [],
+  googlePhoto,
   scrollY,
   height = DEFAULT_HEIGHT,
   style,
@@ -72,7 +83,22 @@ export function NomaVenueHero({
   return (
     <View style={[styles.wrap, { height }, style]}>
       <Animated.View style={[styles.imageWrap, parallaxStyle]}>
-        <PlaceImage place={place} style={styles.image} borderRadius={0} priority />
+        {googlePhoto ? (
+          /* Foto de terceiro: `expo-image` direto, sem passar pelo
+             `PlaceImage`, que é o componente do acervo próprio e desenha a
+             marca d'água da noma quando não há foto. Aqui há foto — só não é
+             nossa, e o crédito abaixo diz isso. */
+          <Image
+            source={{ uri: googlePhoto.url }}
+            style={styles.image}
+            contentFit="cover"
+            transition={200}
+            priority="high"
+            accessibilityIgnoresInvertColors
+          />
+        ) : (
+          <PlaceImage place={place} style={styles.image} borderRadius={0} priority />
+        )}
       </Animated.View>
 
       {/* O hero carrega mais texto sobre foto do que qualquer outra peça —
@@ -85,6 +111,42 @@ export function NomaVenueHero({
           O véu sobe para 75% para o nome continuar sobre fundo tratado
           mesmo quando quebra em três linhas. */}
       <PhotoScrim height={0.75} dim={0.2} />
+
+      {/* Crédito da foto do Google. São três exigências das Políticas da
+          Places API, e nenhuma é opcional:
+
+           - creditar o autor (`authorAttributions`);
+           - atribuir ao Google Maps — "o logo do Google Maps sempre que
+             possível; onde o espaço é limitado, o texto Google Maps";
+           - dar ao usuário acesso à foto original no Google Maps.
+
+          O toque abre o lugar no Google Maps pelo `place_id` — a URL
+          documentada, montada com o único dado que podemos guardar, sem
+          gastar chamada. Fica no topo para não disputar espaço com o nome e a
+          nota no rodapé. */}
+      {googlePhoto && (
+        <Pressable
+          style={styles.credit}
+          onPress={() => {
+            const target = place.googlePlaceId
+              ? `https://www.google.com/maps/place/?q=place_id:${place.googlePlaceId}`
+              : googlePhoto.attributionUri;
+            if (target) Linking.openURL(target).catch(() => {});
+          }}
+          accessibilityRole="link"
+          accessibilityLabel={
+            googlePhoto.attributionText
+              ? `Foto de ${googlePhoto.attributionText}. Abrir no Google Maps`
+              : 'Abrir foto no Google Maps'
+          }
+        >
+          <Text style={styles.creditText} numberOfLines={1}>
+            {googlePhoto.attributionText
+              ? `Foto: ${googlePhoto.attributionText} · Google Maps`
+              : 'Foto: Google Maps'}
+          </Text>
+        </Pressable>
+      )}
 
       <View style={styles.content}>
         <Text style={styles.overline} numberOfLines={1}>
@@ -162,6 +224,20 @@ const styles = styled((t) => ({
   content: {
     padding: spacing.xl,
     gap: 3,
+  },
+  credit: {
+    position: 'absolute',
+    top: spacing.md,
+    right: spacing.md,
+    maxWidth: '60%',
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 3,
+    borderRadius: radius.xs,
+    backgroundColor: t.onPhoto.veil,
+  },
+  creditText: {
+    ...typography.micro,
+    color: t.onPhoto.textMuted,
   },
   overline: {
     ...typography.micro,

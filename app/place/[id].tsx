@@ -43,7 +43,7 @@ import { getVisitedFriends } from '@/data/users';
 import { useApp } from '@/store/AppContext';
 import { useDistanceKm } from '@/store/location';
 import { formatCurrency } from '@/utils/format';
-import { getHoursInfo } from '@/utils/hours';
+import { resolvePlaceHours } from '@/utils/placeHours';
 import { countVisits } from '@/utils/visits';
 
 type Tab = 'about' | 'reviews';
@@ -103,7 +103,7 @@ export default function PlaceDetailScreen() {
   );
 
   const distanceKm = useDistanceKm(place?.coordinates);
-  const hours = place?.hours ? getHoursInfo(place.hours) : null;
+  const hours = place ? resolvePlaceHours(place) : null;
 
   if (placeLoading || reviewsLoading) {
     return (
@@ -194,6 +194,7 @@ export default function PlaceDetailScreen() {
           place={place}
           distanceKm={distanceKm}
           friends={visitedFriends}
+          googlePhoto={place.googlePhoto}
           scrollY={scrollY}
           height={340}
         />
@@ -202,7 +203,10 @@ export default function PlaceDetailScreen() {
             São as duas perguntas que vêm antes de qualquer avaliação, e
             estavam enterradas na aba "Sobre". */}
         <View style={styles.strip}>
-          {hours?.ok && (
+          {/* Só aparece quando dá para afirmar. `isOpenNow` nulo significa
+              que a fonte não permitiu concluir — e dizer "fechado" sem saber
+              é pior do que não dizer nada, porque manda a pessoa embora. */}
+          {hours?.isOpenNow != null && (
             <View style={[styles.statusTag, hours.isOpenNow ? styles.open : styles.closedTag]}>
               {/* Ponto além da cor: o §11 não aceita aberto/fechado
                   distinguidos só pelo tom. */}

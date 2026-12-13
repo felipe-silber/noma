@@ -10,13 +10,16 @@
     "typecheck": "tsc --noEmit",
     "check:contrast": "tsc scripts/check-contrast.ts --ignoreConfig --ignoreDeprecations 6.0 --outDir .cache/ds --module commonjs --target es2020 --moduleResolution node --skipLibCheck && node .cache/ds/scripts/check-contrast.js",
     "check:cycles": "node scripts/check-cycles.mjs .",
-    "check": "npm run typecheck && npm run check:cycles && npm run check:hooks && npm run check:ds && npm run check:contrast",
+    "check": "npm run typecheck && npm run check:cycles && npm run check:hooks && npm run check:ds && npm run check:google && npm run check:contrast",
     "check:hooks": "python3 scripts/check-hooks.py",
-    "check:ds": "node scripts/check-design-system.mjs"
+    "check:ds": "node scripts/check-design-system.mjs",
+    "check:google": "node scripts/check-google-compliance.mjs",
+    "build:legal": "tsc scripts/build-legal.ts src/content/legal.ts --ignoreConfig --ignoreDeprecations 6.0 --outDir .cache/legal --module commonjs --target es2020 --moduleResolution node --skipLibCheck --types node && node .cache/legal/scripts/build-legal.js"
   },
   "dependencies": {
     "@gorhom/bottom-sheet": "^5.2.14",
     "@react-native-async-storage/async-storage": "2.2.0",
+    "@sentry/react-native": "~8.28.0",
     "buffer": "^6.0.3",
     "expo": "~58.0.0",
     "expo-auth-session": "~58.0.16",
@@ -26,6 +29,7 @@
     "expo-font": "~58.0.11",
     "expo-haptics": "~58.0.7",
     "expo-image": "~58.0.18",
+    "expo-image-manipulator": "~58.0.16",
     "expo-image-picker": "~58.0.10",
     "expo-linear-gradient": "~58.0.3",
     "expo-linking": "~58.0.15",

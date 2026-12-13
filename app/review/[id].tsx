@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Dimensions,
@@ -247,7 +247,30 @@ function ReviewDetail({
   const total = Math.max(hero.uris.length, 1);
   const companions = review.companions ?? [];
   const photos = (review.photos ?? []).map((ph) => ph.uri).filter(Boolean);
-  const liked = review.likedByMe ?? false;
+
+  /*
+   * Curtida otimista, sobreposta ao que veio do servidor.
+   *
+   * `toggleLike` do store atualiza `state.reviews`, mas esta tela não lê de
+   * lá: ela lê o objeto que `reviewsService.detail` devolveu. O resultado era
+   * um coração que só mudava depois de sair e voltar — a escrita acontecia,
+   * só não aparecia.
+   *
+   * A sobreposição é descartada quando a tela passa a mostrar outra
+   * avaliação; enquanto for a mesma, ela vence o servidor, porque representa
+   * o toque que a pessoa acabou de dar.
+   */
+  const [likeOverlay, setLikeOverlay] = useState<{ liked: boolean; likes: number } | null>(null);
+  useEffect(() => setLikeOverlay(null), [review.id]);
+
+  const liked = likeOverlay?.liked ?? review.likedByMe ?? false;
+  const likes = likeOverlay?.likes ?? review.likes;
+
+  const onToggleLike = () => {
+    const next = !liked;
+    setLikeOverlay({ liked: next, likes: Math.max(0, likes + (next ? 1 : -1)) });
+    toggleLike(review.id, liked);
+  };
   const CategoryIcon = CATEGORY_ICON[place.category] ?? ForkKnifeIcon;
   const isMe = author.id === meId;
 
@@ -400,7 +423,7 @@ function ReviewDetail({
 
         {/* ---------------- curtidas ---------------- */}
         <Pressable
-          onPress={() => toggleLike(review.id, liked)}
+          onPress={onToggleLike}
           style={({ pressed }) => [styles.likesRow, { opacity: pressed ? 0.7 : 1 }]}
           accessibilityLabel={liked ? 'Remover curtida' : 'Curtir'}
         >
@@ -409,7 +432,9 @@ function ReviewDetail({
           ) : (
             <HeartIcon size={20} color={theme.accent.ink} />
           )}
-          <Text style={styles.likesText}>{review.likes} curtidas</Text>
+          <Text style={styles.likesText}>
+            {likes} {likes === 1 ? 'curtida' : 'curtidas'}
+          </Text>
         </Pressable>
       </ScrollView>
 
@@ -647,7 +672,7 @@ const styles = styled((t) => ({
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 999,
-    backgroundColor: 'rgba(28,12,16,0.62)',
+    backgroundColor: t.overlay.scrim,
   },
   heroCountText: {
     ...typography.caption,
@@ -664,11 +689,11 @@ const styles = styled((t) => ({
   heroTitle: {
     ...typography.h2,
     fontSize: 22,
-    color: '#FFFFFF',
+    color: t.text.onAccent,
   },
   heroSub: {
     ...typography.body,
-    color: 'rgba(255,255,255,0.82)',
+    color: t.onPhoto.textMuted,
     marginTop: 2,
   },
 
@@ -691,7 +716,7 @@ const styles = styled((t) => ({
 
   // ---------------- cards ----------------
   card: {
-    backgroundColor: t.bg.surface ?? '#FFFFFF',
+    backgroundColor: t.bg.surface,
     marginHorizontal: GUTTER,
     marginTop: spacing.md,
     borderRadius: 16,
@@ -816,12 +841,12 @@ const styles = styled((t) => ({
   overallValue: {
     ...typography.cardTitle,
     fontSize: 19,
-    color: '#FFFFFF',
+    color: t.text.onAccent,
   },
   overallMax: {
     ...typography.caption,
     fontSize: 11,
-    color: 'rgba(255,255,255,0.7)',
+    color: t.onPhoto.textMuted,
   },
   scoreList: {
     marginTop: spacing.lg,
@@ -881,7 +906,7 @@ const styles = styled((t) => ({
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 999,
-    backgroundColor: t.bg.surface ?? '#FFFFFF',
+    backgroundColor: t.bg.surface,
   },
   ghostBtnText: {
     ...typography.caption,

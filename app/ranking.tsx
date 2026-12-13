@@ -22,6 +22,7 @@ import { rankingsService } from '@/api';
 import { useApiData } from '@/api/useApiData';
 import { ScreenLoader } from '@/components/ScreenLoader';
 import { PlaceRow } from '@/components/PlaceRow';
+import { TIER_COLORS } from '@/data/achievementTiers';
 
 type FriendEntry = {
   user: User;
@@ -42,7 +43,19 @@ const PERIODS: { id: 'weekly' | 'monthly' | 'yearly'; label: string }[] = [
 ];
 
 /** Metal do lugar no pódio — ouro, prata, bronze; o resto é neutro. */
-const PODIUM = ['#D4A62A', '#A9B0B8', '#B4763C'];
+/**
+ * As três medalhas do pódio.
+ *
+ * Eram três hexadecimais soltos (`#D4A62A`, `#A9B0B8`, `#B4763C`) com o
+ * número em branco por cima — 2,19 a 3,75:1, reprovado nos três. Agora saem
+ * de `TIER_COLORS`, que é onde as medalhas do app já moram, e o número usa o
+ * tom `ink` da própria medalha: 5,33 a 6,19:1.
+ *
+ * A face clara vale nos dois temas: uma medalha não inverte com o tema, e
+ * sobre a tela escura ela já contrasta 12:1. O aro em `ink` é o que define a
+ * borda sobre o creme, onde a face sozinha ficaria em 1,19:1.
+ */
+const PODIUM_TIERS = ['ouro', 'prata', 'bronze'] as const;
 
 /**
  * O pódio: os três primeiros, com o campeão no meio e mais alto.
@@ -80,10 +93,21 @@ function Podium({
             <View
               style={[
                 styles.podiumBar,
-                { height: heights[i], backgroundColor: PODIUM[place] },
+                {
+                  height: heights[i],
+                  backgroundColor: TIER_COLORS[PODIUM_TIERS[place]].light,
+                  borderColor: TIER_COLORS[PODIUM_TIERS[place]].ink,
+                },
               ]}
             >
-              <Text style={styles.podiumRank}>{place + 1}</Text>
+              <Text
+                style={[
+                  styles.podiumRank,
+                  { color: TIER_COLORS[PODIUM_TIERS[place]].ink },
+                ]}
+              >
+                {place + 1}
+              </Text>
             </View>
           </Pressable>
         );
@@ -343,7 +367,7 @@ const styles = styled((t) => ({
     color: t.text.secondary,
   },
   segmentTextOn: {
-    color: '#FFFFFF',
+    color: t.text.onAccent,
   },
   periodRow: {
     flexDirection: 'row',
@@ -401,11 +425,14 @@ const styles = styled((t) => ({
     borderTopLeftRadius: 10,
     borderTopRightRadius: 10,
     marginTop: 4,
+    // O aro define a borda da medalha sobre o creme, onde a face clara
+    // sozinha ficaria em 1,19:1. A cor vem da medalha, por linha.
+    borderWidth: 1,
   },
   podiumRank: {
     ...typography.display,
     fontSize: 22,
-    color: '#FFFFFF',
+    // Definido por linha, a partir da medalha — ver PODIUM_TIERS.
   },
 
   // ---- listagem ----

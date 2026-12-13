@@ -116,6 +116,12 @@ export default function SettingsScreen() {
               icon={(c, s) => <EditIcon size={s} color={c} />}
               onPress={() => router.push('/edit-profile')}
             />
+            <Row
+              divided
+              label="Apagar conta"
+              hint="Remove para sempre suas avaliações, listas e fotos"
+              onPress={() => router.push('/delete-account')}
+            />
           </View>
         </View>
 
@@ -129,6 +135,23 @@ export default function SettingsScreen() {
             </View>
           </View>
         )}
+
+        {/* ── Legal ──────────────────────────────────────────────────── */}
+        <View style={styles.section}>
+          <NomaSectionHeader title="Privacidade e termos" />
+          <View style={styles.card}>
+            <Row
+              label="Política de privacidade"
+              hint="O que coletamos, com quem dividimos e como apagar"
+              onPress={() => router.push('/privacy')}
+            />
+            <Row
+              divided
+              label="Termos de uso"
+              onPress={() => router.push('/terms')}
+            />
+          </View>
+        </View>
 
         {/* ── Créditos ───────────────────────────────────────────────── */}
         <View style={styles.section}>
@@ -157,8 +180,8 @@ export default function SettingsScreen() {
             <Row
               divided
               label="Fotos dos lugares"
-              hint="Powered by Foursquare"
-              onPress={() => Linking.openURL('https://foursquare.com/')}
+              hint="Fotos de terceiros vêm do Google Maps, com crédito do autor na página do lugar"
+              onPress={() => Linking.openURL('https://www.google.com/maps')}
             />
           </View>
         </View>

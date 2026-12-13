@@ -63,7 +63,7 @@ export type PlaceHiddenReason =
   | 'reported';
 
 /** Quem está servindo a capa de um lugar hoje. Espelha o enum do backend. */
-export type CoverImageSource = 'noma_user' | 'noma_admin' | 'google_places' | 'fallback';
+export type CoverImageSource = 'noma_user' | 'noma_admin' | 'fallback';
 
 export interface Coordinates {
   latitude: number;
@@ -148,6 +148,35 @@ export interface Place {
   /** Crédito exigido pela fonte da foto — exibido na página do lugar. */
   coverAttributionText?: string;
   coverAttributionUri?: string;
+  /**
+   * Foto do Google resolvida ao vivo pelo backend, só na página do lugar e só
+   * na Zona Oeste.
+   *
+   * Fica em campo separado de `coverImage` de propósito: é conteúdo de
+   * terceiro, exige o crédito visível que vem junto, e não pode ser
+   * reaproveitado em card, lista ou compartilhamento. A URL tem validade e não
+   * deve ser guardada — chega a cada abertura da página.
+   */
+  googlePhoto?: {
+    url: string;
+    attributionText?: string;
+    attributionUri?: string;
+  };
+  /**
+   * Horário de funcionamento vindo do Google, resolvido ao vivo pelo backend,
+   * só na página do lugar e só na Zona Oeste.
+   *
+   * Separado de `hours` de propósito: `hours` vem do OpenStreetMap e pode ser
+   * guardado; este não pode, chega a cada abertura da página e exige crédito
+   * ao Google Maps onde aparece. Use `resolvePlaceHours()` para ler os dois
+   * sem a tela precisar saber qual é qual.
+   */
+  googleHours?: {
+    /** Já calculado pelo Google no fuso do estabelecimento. */
+    openNow?: boolean;
+    /** Uma linha por dia, em pt-BR, começando na segunda. */
+    weekdayDescriptions: string[];
+  };
   photos: string[];
   description: string;
   hours?: string;

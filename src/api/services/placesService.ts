@@ -11,6 +11,26 @@ export interface PlacesQuery {
   sort?: 'rating' | 'reviews' | 'visits' | 'recent';
 }
 
+/**
+ * Consulta de listagem — Home, busca, categoria.
+ *
+ * Tipo separado de `PlacesQuery` de propósito: `withPhotos` não pode existir
+ * em `nearby`, que alimenta tela com mapa. O §14.2 dos termos do Google
+ * proíbe exibir conteúdo da Places API junto de mapa que não seja do Google,
+ * e o app usa Apple Maps no iOS — então a proibição vira erro de tipo, não
+ * uma lembrança.
+ */
+export interface PlaceListQuery extends PlacesQuery {
+  /**
+   * Pede foto do Google para os primeiros cards.
+   *
+   * Custa: cada card resolvido é uma chamada de $7/1.000, cobrada de novo a
+   * cada janela de cache. O teto por listagem está no backend
+   * (`GOOGLE_CARD_PHOTO_LIMIT`).
+   */
+  withPhotos?: boolean;
+}
+
 export type PlaceReportType = 'closed' | 'wrong_info' | 'other';
 
 /** Resposta de `/places/discover` — o catálogo da noma, sem passar pelo Google. */
@@ -38,12 +58,15 @@ export interface ExternalSuggestion {
 }
 
 export const placesService = {
-  list(query: PlacesQuery = {}): Promise<Paginated<Place>> {
-    return apiClient.get('/places', query as Record<string, string | number>);
+  list(query: PlaceListQuery = {}): Promise<Paginated<Place>> {
+    return apiClient.get('/places', query as Record<string, string | number | boolean>);
   },
 
-  search(q: string, query: PlacesQuery = {}): Promise<Paginated<Place>> {
-    return apiClient.get('/places/search', { q, ...query } as Record<string, string | number>);
+  search(q: string, query: PlaceListQuery = {}): Promise<Paginated<Place>> {
+    return apiClient.get('/places/search', { q, ...query } as Record<
+      string,
+      string | number | boolean
+    >);
   },
 
   nearby(latitude: number, longitude: number, radius = 5, query: PlacesQuery = {}): Promise<

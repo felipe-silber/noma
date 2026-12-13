@@ -103,7 +103,7 @@ export default function FavoritesScreen() {
                   style={({ pressed }) => [styles.slotRemove, { opacity: pressed ? 0.7 : 1 }]}
                   accessibilityLabel={`Remover ${place.name} dos favoritos`}
                 >
-                  <CloseIcon size={14} color="#FFFFFF" />
+                  <CloseIcon size={14} color={theme.text.onAccent} />
                 </Pressable>
               </View>
             );
@@ -168,7 +168,7 @@ export default function FavoritesScreen() {
                     }
                   >
                     {favorite ? (
-                      <CheckIcon size={14} color="#FFFFFF" />
+                      <CheckIcon size={14} color={theme.text.onAccent} />
                     ) : (
                       <PlusIcon size={14} color={theme.accent.ink} />
                     )}
@@ -249,13 +249,13 @@ const styles = styled((t) => ({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: 'rgba(20,16,14,0.38)',
+    backgroundColor: t.onPhoto.veil,
   },
   slotName: {
     ...typography.cardTitle,
     fontSize: 16,
     lineHeight: 20,
-    color: '#FFFFFF',
+    color: t.text.onAccent,
   },
   slotRemove: {
     position: 'absolute',
@@ -266,7 +266,7 @@ const styles = styled((t) => ({
     borderRadius: 13,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(20,16,14,0.6)',
+    backgroundColor: t.overlay.scrim,
   },
   sectionTitle: {
     ...typography.h3,

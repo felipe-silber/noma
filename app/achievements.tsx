@@ -181,7 +181,7 @@ const styles = styled((t) => ({
     color: t.text.secondary,
   },
   chipLabelActive: {
-    color: '#FFFFFF',
+    color: t.text.onAccent,
     fontWeight: '400',
   },
   list: {

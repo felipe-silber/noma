@@ -1,11 +1,11 @@
 import React, { useMemo } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Image } from 'expo-image';
-import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
+  PhotoScrim,
   layout,
   spacing,
   styled,
@@ -229,10 +229,10 @@ export default function CollectionDetailScreen() {
           {!!collection.coverImage && (
             <Image source={{ uri: collection.coverImage }} style={styles.coverImg} contentFit="cover" />
           )}
-          <LinearGradient
-            colors={['rgba(120,42,58,0.45)', 'rgba(93,18,35,0.72)']}
-            style={styles.coverScrim}
-          />
+          {/* A mesma peça que o editor de lista usa. Antes aqui era um
+              lavado bordô e lá um gradiente neutro: dois tratamentos para a
+              mesma coisa, que é a deriva que o §10 existe para impedir. */}
+          <PhotoScrim height={1} />
         </View>
 
         {/* Título, autoria e números: fora da capa, para ler como página e não
@@ -363,9 +363,6 @@ const styles = styled((t) => ({
     marginTop: spacing.xl,
   },
   coverImg: {
-    ...({ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 } as const),
-  },
-  coverScrim: {
     ...({ position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 } as const),
   },
   description: {

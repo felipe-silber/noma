@@ -13,6 +13,8 @@ import {
   View,
 } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
+import { UploadError, uploadImages } from '@/firebase/storage';
+import { useToast } from '@/store/ToastContext';
 import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
@@ -183,12 +185,35 @@ export default function NewReviewScreen() {
   const removePhoto = (index: number) =>
     setPhotos((cur) => cur.filter((_, i) => i !== index));
 
+  const toast = useToast();
   const [submitting, setSubmitting] = useState(false);
+  /** "2 de 3" enquanto as fotos sobem — o passo mais lento do envio. */
+  const [uploading, setUploading] = useState<string | null>(null);
 
   const submit = async () => {
     if (!canSubmit || !place || submitting || tiktokError) return;
     setSubmitting(true);
     try {
+      /*
+       * As fotos sobem ANTES de a review ser gravada.
+       *
+       * O que o picker devolve é um caminho local — só existe neste aparelho.
+       * Gravar isso como foto da review era o que fazia a imagem não aparecer
+       * para mais ninguém. Aqui ela vai para o Firebase Storage e o que segue
+       * para o backend é a URL pública.
+       *
+       * Se o envio falhar, a review não é criada: melhor o formulário
+       * continuar aberto com tudo preenchido do que gravar uma avaliação sem
+       * as fotos que a pessoa escolheu.
+       */
+      let photoUrls = photos;
+      if (photos.length > 0) {
+        photoUrls = await uploadImages(photos, 'reviews', (done, total) =>
+          setUploading(total > 1 ? `Enviando foto ${done} de ${total}…` : 'Enviando foto…'),
+        );
+        setUploading(null);
+      }
+
       if (isEditing) {
         await reviewsService.update(reviewId, {
           overallRating: overall,
@@ -199,7 +224,7 @@ export default function NewReviewScreen() {
           reviewText: text,
           companions: companionsState,
           amenities,
-          photos,
+          photos: photoUrls,
           // String vazia é o sinal de "remova o vídeo" (ver o DTO).
           tiktokUrl: trimmedTiktok,
           visitDate: formatVisitDate(visitDate),
@@ -218,14 +243,16 @@ export default function NewReviewScreen() {
         reviewText: text,
         companions: companionsState,
         amenities,
-        photos: photos.map((uri) => ({ uri })),
+        photos: photoUrls.map((uri) => ({ uri })),
         tiktokUrl: trimmedTiktok || undefined,
         visitDate: formatVisitDate(visitDate),
       });
       router.back();
-    } catch {
-      // O toast de erro já foi exibido pelo store; mantém o formulário aberto.
+    } catch (error) {
+      // Falha de envio de foto é nossa de avisar; o resto o store já avisou.
+      if (error instanceof UploadError) toast.showError(error.message);
     } finally {
+      setUploading(null);
       setSubmitting(false);
     }
   };
@@ -456,7 +483,7 @@ export default function NewReviewScreen() {
                 <View key={`${uri}-${i}`} style={styles.photo}>
                   <Image source={{ uri }} style={styles.photoImg} />
                   <Pressable onPress={() => removePhoto(i)} hitSlop={8} style={styles.photoRemove}>
-                    <CloseIcon size={11} color="#FFFFFF" />
+                    <CloseIcon size={11} color={theme.text.onAccent} />
                   </Pressable>
                 </View>
               ))}
@@ -476,7 +503,7 @@ export default function NewReviewScreen() {
                     onPress={() => toggleAmenity(id)}
                     style={[styles.amenityChip, active && styles.amenityChipActive]}
                   >
-                    <Icon size={14} color={active ? '#FFFFFF' : theme.accent.ink} />
+                    <Icon size={14} color={active ? theme.text.onAccent : theme.accent.ink} />
                     <Text style={[styles.amenityChipText, active && styles.amenityChipTextActive]}>
                       {short}
                     </Text>
@@ -499,9 +526,9 @@ export default function NewReviewScreen() {
               { opacity: !canSubmit || submitting ? 0.45 : pressed ? 0.88 : 1 },
             ]}
           >
-            <EditIcon size={18} color="#FFFFFF" />
+            <EditIcon size={18} color={theme.text.onAccent} />
             <Text style={styles.publishText}>
-              {submitting ? 'Enviando…' : isEditing ? 'Salvar alterações' : 'Publicar'}
+              {uploading ?? (submitting ? 'Enviando…' : isEditing ? 'Salvar alterações' : 'Publicar')}
             </Text>
           </Pressable>
         </View>
@@ -762,7 +789,7 @@ const styles = styled((t) => ({
     ...typography.bodyLg,
     fontSize: 16,
     fontWeight: '400',
-    color: '#FFFFFF',
+    color: t.text.onAccent,
   },
   userRow: {
     flexDirection: 'row',
@@ -836,7 +863,7 @@ const styles = styled((t) => ({
     color: t.accent.ink,
   },
   amenityChipTextActive: {
-    color: '#FFFFFF',
+    color: t.text.onAccent,
   },
   ratingsBox: {
     backgroundColor: t.bg.surface,
@@ -951,7 +978,7 @@ const styles = styled((t) => ({
     borderRadius: 11,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(20,16,14,0.6)',
+    backgroundColor: t.overlay.scrim,
   },
   addPhoto: {
     width: 88,

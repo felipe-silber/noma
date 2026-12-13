@@ -16,20 +16,32 @@ interface Props {
    * O número que define a ordem da lista.
    *
    * O §9 quer PESSOAS DISTINTAS: "ambos ordenados por visitantes distintos,
-   * não por nota". Hoje a API não expõe isso — `/rankings?metric=visited`
-   * ordena por `totalVisits`, que conta a mesma pessoa várias vezes. Por
-   * isso `countUnit` existe: enquanto o backend não agrupar por usuário,
-   * quem chama passa 'visits' e o rótulo diz a verdade.
+   * não por nota". `Place.totalVisits` entrega isso desde que
+   * `recomputePlaceAggregates` passou a contar `userId` único — antes a
+   * coluna nunca era escrita e valia zero no catálogo inteiro.
    */
   visitorCount: number;
   /**
-   * O que o número conta. 'people' é o alvo do §9; 'visits' é o que a API
-   * entrega hoje. Rotular visitas como pessoas seria informação falsa na
-   * tela, não um arredondamento de design.
+   * O que o número conta.
+   *
+   * 'people' é o normal e o que o §9 pede. 'visits' segue existindo para a
+   * tela que contar visitas de verdade um dia — rotular visita como pessoa
+   * seria informação falsa, não arredondamento de design.
    */
   countUnit?: 'people' | 'visits';
   /** De quem é o ranking. Muda o que conta como metadado. */
   scope: 'friends' | 'community';
+  /**
+   * Mostra a nota da comunidade abaixo do contador.
+   *
+   * Desligado por padrão, e o motivo está na doc do componente: a lista não
+   * está ordenada por nota. Uma nota ao lado de uma ordem que não é dela
+   * convida a ler a ordem errada — a pessoa vê 4,8 em segundo lugar e
+   * conclui que o ranking está quebrado.
+   *
+   * Ligue só onde a nota explicar alguma coisa que o contador não explica.
+   */
+  showRating?: boolean;
   onPress?: () => void;
   style?: StyleProp<ViewStyle>;
 }
@@ -43,8 +55,9 @@ interface Props {
  * se lê pelo tamanho e pelo peso antes de se ler pela cor.
  *
  * A nota é metadado opcional e só no escopo da comunidade (§9) — porque a
- * lista não está ordenada por ela, e mostrá-la em destaque faria o usuário
- * ler a ordem errada.
+ * lista não está ordenada por ela, e mostrá-la faria o usuário ler a ordem
+ * errada. Por isso `showRating` nasce desligado: o número que importa aqui é
+ * quantas pessoas foram.
  */
 export function NomaRankingRow({
   place,
@@ -52,6 +65,7 @@ export function NomaRankingRow({
   visitorCount,
   countUnit = 'people',
   scope,
+  showRating = false,
   onPress,
   style,
 }: Props) {
@@ -92,12 +106,11 @@ export function NomaRankingRow({
       </View>
 
       <View style={styles.trailing}>
-        {/* O número que define a ordem fica em destaque; a nota, se vier,
-            fica abaixo e menor. */}
+        {/* O número que define a ordem fica sozinho em destaque. */}
         <Text style={[styles.visitors, tabularNums]}>{visitorCount}</Text>
         <Text style={styles.visitorsLabel}>{unitLabel(visitorCount, countUnit, scope)}</Text>
 
-        {scope === 'community' && place.reviewCount > 0 && (
+        {showRating && scope === 'community' && place.reviewCount > 0 && (
           <NomaRatingBadge
             kind="community"
             value={place.averageOverallRating}

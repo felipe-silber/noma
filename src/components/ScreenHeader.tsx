@@ -1,11 +1,11 @@
 import React from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { router } from 'expo-router';
 import {
+  NomaIconButton,
   layout,
   spacing,
   styled,
-  theme,
   typography,
 } from '@/design-system';
 import { ArrowLeftIcon } from './icons/Icons';
@@ -15,83 +15,96 @@ interface Props {
   showBack?: boolean;
   right?: React.ReactNode;
   transparent?: boolean;
+  /**
+   * Mantém a etiqueta curta e centralizada do desenho antigo.
+   *
+   * Só para a tela em que o título compete com um conteúdo que já é a
+   * manchete — uma foto grande, um formulário com cabeçalho próprio. Em tela
+   * de conteúdo, o título grande é o certo.
+   */
+  compact?: boolean;
 }
 
 /**
- * Cabeçalho padrão das telas internas.
+ * Cabeçalho das telas internas.
  *
- * Título curto e centralizado, colado no topo: é uma etiqueta de orientação,
- * não a manchete da tela. O conteúdo é que deve puxar o olho, então a barra
- * ocupa o mínimo de altura possível.
+ * Alinhado ao desenho das telas principais: título grande à esquerda, em
+ * `typography.h3` e na cor do texto primário, com o botão de voltar como
+ * `NomaIconButton`.
+ *
+ * Antes era uma etiqueta de 15px centralizada em bordô. Funcionava como
+ * orientação, mas deixava cada tela interna parecendo uma caixa de diálogo:
+ * o olho não encontrava onde a tela começa. O título grande à esquerda segue
+ * a leitura natural e dá à tela a mesma hierarquia que a Home e o Explorar.
+ *
+ * Não trata safe area de propósito: todas as telas que usam este cabeçalho já
+ * estão dentro de um `SafeAreaView`, e somar o inset aqui dobraria o respiro
+ * do topo.
  */
-export function ScreenHeader({ title, showBack, right, transparent }: Props) {
+export function ScreenHeader({ title, showBack, right, transparent, compact }: Props) {
   return (
     <View
       style={[
         styles.container,
-        {
-          backgroundColor: transparent ? 'transparent' : theme.bg.canvas || theme.bg.canvas,
-          borderBottomColor: transparent ? 'transparent' : theme.border.subtle || theme.border.subtle,
-        },
+        compact && styles.containerCompact,
+        !transparent && styles.bordered,
       ]}
     >
-      <View style={styles.side}>
-        {showBack && (
-          <Pressable
-            onPress={() => router.back()}
-            style={({ pressed }) => [styles.backBtn, { opacity: pressed ? 0.6 : 1 }]}
-            accessibilityRole="button"
-            accessibilityLabel="Voltar"
-          >
-            <ArrowLeftIcon size={20} color={theme.text.primary} />
-          </Pressable>
-        )}
-      </View>
-      {!!title && (
-        <Text style={styles.title} numberOfLines={1}>{title}</Text>
+      {showBack && (
+        <NomaIconButton
+          icon={(c, s) => <ArrowLeftIcon size={s} color={c} />}
+          onPress={() => router.back()}
+          accessibilityLabel="Voltar"
+        />
       )}
-      <View style={styles.rightSide}>{right}</View>
+
+      {!!title && (
+        <Text
+          style={[styles.title, compact && styles.titleCompact]}
+          numberOfLines={1}
+          accessibilityRole="header"
+        >
+          {title}
+        </Text>
+      )}
+
+      {/* Cresce com o conteúdo e nunca encolhe, para rótulos de ação como
+          "Publicar" / "Salvar" ficarem sempre numa linha só. */}
+      {!!right && <View style={styles.right}>{right}</View>}
     </View>
   );
 }
 
 const styles = styled((t) => ({
-  // Barra baixa e colada no topo.
   container: {
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: 40,
+    gap: spacing.md,
     paddingHorizontal: layout.screenPaddingH,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.md,
+  },
+  containerCompact: {
     paddingTop: spacing.xs,
     paddingBottom: spacing.sm,
+  },
+  bordered: {
     borderBottomWidth: layout.hairline,
+    borderBottomColor: t.border.subtle,
   },
-  side: {
-    width: 40,
-    alignItems: 'flex-start',
-  },
-  // O slot da direita cresce com o conteúdo e nunca encolhe, para rótulos de
-  // ação como "Publicar" / "Salvar" ficarem sempre numa linha só.
-  rightSide: {
-    minWidth: 40,
-    flexShrink: 0,
-    alignItems: 'flex-end',
-    paddingLeft: spacing.sm,
-  },
-  backBtn: {
-    width: 36,
-    height: 36,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginLeft: -8,
-  },
-  // Etiqueta curta, centralizada, em bordô.
   title: {
+    ...typography.h3,
+    color: t.text.primary,
     flex: 1,
+    minWidth: 0,
+  },
+  titleCompact: {
     ...typography.bodyLg,
-    fontSize: 15,
-    lineHeight: 20,
     color: t.accent.ink,
     textAlign: 'center',
+  },
+  right: {
+    flexShrink: 0,
+    alignItems: 'flex-end',
   },
 }));
