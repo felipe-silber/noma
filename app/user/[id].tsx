@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
+  NomaIconButton,
   layout,
   spacing,
   styled,
@@ -12,7 +13,7 @@ import { Button } from '@/components/Button';
 import { EmptyState } from '@/components/EmptyState';
 import { ProfileBody } from '@/components/ProfileBody';
 import { ScreenHeader } from '@/components/ScreenHeader';
-import { UserIcon } from '@/components/icons/Icons';
+import { DotsIcon, UserIcon } from '@/components/icons/Icons';
 import { getUserById } from '@/data/users';
 import { getPlaceById } from '@/data/places';
 import { getListsByUser } from '@/data/lists';
@@ -23,12 +24,15 @@ import {
   achievementsService,
   favoritesService,
   listsService,
+  moderationService,
   profileService,
   reviewsService,
 } from '@/api';
 import { useToast } from '@/store/ToastContext';
 import { useApiData } from '@/api/useApiData';
 import { ScreenLoader } from '@/components/ScreenLoader';
+import { useApp } from '@/store/AppContext';
+import { showContentMenu } from '@/features/moderation/contentMenu';
 
 /** Placeholder estável enquanto as conquistas do perfil carregam. */
 const NO_ACHIEVEMENTS: Achievement[] = [];
@@ -79,10 +83,11 @@ function summaryFromReviews(
 }
 
 export default function UserProfileScreen() {
+  const { user: me } = useApp();
   const { id } = useLocalSearchParams<{ id: string }>();
   const userId = id ?? '';
 
-  const { data: user, initialLoading: userLoading } = useApiData<(User & { isFollowing?: boolean }) | undefined>(
+  const { data: user, initialLoading: userLoading, refetch: refetchUser } = useApiData<(User & { isFollowing?: boolean; blockedByMe?: boolean }) | undefined>(
     () => profileService.getByUsernameOrId(userId),
     getUserById(userId),
     [userId],
@@ -175,9 +180,63 @@ export default function UserProfileScreen() {
     );
   }
 
+  /*
+   * Perfil que eu bloqueei: só o cartão e o desbloqueio.
+   *
+   * O backend já não manda conteúdo nesse caso; a tela não tenta mostrar
+   * avaliações vazias como se a pessoa não tivesse nenhuma — diz o que
+   * aconteceu e oferece o caminho de volta.
+   */
+  if (user.blockedByMe) {
+    return (
+      <SafeAreaView style={styles.container} edges={['top']}>
+        <ScreenHeader showBack title={`@${user.username}`} />
+        <EmptyState
+          icon={<UserIcon size={26} color={theme.text.muted} />}
+          title={`Você bloqueou @${user.username}`}
+          text="Vocês não veem o conteúdo um do outro."
+          actionLabel="Desbloquear"
+          onActionPress={() =>
+            moderationService
+              .unblock(user.id)
+              .then(() => {
+                toast.showSuccess(`@${user.username} foi desbloqueado.`);
+                refetchUser();
+              })
+              .catch(() => toast.showError('Não foi possível desbloquear agora.'))
+          }
+        />
+      </SafeAreaView>
+    );
+  }
+
+  const isMe = user.id === me.id;
+
   return (
     <SafeAreaView style={styles.container} edges={['top']}>
-      <ScreenHeader showBack title={`@${user.username}`} />
+      <ScreenHeader
+        showBack
+        title={`@${user.username}`}
+        right={
+          // Denunciar e bloquear — diretriz 1.2 da App Store.
+          !isMe ? (
+            <NomaIconButton
+              icon={(c, sz) => <DotsIcon size={sz} color={c} />}
+              onPress={() =>
+                showContentMenu({
+                  kind: 'user',
+                  id: user.id,
+                  label: user.name,
+                  author: { id: user.id, username: user.username },
+                  onBlocked: () => router.back(),
+                  notify: { success: toast.showSuccess, error: toast.showError },
+                })
+              }
+              accessibilityLabel="Mais opções"
+            />
+          ) : undefined
+        }
+      />
       <ScrollView
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}

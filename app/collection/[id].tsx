@@ -16,16 +16,7 @@ import { Avatar } from '@/components/Avatar';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { PlaceRow } from '@/components/PlaceRow';
 import { EmptyState } from '@/components/EmptyState';
-import {
-  BookmarkIcon,
-  ChevronLeftIcon,
-  EditIcon,
-  HeartFilledIcon,
-  HeartIcon,
-  ListIcon,
-  ShareIcon,
-  StarIcon,
-} from '@/components/icons/Icons';
+import { BookmarkIcon, ChevronLeftIcon, DotsIcon, EditIcon, HeartFilledIcon, HeartIcon, ListIcon, ShareIcon, StarIcon } from '@/components/icons/Icons';
 import { NomaButton, NomaIconButton } from '@/design-system';
 import { ListStory } from '@/components/story/ListStory';
 import { ListCover } from '@/components/ListCover';
@@ -39,6 +30,8 @@ import { Place, User } from '@/types';
 import { listsService } from '@/api';
 import { useApiData } from '@/api/useApiData';
 import { ScreenLoader } from '@/components/ScreenLoader';
+import { showContentMenu } from '@/features/moderation/contentMenu';
+import { useToast } from '@/store/ToastContext';
 
 type DerivedCollection = {
   title: string;
@@ -52,6 +45,7 @@ type DerivedCollection = {
 };
 
 export default function CollectionDetailScreen() {
+  const toast = useToast();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { user, lists, savedLists, toggleSavedList } = useApp();
   // Curtida: estado otimista local, confirmado pelo backend. Começa no que o
@@ -216,6 +210,25 @@ export default function CollectionDetailScreen() {
             disabled={story.sharing}
             accessibilityLabel="Compartilhar lista nos stories"
           />
+          {/* Denunciar e bloquear — diretriz 1.2 da App Store. Só em lista
+              de outra pessoa. */}
+          {!isMine && (
+            <NomaIconButton
+              variant="glass"
+              icon={(c, sz) => <DotsIcon size={sz} color={c} />}
+              onPress={() =>
+                showContentMenu({
+                  kind: 'list',
+                  id: id ?? '',
+                  label: collection.title,
+                  author: creator ? { id: creator.id, username: creator.username } : undefined,
+                  onBlocked: () => router.back(),
+                  notify: { success: toast.showSuccess, error: toast.showError },
+                })
+              }
+              accessibilityLabel="Mais opções"
+            />
+          )}
         </View>
       </View>
 

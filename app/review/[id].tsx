@@ -36,6 +36,7 @@ import {
   ArrowLeftIcon,
   ChevronRightIcon,
   EditIcon,
+  DotsIcon,
   ShareIcon,
   SofaIcon,
   StarIcon,
@@ -54,6 +55,8 @@ import { StoryStage, useStoryShare } from '@/components/story/StoryStage';
 import { useApiData } from '@/api/useApiData';
 import { ScreenLoader } from '@/components/ScreenLoader';
 import { Companion, Place, PlaceCategory, Review } from '@/types';
+import { useToast } from '@/store/ToastContext';
+import { showContentMenu } from '@/features/moderation/contentMenu';
 
 /** Só o domínio do link — o caminho de um vídeo não informa nada. */
 function hostOf(url: string): string {
@@ -273,6 +276,7 @@ function ReviewDetail({
   };
   const CategoryIcon = CATEGORY_ICON[place.category] ?? ForkKnifeIcon;
   const isMe = author.id === meId;
+  const toast = useToast();
 
   const badge = author.badges?.[0] ? badgeCatalog[author.badges[0]] : undefined;
 
@@ -315,6 +319,26 @@ function ReviewDetail({
             disabled={story.sharing}
             accessibilityLabel="Compartilhar avaliação nos stories"
           />
+          {/* Denunciar e bloquear: exigidos pela diretriz 1.2 da App Store
+              para conteúdo de outra pessoa. Na própria avaliação não há o
+              que denunciar. */}
+          {!isMe && (
+            <NomaIconButton
+              variant="glass"
+              icon={(c, sz) => <DotsIcon size={sz} color={c} />}
+              onPress={() =>
+                showContentMenu({
+                  kind: 'review',
+                  id: review.id,
+                  label: place.name,
+                  author: { id: author.id, username: author.username },
+                  onBlocked: () => router.back(),
+                  notify: { success: toast.showSuccess, error: toast.showError },
+                })
+              }
+              accessibilityLabel="Mais opções"
+            />
+          )}
         </View>
       </View>
 

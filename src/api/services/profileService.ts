@@ -33,7 +33,13 @@ export const profileService = {
   },
 
   /** Aceita username ou id (o backend resolve os dois). */
-  getByUsernameOrId(usernameOrId: string): Promise<User & { isFollowing?: boolean }> {
+  /**
+   * `blockedByMe` vem quando quem está vendo bloqueou este perfil: o backend
+   * devolve só o cartão, sem conteúdo, para a tela oferecer o desbloqueio.
+   */
+  getByUsernameOrId(
+    usernameOrId: string,
+  ): Promise<User & { isFollowing?: boolean; blockedByMe?: boolean }> {
     return apiClient.get(`/users/${usernameOrId}`);
   },
 

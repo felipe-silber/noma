@@ -34,3 +34,4 @@ export { savedService } from './services/savedService';
 export type { SavedPlaceWithPlace } from './services/savedService';
 export { mapService } from './services/mapService';
 export type { MapQuery } from './services/mapService';
+export { moderationService } from './services/moderationService';

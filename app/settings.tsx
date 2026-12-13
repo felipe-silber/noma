@@ -118,6 +118,12 @@ export default function SettingsScreen() {
             />
             <Row
               divided
+              label="Bloqueados"
+              hint="Quem você bloqueou, e o desbloqueio"
+              onPress={() => router.push('/blocked-users')}
+            />
+            <Row
+              divided
               label="Apagar conta"
               hint="Remove para sempre suas avaliações, listas e fotos"
               onPress={() => router.push('/delete-account')}

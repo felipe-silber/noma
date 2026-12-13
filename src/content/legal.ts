@@ -157,6 +157,7 @@ export const TERMS_OF_USE: LegalSection[] = [
     ],
     body: [
       'Conteúdo que viole estas regras pode ser removido, e a conta pode ser encerrada.',
+      'Viu algo assim? Use “Denunciar” no menu (…) da avaliação, da lista ou do perfil. Analisamos toda denúncia em até 24 horas. Para parar de ver alguém na hora, use “Bloquear” no mesmo menu.',
     ],
   },
   {
