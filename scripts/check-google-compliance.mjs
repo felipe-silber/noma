@@ -4,7 +4,7 @@
  *
  *     node scripts/check-google-compliance.mjs
  *
- * São seis regras, e nenhuma delas é óbvia ao ler um diff:
+ * São sete regras, e nenhuma delas é óbvia ao ler um diff:
  *
  *  1. §3 / §14.3 — nada da Places API é gravado além de `place_id`. O esquema
  *     não pode ter valor de enum nem coluna para guardar foto, e o serviço
@@ -17,6 +17,8 @@
  *     Um campo a mais transforma chamada grátis em chamada cobrada.
  *  5. Custo — a máscara de horário fica nos três campos que a tela usa. Ela
  *     é Enterprise, $20/1.000, a chamada mais cara do app.
+ *  6. O módulo do mapa nunca resolve conteúdo do Google.
+ *  7. Tela com mapa desliga a foto que os cards pedem sozinhos.
  *
  * As três primeiras são conformidade; as duas últimas são dinheiro. Todas são
  * do tipo que volta em silêncio num refactor, e por isso são verificadas por
@@ -201,6 +203,25 @@ if (!about) {
   }
 }
 
+// A foto do Google em card mostra o crédito e não vai para o disco.
+const restaurantImage = files.find((f) => f.endsWith('components/RestaurantImage.tsx'));
+if (restaurantImage) {
+  const code = stripComments(read(restaurantImage));
+  const googleBranch = code.slice(code.indexOf('if (fromGoogle)'), code.indexOf('if (fromGoogle)') + 1500);
+  if (!code.includes('if (fromGoogle)')) {
+    fail('3-attribution', 'RestaurantImage não trata foto do Google à parte (fromGoogle)');
+  } else {
+    // O texto visível (`>Google Maps<`), não o rótulo de acessibilidade, que
+    // também cita "Google Maps" e fazia a regra passar sem crédito na tela.
+    if (!/>\s*Google Maps\s*</.test(googleBranch)) {
+      fail('3-attribution', 'RestaurantImage mostra foto do Google sem o crédito "Google Maps"');
+    }
+    if (!/cachePolicy="memory"/.test(googleBranch)) {
+      fail('1-storage', 'RestaurantImage grava foto do Google em disco (cachePolicy diferente de "memory")');
+    }
+  }
+}
+
 // ── 4. Field mask da foto no SKU gratuito ─────────────────────────────────
 const provider = files.find((f) => f.endsWith('google-places.provider.ts'));
 if (!provider) fail('4-cost', 'google-places.provider.ts não encontrado');
@@ -266,10 +287,29 @@ if (placesClient) {
   }
 }
 
+// ── 7. Tela com mapa desliga a foto do Google pedida pelos cards ─────────
+/*
+ * Os cards pedem foto do Google sozinhos (PlaceImage → useGooglePhoto), em
+ * qualquer tela. Isso é o que faz as fotos aparecerem no app todo — e é o
+ * que, sem esta regra, as colocaria ao lado do mapa da Apple sem que nenhum
+ * arquivo do Explorar mencionasse "googlePhoto". A trava é o
+ * `<GooglePhotoPolicy allowed={false}>` em volta da parte com mapa.
+ */
+for (const f of mapModules) {
+  if (!relative(ROOT, f).startsWith('app/')) continue;
+  const code = stripComments(read(f));
+  if (!/<GooglePhotoPolicy\s+allowed=\{false\}/.test(code)) {
+    fail(
+      '7-map-screen-policy',
+      `${relative(ROOT, f)} desenha mapa e não desliga a foto do Google dos cards (<GooglePhotoPolicy allowed={false}>)`,
+    );
+  }
+}
+
 // ── Resultado ─────────────────────────────────────────────────────────────
 if (failures.length) {
   console.error('\x1b[31m\x1b[1mConformidade com o Google violada:\x1b[0m');
   for (const f of failures) console.error('  \x1b[31m✗\x1b[0m ' + f);
   process.exit(1);
 }
-console.log('\x1b[32mConformidade com os Termos do Google Maps: 6 invariantes verificadas.\x1b[0m');
+console.log('\x1b[32mConformidade com os Termos do Google Maps: 7 invariantes verificadas.\x1b[0m');

@@ -39,8 +39,11 @@ const CARD_PHOTO_WIDTH_PX = 640;
  *
  * Ajuste por `GOOGLE_CARD_PHOTO_LIMIT`. Subir multiplica a fatura; descer
  * deixa mais cards com a marca d'água, que é um estado legítimo.
+ *
+ * 30 no MVP: é também o tamanho máximo de um lote de `GET /places/google-photos`,
+ * que o app pede por tela.
  */
-const DEFAULT_CARD_PHOTO_LIMIT = 12;
+const DEFAULT_CARD_PHOTO_LIMIT = 30;
 
 export interface LiveGooglePhoto {
   url: string;

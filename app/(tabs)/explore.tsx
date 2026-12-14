@@ -70,6 +70,7 @@ import {
   useUserLocation,
 } from '@/store/location';
 import type { Place } from '@/types';
+import { GooglePhotoPolicy } from '@/features/googlePhotos/googlePhotos';
 
 const seedCategories = exploreCategories as unknown as ApiCategory[];
 
@@ -502,123 +503,134 @@ export default function ExploreScreen() {
 
   // ── Mapa ──────────────────────────────────────────────────────────────
 
+  /*
+   * Sem foto do Google em nada que apareça junto do mapa.
+   *
+   * O §14.2 dos Termos do Google Maps proíbe exibir conteúdo da Places API
+   * ao lado de um mapa que não seja do Google, e este é o mapa da Apple. A
+   * trava vale para a folha de lugares e o card do pino; os cards caem na
+   * foto própria ou na marca d'água. Na aba de descoberta, que não desenha
+   * mapa, as fotos aparecem normalmente.
+   */
   return (
-    <View style={styles.screen}>
-      <ExploreMap
-        ref={mapRef}
-        places={filtered}
-        selectedId={selected?.id ?? null}
-        initialCenter={userLocation}
-        showUser={userLocation !== null}
-        onSelect={selectPlace}
-        onPressEmpty={clearSelection}
-        onRegionSettled={setRegion}
-      />
-
-      {topChrome}
-
-      {/* Cluster de controles à direita, no estilo Apple Maps. Fica acima da
-          folha recolhida para não ser coberto por ela. */}
-      <View
-        style={[styles.sideControls, { bottom: collapsedHeight + spacing.lg }]}
-        pointerEvents="box-none"
-      >
-        <NomaIconButton
-          variant="glass"
-          size="lg"
-          icon={(c, s) => <NavigationIcon size={s} color={c} />}
-          onPress={centerOnUser}
-          accessibilityLabel="Centralizar na minha localização"
+    <GooglePhotoPolicy allowed={false}>
+      <View style={styles.screen}>
+        <ExploreMap
+          ref={mapRef}
+          places={filtered}
+          selectedId={selected?.id ?? null}
+          initialCenter={userLocation}
+          showUser={userLocation !== null}
+          onSelect={selectPlace}
+          onPressEmpty={clearSelection}
+          onRegionSettled={setRegion}
         />
-      </View>
 
-      {selected ? (
-        <View style={[styles.selectedWrap, { paddingBottom: insets.bottom + layout.navBarHeight }]}>
-          <NomaSelectedVenueSheet
-            place={selected}
-            distanceKm={selectedDistanceKm}
-            onPressDetails={() => router.push(`/place/${selected.id}`)}
+        {topChrome}
+
+        {/* Cluster de controles à direita, no estilo Apple Maps. Fica acima da
+            folha recolhida para não ser coberto por ela. */}
+        <View
+          style={[styles.sideControls, { bottom: collapsedHeight + spacing.lg }]}
+          pointerEvents="box-none"
+        >
+          <NomaIconButton
+            variant="glass"
+            size="lg"
+            icon={(c, s) => <NavigationIcon size={s} color={c} />}
+            onPress={centerOnUser}
+            accessibilityLabel="Centralizar na minha localização"
           />
         </View>
-      ) : (
-        <BottomSheet
-          ref={listSheetRef}
-          index={0}
-          snapPoints={[
-            collapsedHeight,
-            `${Math.round(sheetDetents.medium * 100)}%`,
-            `${Math.round(sheetDetents.expanded * 100)}%`,
-          ]}
-          // A folha é permanente sobre o mapa: não fecha, só recolhe.
-          enablePanDownToClose={false}
-          /*
-           * `enableDynamicSizing` vem LIGADO por padrão no gorhom v5, e
-           * acrescenta um ponto de parada na altura do conteúdo. Com uma
-           * lista de centenas de lugares esse ponto é a tela inteira — era
-           * por isso que arrastar para cima passava dos 70% e ia até o topo,
-           * ignorando os snapPoints declarados aqui.
-           */
-          enableDynamicSizing={false}
-          handleIndicatorStyle={styles.handle}
-          backgroundStyle={styles.sheetBg}
-          style={styles.sheet}
-        >
-          <View style={styles.sheetHead}>
-            <Text style={styles.sheetTitle}>
-              {filtered.length} {filtered.length === 1 ? 'lugar' : 'lugares'}
-            </Text>
-            {filters.activeCount > 0 && (
-              <Text style={styles.sheetSub}>
-                {filters.activeCount}{' '}
-                {filters.activeCount === 1 ? 'filtro aplicado' : 'filtros aplicados'}
-              </Text>
-            )}
+
+        {selected ? (
+          <View style={[styles.selectedWrap, { paddingBottom: insets.bottom + layout.navBarHeight }]}>
+            <NomaSelectedVenueSheet
+              place={selected}
+              distanceKm={selectedDistanceKm}
+              onPressDetails={() => router.push(`/place/${selected.id}`)}
+            />
           </View>
-
-          <BottomSheetFlatList
-            data={filtered}
-            keyExtractor={(p) => p.id}
-            contentContainerStyle={[
-              styles.sheetList,
-              { paddingBottom: insets.bottom + layout.navBarHeight + spacing.xl },
+        ) : (
+          <BottomSheet
+            ref={listSheetRef}
+            index={0}
+            snapPoints={[
+              collapsedHeight,
+              `${Math.round(sheetDetents.medium * 100)}%`,
+              `${Math.round(sheetDetents.expanded * 100)}%`,
             ]}
-            showsVerticalScrollIndicator={false}
-            initialNumToRender={8}
-            windowSize={7}
-            removeClippedSubviews
-            ItemSeparatorComponent={() => <View style={{ height: spacing.md }} />}
-            ListEmptyComponent={
-              <NomaEmptyState
-                compact
-                icon={(c, s) => <MapPinIcon size={s} color={c} />}
-                title="Nenhum lugar por aqui"
-                text="Ajuste os filtros ou mova o mapa para outra região."
-                actionLabel={filters.activeCount > 0 ? 'Limpar filtros' : undefined}
-                onAction={filters.activeCount > 0 ? filters.clearAll : undefined}
-              />
-            }
-            renderItem={({ item }) => (
-              <VenueRow
-                place={item}
-                saved={savedIds.has(item.id)}
-                onPress={() => selectPlace(item)}
-                onToggleSave={() => toggleSaved(item.id)}
-              />
-            )}
-          />
-        </BottomSheet>
-      )}
+            // A folha é permanente sobre o mapa: não fecha, só recolhe.
+            enablePanDownToClose={false}
+            /*
+             * `enableDynamicSizing` vem LIGADO por padrão no gorhom v5, e
+             * acrescenta um ponto de parada na altura do conteúdo. Com uma
+             * lista de centenas de lugares esse ponto é a tela inteira — era
+             * por isso que arrastar para cima passava dos 70% e ia até o topo,
+             * ignorando os snapPoints declarados aqui.
+             */
+            enableDynamicSizing={false}
+            handleIndicatorStyle={styles.handle}
+            backgroundStyle={styles.sheetBg}
+            style={styles.sheet}
+          >
+            <View style={styles.sheetHead}>
+              <Text style={styles.sheetTitle}>
+                {filtered.length} {filtered.length === 1 ? 'lugar' : 'lugares'}
+              </Text>
+              {filters.activeCount > 0 && (
+                <Text style={styles.sheetSub}>
+                  {filters.activeCount}{' '}
+                  {filters.activeCount === 1 ? 'filtro aplicado' : 'filtros aplicados'}
+                </Text>
+              )}
+            </View>
 
-      <ExploreFilterSheet
-        ref={filterSheetRef}
-        filters={filters}
-        categories={categories}
-        resultCount={filtered.length}
-        priceBounds={priceBounds}
-        onApply={() => filterSheetRef.current?.dismiss()}
-        onOpenCuisines={openCuisinePicker}
-      />
-    </View>
+            <BottomSheetFlatList
+              data={filtered}
+              keyExtractor={(p) => p.id}
+              contentContainerStyle={[
+                styles.sheetList,
+                { paddingBottom: insets.bottom + layout.navBarHeight + spacing.xl },
+              ]}
+              showsVerticalScrollIndicator={false}
+              initialNumToRender={8}
+              windowSize={7}
+              removeClippedSubviews
+              ItemSeparatorComponent={() => <View style={{ height: spacing.md }} />}
+              ListEmptyComponent={
+                <NomaEmptyState
+                  compact
+                  icon={(c, s) => <MapPinIcon size={s} color={c} />}
+                  title="Nenhum lugar por aqui"
+                  text="Ajuste os filtros ou mova o mapa para outra região."
+                  actionLabel={filters.activeCount > 0 ? 'Limpar filtros' : undefined}
+                  onAction={filters.activeCount > 0 ? filters.clearAll : undefined}
+                />
+              }
+              renderItem={({ item }) => (
+                <VenueRow
+                  place={item}
+                  saved={savedIds.has(item.id)}
+                  onPress={() => selectPlace(item)}
+                  onToggleSave={() => toggleSaved(item.id)}
+                />
+              )}
+            />
+          </BottomSheet>
+        )}
+
+        <ExploreFilterSheet
+          ref={filterSheetRef}
+          filters={filters}
+          categories={categories}
+          resultCount={filtered.length}
+          priceBounds={priceBounds}
+          onApply={() => filterSheetRef.current?.dismiss()}
+          onOpenCuisines={openCuisinePicker}
+        />
+      </View>
+    </GooglePhotoPolicy>
   );
 }
 

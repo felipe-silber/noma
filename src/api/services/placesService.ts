@@ -62,6 +62,16 @@ export const placesService = {
     return apiClient.get('/places', query as Record<string, string | number | boolean>);
   },
 
+  /**
+   * Fotos do Google para um lote de lugares (até 30), por id. Lugares sem
+   * foto simplesmente não aparecem no resultado.
+   *
+   * Nunca chame a partir de uma tela com mapa — ver `GooglePhotoPolicy`.
+   */
+  googlePhotos(ids: string[]): Promise<Record<string, NonNullable<Place['googlePhoto']>>> {
+    return apiClient.get('/places/google-photos', { ids: ids.join(',') });
+  },
+
   search(q: string, query: PlaceListQuery = {}): Promise<Paginated<Place>> {
     return apiClient.get('/places/search', { q, ...query } as Record<
       string,

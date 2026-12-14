@@ -15,6 +15,13 @@ import { buildPaginatedResult } from '../common/dto/pagination.dto';
 import { NearbyPlacesDto, PlaceSort, QueryPlacesDto, SearchPlacesDto } from './dto/query-places.dto';
 import { ModerationService } from '../moderation/moderation.service';
 
+/** Máximo de lugares por pedido de fotos — uma tela, no máximo. */
+const GOOGLE_PHOTO_BATCH = 30;
+/** Vínculos novos com o Google por pedido. Grátis, mas cada um custa tempo. */
+const LINKS_PER_REQUEST = 10;
+/** Quanto um pedido espera pelos vínculos antes de seguir sem eles. */
+const LINK_DEADLINE_MS = 2500;
+
 function round2(n: number): number {
   return Number(n.toFixed(2));
 }
@@ -216,6 +223,56 @@ export class PlacesService {
     return buildPaginatedResult(data, total, dto.page, dto.limit);
   }
 
+  /**
+   * Fotos do Google para os lugares que o app está mostrando numa tela.
+   *
+   * O app chama isto depois de desenhar a lista, com os ids dos cards que
+   * ficaram sem foto própria — então a tela aparece na hora e as fotos chegam
+   * logo em seguida. Vale para qualquer tela SEM mapa; o app não chama a
+   * partir do Explorar (§14.2, ver `GooglePhotoPolicy`).
+   *
+   * Nada é gravado além do `place_id`, que os termos permitem.
+   */
+  async googlePhotos(ids: string[]): Promise<Record<string, LiveGooglePhoto>> {
+    const unique = [...new Set(ids)].slice(0, GOOGLE_PHOTO_BATCH);
+    if (unique.length === 0) return {};
+
+    const places = await this.prisma.place.findMany({ where: { id: { in: unique } } });
+    const linked = await this.linkMissing(places);
+    const photos = await this.googleLive.resolveCardPhotos(linked);
+    return Object.fromEntries(photos);
+  }
+
+  /**
+   * Vincula ao Google os lugares que nunca foram procurados lá.
+   *
+   * Grátis (Text Search IDs Only) e grava só o `place_id`. Lugar já
+   * procurado e não encontrado (`googleMatchedAt` preenchido) não é procurado
+   * de novo — cada tela não pode virar uma rodada de buscas inúteis.
+   *
+   * Com teto e prazo: uma tela com 30 lugares nunca vinculados não pode
+   * segurar a resposta. O que não deu tempo fica para a próxima vez.
+   */
+  private async linkMissing(places: Place[]): Promise<Place[]> {
+    const pending = places
+      .filter((p) => !p.googlePlaceId && !p.googleMatchedAt)
+      .slice(0, LINKS_PER_REQUEST);
+    if (pending.length === 0) return places;
+
+    const found = new Map<string, string>();
+    await Promise.race([
+      Promise.all(
+        pending.map(async (place) => {
+          const id = await this.enrichment.linkPlaceId(place).catch(() => null);
+          if (id) found.set(place.id, id);
+        }),
+      ),
+      new Promise((resolve) => setTimeout(resolve, LINK_DEADLINE_MS).unref?.()),
+    ]);
+
+    return places.map((p) => (found.has(p.id) ? { ...p, googlePlaceId: found.get(p.id)! } : p));
+  }
+
   async findOne(id: string, viewerId?: string) {
     const place = await this.prisma.place.findUnique({ where: { id } });
     if (!place) throw new NotFoundException('Lugar não encontrado');
@@ -244,7 +301,7 @@ export class PlacesService {
             select: { attributionText: true, attributionUri: true },
           })
         : Promise.resolve(null),
-      this.googleLive.resolve(place),
+      this.linkMissing([place]).then(([linked]) => this.googleLive.resolve(linked)),
     ]);
 
     return {

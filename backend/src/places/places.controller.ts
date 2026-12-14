@@ -43,6 +43,20 @@ export class PlacesController {
     return this.placesService.findAll(query, viewerId);
   }
 
+  // Antes de ':id', senão "google-photos" seria lido como id.
+  @Get('google-photos')
+  @Public()
+  @ApiOperation({
+    summary: 'Fotos do Google para os lugares de uma tela (sem mapa; nada é gravado)',
+  })
+  googlePhotos(@Query('ids') ids?: string) {
+    const list = (ids ?? '')
+      .split(',')
+      .map((id) => id.trim())
+      .filter((id) => /^[a-z0-9_-]{8,64}$/i.test(id));
+    return this.placesService.googlePhotos(list);
+  }
+
   @Get('search')
   @Public()
   @UseGuards(OptionalFirebaseAuthGuard)

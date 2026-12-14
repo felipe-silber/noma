@@ -19,6 +19,7 @@ import { getUserById } from '@/data/users';
 import type { Review } from '@/types';
 import { relativeDate } from '@/utils/format';
 import { visitLabel, type VisitInfo } from '@/utils/visits';
+import { useGooglePhoto } from '@/features/googlePhotos/googlePhotos';
 
 interface Props {
   review: Review;
@@ -52,6 +53,9 @@ export function CompactReviewCard({ review, visit, detailed }: Props) {
   const t = theme;
   const user = review.user ?? getUserById(review.userId);
   const place = review.place ?? getPlaceById(review.placeId);
+  // Antes do retorno abaixo: hook não pode ficar depois de um `return`. Só
+  // pede a foto do Google quando a avaliação não tem foto própria.
+  const google = useGooglePhoto(review.photos?.[0]?.uri ? undefined : place);
   if (!user || !place) return null;
 
   const photo = review.photos?.[0]?.uri;
@@ -85,10 +89,11 @@ export function CompactReviewCard({ review, visit, detailed }: Props) {
             proporção e recorta, e a imagem só preenche. */}
         <View style={styles.cardPhotoBox}>
           <RestaurantImage
-            uri={photo ?? place.coverImage}
+            uri={photo ?? google?.url ?? place.coverImage}
             name={place.name}
             category={place.category}
-            source={photo ? undefined : place.coverImageSource}
+            source={photo || google ? undefined : place.coverImageSource}
+            fromGoogle={!photo && !!google}
             borderRadius={0}
           />
         </View>
@@ -115,10 +120,11 @@ export function CompactReviewCard({ review, visit, detailed }: Props) {
       style={styles.row}
     >
       <RestaurantImage
-        uri={photo ?? place.coverImage}
+        uri={photo ?? google?.url ?? place.coverImage}
         name={place.name}
         category={place.category}
-        source={photo ? undefined : place.coverImageSource}
+        source={photo || google ? undefined : place.coverImageSource}
+        fromGoogle={!photo && !!google}
         style={styles.thumb}
         borderRadius={radius.sm}
       />

@@ -13,6 +13,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { radius, typography } from '@/design-system';
 import { Place, PlaceCategory } from '@/types';
 import { ForkKnifeIcon, GlassIcon, PlateIcon } from './icons/Icons';
+import { useGooglePhoto } from '@/features/googlePhotos/googlePhotos';
 
 /**
  * A imagem de um lugar — em todo lugar.
@@ -48,6 +49,12 @@ interface Props {
    * captura; o `Image` do React Native entra sempre, ao custo do cache melhor.
    */
   capture?: boolean;
+  /**
+   * A foto é do Google. Mostra o crédito "Google Maps" sobre ela e não grava
+   * a imagem em disco — os termos da Places API não permitem cachear o
+   * conteúdo, e o crédito é obrigatório onde não há mapa do Google na tela.
+   */
+  fromGoogle?: boolean;
 }
 
 const CATEGORY_ICON: Record<PlaceCategory, (props: { size: number; color: string }) => React.ReactElement> = {
@@ -74,6 +81,7 @@ export function RestaurantImage({
   borderRadius = radius.sm,
   priority = false,
   capture = false,
+  fromGoogle = false,
 }: Props) {
   // Uma falha de carregamento é definitiva para esta montagem: nada de ficar
   // tentando de novo e piscando entre skeleton e erro.
@@ -94,6 +102,31 @@ export function RestaurantImage({
         onError={() => setFailed(true)}
         accessibilityLabel={name}
       />
+    );
+  }
+
+  if (fromGoogle) {
+    return (
+      <View style={[styles.image, { borderRadius, overflow: 'hidden' }, style]}>
+        <Image
+          source={{ uri: uri! }}
+          style={StyleSheet.absoluteFill}
+          contentFit="cover"
+          transition={180}
+          // Só memória: foto do Google não pode ficar guardada no aparelho.
+          cachePolicy="memory"
+          priority={priority ? 'high' : 'normal'}
+          recyclingKey={uri}
+          onError={() => setFailed(true)}
+          accessibilityLabel={`${name}. Foto do Google Maps`}
+        />
+        {/* Crédito exigido pelas políticas da Places API quando o conteúdo
+            aparece fora de um mapa do Google. Em miniatura cabe só a fonte;
+            o autor está creditado na página do lugar, que o toque abre. */}
+        <View style={styles.googleCredit} pointerEvents="none">
+          <Text style={styles.googleCreditText}>Google Maps</Text>
+        </View>
+      </View>
     );
   }
 
@@ -150,7 +183,7 @@ export function PlaceImage({
   place,
   ...rest
 }: {
-  place: Pick<Place, 'name' | 'category' | 'coverImage' | 'coverImageSource' | 'googlePhoto'>;
+  place: Pick<Place, 'id' | 'name' | 'category' | 'coverImage' | 'coverImageSource' | 'googlePhoto'>;
 } & Omit<
   Props,
   'uri' | 'name' | 'category' | 'source'
@@ -169,19 +202,39 @@ export function PlaceImage({
    * acessar uma versão maior com a atribuição completa" — que é exatamente o
    * que o toque no card faz: abre a página do lugar, onde o crédito está.
    */
-  const google = place.googlePhoto?.url;
+  // Foto própria vence; sem ela, a do Google — que vem pronta do servidor
+  // ou é pedida em lote pela tela (ver `useGooglePhoto`). No Explorar o
+  // pedido está desligado por causa do mapa da Apple (§14.2).
+  const google = useGooglePhoto(place)?.url;
   return (
     <RestaurantImage
       uri={google ?? place.coverImage}
       name={place.name}
       category={place.category}
       source={google ? 'noma_admin' : place.coverImageSource}
+      fromGoogle={!!google}
       {...rest}
     />
   );
 }
 
 const styles = StyleSheet.create({
+  googleCredit: {
+    position: 'absolute',
+    right: 4,
+    bottom: 4,
+    paddingHorizontal: 4,
+    paddingVertical: 1,
+    borderRadius: 3,
+    // Fundo escuro translúcido: o texto branco precisa ler sobre qualquer foto.
+    backgroundColor: 'rgba(20, 13, 15, 0.62)',
+  },
+  googleCreditText: {
+    fontSize: 8,
+    lineHeight: 10,
+    color: '#FFFFFF',
+    fontFamily: typography.caption.fontFamily,
+  },
   image: {
     width: '100%',
     height: '100%',

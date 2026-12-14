@@ -41,4 +41,8 @@ services:
       - key: GOOGLE_PLACES_DAILY_BUDGET
         value: "2000"
       - key: GOOGLE_CARD_PHOTO_LIMIT
-        value: "12"
+        value: "30"
+      # "all" (MVP): foto do Google na cidade toda. "zona-oeste" volta a
+      # restringir para conter a conta quando o uso crescer.
+      - key: GOOGLE_PHOTO_REGION
+        value: all

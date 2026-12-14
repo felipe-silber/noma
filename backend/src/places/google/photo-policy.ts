@@ -92,6 +92,26 @@ export function allowsGooglePhoto(
 ): boolean {
   if (place.coverImageType !== 'fallback') return false;
   if (!place.googlePlaceId) return false;
+  if (googlePhotoRegion() === 'all') return true;
   if (!place.district) return false;
   return ALLOWED.has(place.district);
+}
+
+/**
+ * Onde a foto do Google vale: a cidade toda ou só a Zona Oeste.
+ *
+ * `all` é o padrão do MVP: poucas pessoas testando, e a ideia é ver o app
+ * inteiro com foto. Quando o uso crescer e a conta pesar, volte a restringir
+ * com `GOOGLE_PHOTO_REGION=zona-oeste` — sem mudar código. O teto diário de
+ * chamadas pagas (`GOOGLE_PLACES_DAILY_BUDGET`) protege nos dois casos.
+ *
+ * Lido a cada chamada, não na carga do módulo, para a troca da variável no
+ * painel do host valer no próximo reinício sem pegadinha de ordem de import.
+ *
+ * Isto só muda CUSTO. A regra do §14.2 — nada do Google ao lado do mapa da
+ * Apple — não depende desta variável: ela está no app, em
+ * `GooglePhotoPolicy`, e no verificador.
+ */
+export function googlePhotoRegion(): 'all' | 'zona-oeste' {
+  return process.env.GOOGLE_PHOTO_REGION === 'zona-oeste' ? 'zona-oeste' : 'all';
 }
