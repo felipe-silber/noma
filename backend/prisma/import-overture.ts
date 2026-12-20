@@ -307,6 +307,8 @@ interface ExistingPlace {
   foursquareId: string | null;
   phone: string | null;
   website: string | null;
+  category: PlaceCategory;
+  cuisine: CuisineType[];
   overtureId?: string | null;
   /** Procedência por campo — decide o que o import pode atualizar. */
   fieldSources?: unknown;
@@ -324,6 +326,8 @@ async function loadExisting(): Promise<ExistingPlace[]> {
     foursquareId: true,
     phone: true,
     website: true,
+    category: true,
+    cuisine: true,
   } as const;
   try {
     return await prisma.place.findMany({
@@ -353,6 +357,7 @@ function parseArgs() {
     minConfidence: Number(value('--min-confidence') ?? 0.4),
     limit: value('--limit') ? Number(value('--limit')) : Infinity,
     dryRun: args.includes('--dry-run'),
+    reclassify: args.includes('--reclassify'),
   };
 }
 
@@ -383,6 +388,48 @@ function canOverwrite(sources: FieldSources, field: string): boolean {
   return source === undefined || source === 'open_data';
 }
 
+
+/**
+ * Refaz a cozinha dos lugares que ficaram com o padrão antigo (`{cervejaria}`),
+ * agora com a categoria original do Overture e o nome.
+ *
+ * Só toca em quem tem exatamente `{cervejaria}` — a assinatura do padrão — e
+ * só na `cuisine`: nem a categoria nem nenhum outro campo mudam, e o resto do
+ * import (novos lugares, endereço, contatos) não roda neste modo.
+ */
+async function reclassify(
+  updates: Map<string, { place: ExistingPlace; row: OvertureRow }>,
+  dryRun: boolean,
+) {
+  const changes: { id: string; name: string; primary: string; to: CuisineType[] }[] = [];
+  let intactos = 0;
+  for (const { place, row } of updates.values()) {
+    const only = place.cuisine.length === 1 && place.cuisine[0] === CuisineType.cervejaria;
+    if (!only) continue;
+    // "Bar e Restaurante" ficam como estão: decisão pendente do produto.
+    if (/restaurante/i.test(place.name)) continue;
+    const primary = row.primary_category ?? '';
+    const to = resolveCuisines(primary, place.category, list(row.hierarchy), place.name);
+    if (to.length === 1 && to[0] === CuisineType.cervejaria) {
+      intactos += 1; // cervejaria de verdade: a categoria do Overture confirma
+      continue;
+    }
+    changes.push({ id: place.id, name: place.name, primary, to });
+  }
+  const byCuisine: Record<string, number> = {};
+  for (const c of changes) byCuisine[c.to.join('+')] = (byCuisine[c.to.join('+')] ?? 0) + 1;
+  console.log(`   reclassificar: ${changes.length} | cervejaria confirmada: ${intactos}`);
+  console.log('   por nova cozinha:', byCuisine);
+  const out = process.env.RECLASSIFY_CSV;
+  if (out) {
+    const { writeFileSync } = await import('fs');
+    writeFileSync(out, 'id;nome;categoria_overture;nova_cozinha\n' + changes.map((c) => `${c.id};${c.name};${c.primary};${c.to.join('+')}`).join('\n'));
+    console.log('   lista completa em', out);
+  }
+  if (dryRun) return console.log('\n🧪 dry-run — nada foi gravado.');
+  for (const c of changes) await prisma.place.update({ where: { id: c.id }, data: { cuisine: c.to } });
+  console.log(`💾 ${changes.length} lugares atualizados`);
+}
 
 async function main() {
   const args = parseArgs();
@@ -513,6 +560,11 @@ async function main() {
   console.log(`   novos: ${creates.length} | já existiam (vão receber o overtureId): ${updates.size}`);
   console.log('   ignorados:', skipped);
   console.log('   novos por categoria:', byCategory);
+
+  if (args.reclassify) {
+    await reclassify(updates, args.dryRun);
+    return;
+  }
 
   if (args.dryRun) {
     console.log('\n🧪 dry-run — nada foi gravado. Amostra dos novos:');
