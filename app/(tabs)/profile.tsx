@@ -24,15 +24,11 @@ import { ScreenLoader } from '@/components/ScreenLoader';
 
 /** Traduz a falha de carregamento do perfil em algo acionável. */
 function profileHint(error: string | null): string {
-  if (!error) return 'O login funcionou, mas a API não respondeu.';
+  if (!error) return 'Não conseguimos carregar seu perfil agora. Tente de novo em instantes.';
   if (/token|401|unauthorized/i.test(error)) {
-    return (
-      'Você está autenticado no Firebase, mas a API recusou o token. ' +
-      'Falta configurar FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL e ' +
-      'FIREBASE_PRIVATE_KEY no backend/.env.'
-    );
+    return 'Sua sessão expirou. Saia e entre de novo para continuar.';
   }
-  return `O login funcionou, mas a API não respondeu: ${error}`;
+  return 'Não conseguimos carregar seu perfil agora. Verifique sua conexão e tente de novo.';
 }
 
 export default function ProfileScreen() {

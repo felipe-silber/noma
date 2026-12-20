@@ -23,6 +23,15 @@ async function bootstrap(): Promise<void> {
   app.setGlobalPrefix('api');
 
   /*
+   * Atrás do proxy do Render, sem isto o Express vê o IP do proxy em todas as
+   * requisições — e o limite por IP do Throttler vira um teto compartilhado
+   * por todos os usuários. `1` = confiar só no primeiro salto (o proxy).
+   */
+  if (config.get<string>('NODE_ENV') === 'production') {
+    app.getHttpAdapter().getInstance().set('trust proxy', 1);
+  }
+
+  /*
    * Cabeçalhos de segurança. A API só serve JSON para um app nativo, então a
    * Content-Security-Policy do helmet — pensada para HTML — não tem o que
    * proteger aqui e só atrapalharia o Swagger em desenvolvimento. O resto

@@ -118,6 +118,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const toast = useToast();
   /** UID já resolvido, para o listener não refazer o trabalho do login. */
   const handledUid = useRef<string | null>(null);
+  /**
+   * Espelho síncrono do estado. O updater do `setState` não roda de imediato,
+   * então quem precisa decidir algo (ex.: curtir ou descurtir) a partir do
+   * estado atual lê daqui, e não de uma variável preenchida dentro do updater.
+   */
+  const stateRef = useRef(state);
+  stateRef.current = state;
 
   /** Carrega os dados do usuário autenticado do backend (best-effort). */
   const loadUserData = useCallback(async (user: User) => {
@@ -312,25 +319,32 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  const toggleLike = useCallback<AppActions['toggleLike']>((reviewId, liked) => {
-    // Quando o review veio direto da API (não está no store), a tela informa o
-    // estado atual — sem isso a chamada ia sempre para "unlike".
-    let nowLiked = liked !== undefined ? !liked : false;
-    setState((s) => ({
-      ...s,
-      reviews: s.reviews.map((r) => {
-        if (r.id !== reviewId) return r;
-        nowLiked = !r.likedByMe;
-        return {
-          ...r,
-          likedByMe: nowLiked,
-          likes: nowLiked ? r.likes + 1 : r.likes - 1,
-        };
-      }),
-    }));
-    const call = nowLiked ? reviewsService.like : reviewsService.unlike;
-    call(reviewId).catch(() => undefined);
-  }, []);
+  const toggleLike = useCallback<AppActions['toggleLike']>(
+    (reviewId, liked) => {
+      // Review que veio direto da API não está no store: a tela informa o
+      // estado atual. Caso contrário, o estado vem do store.
+      const current =
+        liked ?? stateRef.current.reviews.find((r) => r.id === reviewId)?.likedByMe ?? false;
+      const nowLiked = !current;
+
+      const apply = (likedByMe: boolean, delta: number) =>
+        setState((s) => ({
+          ...s,
+          reviews: s.reviews.map((r) =>
+            r.id === reviewId ? { ...r, likedByMe, likes: Math.max(0, r.likes + delta) } : r,
+          ),
+        }));
+
+      apply(nowLiked, nowLiked ? 1 : -1);
+      const call = nowLiked ? reviewsService.like : reviewsService.unlike;
+      call(reviewId).catch(() => {
+        // O servidor não registrou: volta ao que era e avisa.
+        apply(current, nowLiked ? -1 : 1);
+        toast.showError('Não foi possível registrar a curtida. Tente de novo.');
+      });
+    },
+    [toast],
+  );
 
   const toggleSaved = useCallback<AppActions['toggleSaved']>(
     (placeId, listType = 'want_to_go') => {
@@ -363,10 +377,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [toast],
   );
 
-  const removeSaved = useCallback<AppActions['removeSaved']>((placeId) => {
-    setState((s) => ({ ...s, saved: s.saved.filter((sp) => sp.placeId !== placeId) }));
-    savedService.remove(placeId).catch(() => undefined);
-  }, []);
+  const removeSaved = useCallback<AppActions['removeSaved']>(
+    (placeId) => {
+      const removed = stateRef.current.saved.find((sp) => sp.placeId === placeId);
+      setState((s) => ({ ...s, saved: s.saved.filter((sp) => sp.placeId !== placeId) }));
+      savedService.remove(placeId).catch(() => {
+        if (removed) setState((s) => ({ ...s, saved: [removed, ...s.saved] }));
+        toast.showError('Não foi possível remover dos salvos. Tente de novo.');
+      });
+    },
+    [toast],
+  );
 
   const isSaved = useCallback<AppActions['isSaved']>(
     (placeId, listType) =>

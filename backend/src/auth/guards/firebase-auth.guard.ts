@@ -2,6 +2,8 @@ import {
   CanActivate,
   ExecutionContext,
   Injectable,
+  Logger,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
@@ -23,6 +25,8 @@ function bearerToken(request: Request): string | undefined {
  */
 @Injectable()
 export class FirebaseAuthGuard implements CanActivate {
+  private readonly logger = new Logger(FirebaseAuthGuard.name);
+
   constructor(
     protected readonly reflector: Reflector,
     protected readonly firebase: FirebaseAdminService,
@@ -49,12 +53,24 @@ export class FirebaseAuthGuard implements CanActivate {
     const idToken = bearerToken(request);
     if (!idToken || !this.firebase.isConfigured) return undefined;
 
+    let decoded;
     try {
-      const decoded = await this.firebase.verifyIdToken(idToken);
+      decoded = await this.firebase.verifyIdToken(idToken);
+    } catch {
+      // Token expirado, malformado ou de outro projeto: é problema do cliente.
+      return undefined;
+    }
+
+    try {
       const user = await this.users.findOrCreate(decoded);
       return { userId: user.id, email: user.email, username: user.username };
-    } catch {
-      return undefined;
+    } catch (err) {
+      /*
+       * O token é válido; quem falhou foi o nosso banco. Responder 401 aqui
+       * faria o app achar que a sessão acabou e esconderia o erro real.
+       */
+      this.logger.error('Falha ao resolver o usuário do token', err instanceof Error ? err.stack : String(err));
+      throw new ServiceUnavailableException('Serviço temporariamente indisponível');
     }
   }
 }
@@ -68,8 +84,12 @@ export class FirebaseAuthGuard implements CanActivate {
 export class OptionalFirebaseAuthGuard extends FirebaseAuthGuard {
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<Request>();
-    const user = await this.resolveUser(request);
-    if (user) (request as Request & { user: AuthUser }).user = user;
+    try {
+      const user = await this.resolveUser(request);
+      if (user) (request as Request & { user: AuthUser }).user = user;
+    } catch {
+      // Rota pública: se o banco falhou ao resolver quem chamou, segue como anônimo.
+    }
     return true;
   }
 }

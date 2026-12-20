@@ -1,5 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
+import { IsOptional, IsString, IsUrl, Matches, MaxLength, MinLength } from 'class-validator';
 
 /** Dados de perfil enviados logo após o cadastro no Firebase. */
 export class SyncProfileDto {
@@ -22,5 +22,7 @@ export class SyncProfileDto {
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
+  @MaxLength(2048)
+  @IsUrl({ protocols: ['https'], require_protocol: true }, { message: 'avatarUrl deve ser uma URL https' })
   avatarUrl?: string;
 }
