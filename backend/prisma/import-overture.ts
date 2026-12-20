@@ -26,6 +26,7 @@
 import { CuisineType, PlaceCategory, Prisma, PrismaClient } from '@prisma/client';
 import { DuckDBInstance } from '@duckdb/node-api';
 import { NeighborhoodResolver } from './lib/neighborhoods';
+import { cuisinesFromName } from './lib/name-cuisine';
 // `normalizeName` já existe neste arquivo com outro propósito (casamento de
 // nomes do Overture), então o da busca entra com nome próprio.
 import { buildAliases, normalizeName as normalizeTrgmName } from '../src/places/normalize';
@@ -106,11 +107,19 @@ function resolveCuisines(
   primary: string,
   category: PlaceCategory,
   hierarchy: string[] = [],
+  name = '',
 ): CuisineType[] {
   const haystack = [primary, ...hierarchy].join(' ');
   const found = [...new Set(CUISINE_RULES.filter(([re]) => re.test(haystack)).map(([, c]) => c))];
   if (found.length > 0) return found;
-  if (category === PlaceCategory.bar) return [CuisineType.cervejaria];
+  /*
+   * Sem pista na categoria do Overture, o nome decide. Antes todo bar sem pista
+   * virava `cervejaria` — 7.878 lugares, de "Hyugo Sushi Bar" a "Bar Brahma" —
+   * o que fazia do rótulo um valor padrão e não um sinal. Agora `cervejaria`
+   * só aparece quando algo (tipo ou nome) fala de cerveja.
+   */
+  const fromName = cuisinesFromName(name);
+  if (fromName.length > 0) return fromName;
   if (category === PlaceCategory.wine_bar) return [CuisineType.vinhos];
   if (category === PlaceCategory.speakeasy) return [CuisineType.coqueteis];
   if (category === PlaceCategory.bakery) return [CuisineType.brasileira];
@@ -466,7 +475,7 @@ async function main() {
       normalizedName: normalizeTrgmName(row.name.trim()),
       aliases: buildAliases(row.name.trim()),
       category,
-      cuisine: resolveCuisines(primary, category, hierarchy),
+      cuisine: resolveCuisines(primary, category, hierarchy, row.name),
       priceLevel: resolvePriceLevel(primary),
       address: row.address?.trim() || 'Endereço não informado',
       neighborhood: neighborhood ?? district,
