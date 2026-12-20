@@ -131,17 +131,6 @@ export default function SettingsScreen() {
           </View>
         </View>
 
-        {/* Ferramenta de construção do design system, não função do app.
-            `__DEV__` é false em qualquer build de produção. */}
-        {__DEV__ && (
-          <View style={styles.section}>
-            <NomaSectionHeader title="Desenvolvimento" />
-            <View style={styles.card}>
-              <Row label="Catálogo de design" onPress={() => router.push('/_design')} />
-            </View>
-          </View>
-        )}
-
         {/* ── Legal ──────────────────────────────────────────────────── */}
         <View style={styles.section}>
           <NomaSectionHeader title="Privacidade e termos" />
@@ -173,21 +162,9 @@ export default function SettingsScreen() {
             />
             <Row
               divided
-              label="Base de lugares"
-              hint="© Overture Maps Foundation (CDLA-Permissive-2.0)"
-              onPress={() => Linking.openURL('https://docs.overturemaps.org/attribution/')}
-            />
-            <Row
-              divided
               label="Distritos de São Paulo"
               hint="GeoSampa / Prefeitura de São Paulo (CC BY-SA 4.0)"
               onPress={() => Linking.openURL('https://geosampa.prefeitura.sp.gov.br/')}
-            />
-            <Row
-              divided
-              label="Fotos dos lugares"
-              hint="Fotos de terceiros vêm do Google Maps, com crédito do autor na página do lugar"
-              onPress={() => Linking.openURL('https://www.google.com/maps')}
             />
           </View>
         </View>

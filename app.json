@@ -5,7 +5,7 @@
     "version": "0.1.0",
     "icon": "./assets/icon.png",
     "orientation": "portrait",
-    "scheme": "noma",
+    "scheme": ["noma", "com.googleusercontent.apps.72098584227-pb019ohjr3m99pmfqinqgtjrqkv4cgjs"],
     "userInterfaceStyle": "automatic",
     "assetBundlePatterns": [
       "**/*"
