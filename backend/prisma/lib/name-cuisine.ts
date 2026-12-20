@@ -19,7 +19,7 @@ const NAME_RULES: [RegExp, CuisineType][] = [
   [/\b(bistro|brasserie|creperie|frances\w*)\b/, CuisineType.francesa],
   [/\b(peruan\w*|ceviche\w*)\b/, CuisineType.peruana],
   [/\b(arabe|libanes\w*|greg[oa]|turc[oa]|espanhol\w*|tapas|portugues\w*)\b/, CuisineType.mediterranea],
-  [/\b(thai\w*|chin[eê]s\w*|coreano\w*|korean\w*|vietnam\w*|indian\w*|dim\s?sum)\b/, CuisineType.asiatica],
+  [/\b(thai|chin[eê]s\w*|coreano\w*|korean\w*|vietnam\w*|indian\w*|dim\s?sum)\b/, CuisineType.asiatica],
   [/\b(vegan\w*|vegetarian\w*)\b/, CuisineType.vegetariana],
   [/\b(cervejaria|choperia|chopp?\w*|brewery|brewing|craft\s?beer|beer|pub|brahma|skol|heineken)\b/, CuisineType.cervejaria],
   [/\b(coquetel\w*|cocktail\w*|speakeasy|drinks?)\b/, CuisineType.coqueteis],
