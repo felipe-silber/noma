@@ -2,6 +2,7 @@ import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useRef,
 import { StyleSheet } from 'react-native';
 import MapView, { Marker, PROVIDER_DEFAULT, type Region } from 'react-native-maps';
 import { NomaMapCluster, NomaMapPin } from '@/design-system';
+import { useTheme } from '@/store/ThemeContext';
 import type { Place } from '@/types';
 import { NEARBY_DELTA, SAO_PAULO, clusterPlaces, type MapItem } from './clustering';
 
@@ -47,6 +48,7 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
   { places, selectedId, initialCenter, showUser, onSelect, onPressEmpty, onRegionSettled },
   ref,
 ) {
+  const { scheme } = useTheme();
   const mapRef = useRef<MapView>(null);
   const liveRegion = useRef<Region>(SAO_PAULO);
   const [region, setRegion] = useState<Region>(SAO_PAULO);
@@ -131,6 +133,9 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
     <MapView
       ref={mapRef}
       provider={PROVIDER_DEFAULT}
+      // O mapa acompanha o tema do app, não o do aparelho: com o app claro num
+      // celular em modo escuro, o Apple Maps ficaria escuro sozinho.
+      userInterfaceStyle={scheme}
       style={StyleSheet.absoluteFill}
       initialRegion={
         initialCenter
