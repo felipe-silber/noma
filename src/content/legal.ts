@@ -23,7 +23,7 @@
 export const CONTACT_EMAIL = 'fsilber1@gmail.com';
 
 /** Data da última revisão, exibida no topo dos documentos. */
-export const LEGAL_UPDATED_AT = '8 de novembro de 2026';
+export const LEGAL_UPDATED_AT = '20 de dezembro de 2026';
 
 export interface LegalSection {
   heading: string;
@@ -68,6 +68,15 @@ export const PRIVACY_POLICY: LegalSection[] = [
     body: [
       'Seu perfil, suas avaliações e suas listas públicas podem ser vistos por outras pessoas no app. Seu email nunca aparece para outros usuários.',
       'Ao criar uma lista você escolhe se ela é pública ou não.',
+    ],
+  },
+  {
+    heading: 'Dados da sua conta Google ou Apple',
+    body: [
+      'Ao entrar com o Google, a noma pede apenas o escopo básico de identidade: seu nome, seu endereço de email e sua foto de perfil. Ao entrar com a Apple, recebemos o nome e o email que você autorizar, que pode ser o email privado da Apple.',
+      'Usamos esses dados somente para criar e identificar a sua conta na noma. Não acessamos seus contatos, seu Gmail, seu Google Drive, seu calendário nem qualquer outro serviço da sua conta Google ou Apple.',
+      'O uso e a transferência, pela noma, de informações recebidas das APIs do Google seguem a Política de Dados do Usuário dos Serviços de API do Google, incluindo os requisitos de uso limitado. Não vendemos esses dados, não os usamos para publicidade e não os transferimos a terceiros, exceto aos provedores listados abaixo, necessários para o app funcionar.',
+      'Você pode revogar o acesso a qualquer momento, nas configurações da sua conta Google ou Apple, ou apagando a conta em Configurações › Apagar conta.',
     ],
   },
   {
