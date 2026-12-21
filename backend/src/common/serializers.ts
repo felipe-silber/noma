@@ -112,6 +112,8 @@ export function mapReview(review: ReviewWithRelations): Record<string, unknown> 
     companions: review.companions ?? [],
     photos: (review.photos ?? []).map((uri) => ({ uri })),
     amenities: review.amenities ?? [],
+    // Link do vídeo no TikTok. Sem ele aqui a tela de detalhe nunca recebia o campo.
+    tiktokUrl: review.tiktokUrl ?? null,
     createdAt: review.createdAt.toISOString().slice(0, 10),
     likes: review._count?.likes ?? review.likesCount,
     likedByMe: review.likedByMe ?? false,

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   Dimensions,
   Pressable,
   ScrollView,
@@ -34,8 +35,9 @@ import {
   HeartFilledIcon,
   PlateIcon,
   ArrowLeftIcon,
-  ChevronRightIcon,
   EditIcon,
+  TikTokIcon,
+  TrashIcon,
   DotsIcon,
   ShareIcon,
   SofaIcon,
@@ -57,15 +59,6 @@ import { ScreenLoader } from '@/components/ScreenLoader';
 import { Companion, Place, PlaceCategory, Review } from '@/types';
 import { useToast } from '@/store/ToastContext';
 import { showContentMenu } from '@/features/moderation/contentMenu';
-
-/** Só o domínio do link — o caminho de um vídeo não informa nada. */
-function hostOf(url: string): string {
-  try {
-    return new URL(url).host.replace(/^www\./, '');
-  } catch {
-    return 'tiktok.com';
-  }
-}
 
 const SCREEN_WIDTH = Dimensions.get('window').width;
 const GUTTER = spacing.md;
@@ -276,6 +269,23 @@ function ReviewDetail({
   };
   const CategoryIcon = CATEGORY_ICON[place.category] ?? ForkKnifeIcon;
   const isMe = author.id === meId;
+  const { removeReview } = useApp();
+
+  const confirmDelete = () =>
+    Alert.alert(
+      'Excluir avaliação?',
+      'Ela some do seu perfil e do lugar, e a nota do lugar é recalculada. Não dá para desfazer.',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        {
+          text: 'Excluir',
+          style: 'destructive',
+          onPress: async () => {
+            if (await removeReview(review.id)) router.back();
+          },
+        },
+      ],
+    );
   const toast = useToast();
 
   const badge = author.badges?.[0] ? badgeCatalog[author.badges[0]] : undefined;
@@ -310,6 +320,14 @@ function ReviewDetail({
                 router.push({ pathname: '/review/new', params: { reviewId: review.id } })
               }
               accessibilityLabel="Editar avaliação"
+            />
+          )}
+          {isMe && (
+            <NomaIconButton
+              variant="glass"
+              icon={(c, sz) => <TrashIcon size={sz} color={c} />}
+              onPress={confirmDelete}
+              accessibilityLabel="Excluir avaliação"
             />
           )}
           <NomaIconButton
@@ -407,20 +425,10 @@ function ReviewDetail({
             onPress={() => Linking.openURL(review.tiktokUrl!).catch(() => undefined)}
             accessibilityRole="link"
             accessibilityLabel="Ver o vídeo desta avaliação no TikTok"
-            style={styles.tiktokCard}
+            style={styles.tiktokButton}
           >
-            <View style={styles.tiktokIcon}>
-              <Text style={styles.tiktokGlyph}>▶</Text>
-            </View>
-            <View style={styles.tiktokText}>
-              <Text style={styles.tiktokTitle}>Ver no TikTok</Text>
-              <Text style={styles.tiktokHint} numberOfLines={1}>
-                {/* O domínio, não a URL inteira: o caminho de um vídeo do
-                    TikTok é um número de 19 dígitos que não diz nada. */}
-                {hostOf(review.tiktokUrl)}
-              </Text>
-            </View>
-            <ChevronRightIcon size={18} color={styles.tiktokHint.color} />
+            <TikTokIcon size={20} color={styles.tiktokLabel.color} />
+            <Text style={styles.tiktokLabel}>Ver no TikTok</Text>
           </PressableScale>
         )}
 
@@ -602,40 +610,22 @@ const styles = styled((t) => ({
     borderTopWidth: 1,
     borderTopColor: t.border.subtle,
   },
-  tiktokCard: {
+  tiktokButton: {
+    alignSelf: 'flex-start',
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
+    gap: spacing.sm,
     marginTop: spacing.lg,
-    padding: spacing.lg,
-    borderRadius: radius.md,
+    minHeight: layout.minTouchTarget,
+    paddingHorizontal: spacing.lg,
+    borderRadius: radius.pill,
     backgroundColor: t.bg.surface,
     borderWidth: 1,
     borderColor: t.border.subtle,
   },
-  tiktokIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: t.accent.subtle,
-  },
-  tiktokGlyph: {
-    fontSize: 16,
-    color: t.accent.ink,
-  },
-  tiktokText: {
-    flex: 1,
-    minWidth: 0,
-  },
-  tiktokTitle: {
-    ...typography.bodyLg,
+  tiktokLabel: {
+    ...typography.bodyMedium,
     color: t.text.primary,
-  },
-  tiktokHint: {
-    ...typography.caption,
-    color: t.text.muted,
   },
   likesText: {
     ...typography.bodyLg,

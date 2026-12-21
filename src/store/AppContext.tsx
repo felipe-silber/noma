@@ -69,6 +69,8 @@ interface AppActions {
   addList: (list: Omit<PlaceList, 'id' | 'userId' | 'createdAt' | 'updatedAt'>) => string;
   updateList: (listId: string, input: Partial<Omit<PlaceList, 'id' | 'userId' | 'createdAt' | 'updatedAt'>>) => void;
   removeList: (listId: string) => void;
+  /** Exclui a própria avaliação. Resolve `true` se o servidor confirmou. */
+  removeReview: (reviewId: string) => Promise<boolean>;
 }
 
 const AppContext = createContext<(AppState & AppActions) | null>(null);
@@ -546,16 +548,41 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       .catch(() => toast.showError('Não foi possível atualizar a lista.'));
   }, [toast]);
 
-  const removeList = useCallback<AppActions['removeList']>((listId) => {
-    setState((s) => ({
-      ...s,
-      lists: s.lists.filter((l) => l.id !== listId),
-    }));
-    listsService
-      .remove(listId)
-      .then(() => toast.showSuccess('Lista excluída'))
-      .catch(() => toast.showError('Não foi possível excluir a lista.'));
-  }, [toast]);
+  const removeList = useCallback<AppActions['removeList']>(
+    (listId) => {
+      const removed = stateRef.current.lists.find((l) => l.id === listId);
+      setState((s) => ({
+        ...s,
+        lists: s.lists.filter((l) => l.id !== listId),
+      }));
+      listsService
+        .remove(listId)
+        .then(() => toast.showSuccess('Lista excluída'))
+        .catch(() => {
+          // O servidor não excluiu: a lista volta, senão ela some só daqui.
+          if (removed) setState((s) => ({ ...s, lists: [removed, ...s.lists] }));
+          toast.showError('Não foi possível excluir a lista.');
+        });
+    },
+    [toast],
+  );
+
+  const removeReview = useCallback<AppActions['removeReview']>(
+    async (reviewId) => {
+      try {
+        await reviewsService.remove(reviewId);
+      } catch {
+        toast.showError('Não foi possível excluir a avaliação.');
+        return false;
+      }
+      setState((s) => ({ ...s, reviews: s.reviews.filter((r) => r.id !== reviewId) }));
+      toast.showSuccess('Avaliação excluída');
+      // Estatísticas, conquistas e notas do lugar dependem das avaliações.
+      refreshProfile().catch(() => undefined);
+      return true;
+    },
+    [toast, refreshProfile],
+  );
 
   const value = useMemo(
     () => ({
@@ -580,6 +607,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       addList,
       updateList,
       removeList,
+      removeReview,
     }),
     [
       state,
@@ -603,6 +631,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       addList,
       updateList,
       removeList,
+      removeReview,
     ],
   );
 

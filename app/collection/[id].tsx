@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import * as Haptics from 'expo-haptics';
@@ -16,7 +16,7 @@ import { Avatar } from '@/components/Avatar';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { PlaceRow } from '@/components/PlaceRow';
 import { EmptyState } from '@/components/EmptyState';
-import { BookmarkIcon, ChevronLeftIcon, DotsIcon, EditIcon, HeartFilledIcon, HeartIcon, ListIcon, ShareIcon, StarIcon } from '@/components/icons/Icons';
+import { BookmarkIcon, ChevronLeftIcon, DotsIcon, EditIcon, HeartFilledIcon, HeartIcon, ListIcon, ShareIcon, StarIcon, TrashIcon } from '@/components/icons/Icons';
 import { NomaButton, NomaIconButton } from '@/design-system';
 import { ListStory } from '@/components/story/ListStory';
 import { ListCover } from '@/components/ListCover';
@@ -47,7 +47,7 @@ type DerivedCollection = {
 export default function CollectionDetailScreen() {
   const toast = useToast();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { user, lists, savedLists, toggleSavedList } = useApp();
+  const { user, lists, savedLists, toggleSavedList, removeList } = useApp();
   // Curtida: estado otimista local, confirmado pelo backend. Começa no que o
   // detalhe da lista informou e só muda sozinho se a chamada falhar.
   const [liked, setLiked] = React.useState(false);
@@ -167,6 +167,19 @@ export default function CollectionDetailScreen() {
 
   const creator = collection.creator;
   const placeList = collection.placeList;
+  const confirmDelete = () =>
+    Alert.alert('Excluir lista?', 'Os lugares continuam no app; só a lista some. Não dá para desfazer.', [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'Excluir',
+        style: 'destructive',
+        onPress: () => {
+          router.back();
+          removeList(id ?? '');
+        },
+      },
+    ]);
+
   const isMine = creator?.id === user.id || lists.some((l) => l.id === id && l.userId === user.id);
 
   /** Compartilhar gera a arte de story e abre a folha do sistema. */
@@ -201,6 +214,14 @@ export default function CollectionDetailScreen() {
               icon={(c, sz) => <EditIcon size={sz} color={c} />}
               onPress={() => router.push({ pathname: '/list/new', params: { listId: id ?? '' } })}
               accessibilityLabel="Editar lista"
+            />
+          )}
+          {isMine && (
+            <NomaIconButton
+              variant="glass"
+              icon={(c, sz) => <TrashIcon size={sz} color={c} />}
+              onPress={confirmDelete}
+              accessibilityLabel="Excluir lista"
             />
           )}
           <NomaIconButton
