@@ -35,8 +35,8 @@ function resolve(preference: ThemePreference): ColorScheme {
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [preference, setPreferenceState] = useState<ThemePreference>('system');
-  const [scheme, setSchemeState] = useState<ColorScheme>(() => systemScheme());
+  const [preference, setPreferenceState] = useState<ThemePreference>('light');
+  const [scheme, setSchemeState] = useState<ColorScheme>('light');
   const [hydrated, setHydrated] = useState(false);
 
   // A paleta ativa é estado de módulo, fora do React: tem que ser escrita
@@ -52,7 +52,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       .then((stored) => {
         if (!mounted) return;
         const pref: ThemePreference =
-          stored === 'dark' || stored === 'light' || stored === 'system' ? stored : 'system';
+          stored === 'dark' || stored === 'light' || stored === 'system' ? stored : 'light';
         setPreferenceState(pref);
         apply(resolve(pref));
       })

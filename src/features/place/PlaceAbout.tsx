@@ -39,10 +39,10 @@ export function PlaceAbout({ place, onDirections }: Props) {
   const hasCoordinates =
     Number.isFinite(latitude) && Number.isFinite(longitude) && !(latitude === 0 && longitude === 0);
 
-  // Deriva um @ plausível a partir do nome quando o lugar não declara um.
-  const instagramHandle = (
-    place.instagram ?? place.name.normalize('NFD').replace(/[^a-zA-Z0-9]/g, '').toLowerCase()
-  ).replace(/^@/, '');
+  // Só mostra Instagram quando o lugar tem um registrado. Antes o app inventava
+  // um @ a partir do nome, e mais de 90% dos lugares exibiam um perfil que não
+  // era deles — dado falso apresentado como fato.
+  const instagramHandle = place.instagram?.replace(/^@/, '').trim() || null;
 
   const openWebsite = () => {
     if (!place.website) return;
@@ -130,16 +130,18 @@ export function PlaceAbout({ place, onDirections }: Props) {
         </Pressable>
       )}
 
-      <Pressable
-        onPress={() => Linking.openURL(`https://instagram.com/${instagramHandle}`)}
-        style={styles.row}
-        accessibilityRole="link"
-      >
-        <Text style={styles.rowLabel}>Instagram</Text>
-        <Text style={[styles.rowValue, styles.link]} numberOfLines={1}>
-          @{instagramHandle}
-        </Text>
-      </Pressable>
+      {!!instagramHandle && (
+        <Pressable
+          onPress={() => Linking.openURL(`https://instagram.com/${instagramHandle}`)}
+          style={styles.row}
+          accessibilityRole="link"
+        >
+          <Text style={styles.rowLabel}>Instagram</Text>
+          <Text style={[styles.rowValue, styles.link]} numberOfLines={1}>
+            @{instagramHandle}
+          </Text>
+        </Pressable>
+      )}
 
       {!!place.phone && (
         <Pressable
