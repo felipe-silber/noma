@@ -3,8 +3,6 @@ import {
   Alert,
   BackHandler,
   Keyboard,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -13,7 +11,7 @@ import {
   View,
 } from 'react-native';
 import { router } from 'expo-router';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import Animated, { FadeInRight, FadeOutLeft } from 'react-native-reanimated';
 import {
   NomaButton,
@@ -31,6 +29,7 @@ import { useGoogleSignIn } from '@/firebase/useGoogleSignIn';
 import { useAppleSignIn } from '@/firebase/useAppleSignIn';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { useTheme } from '@/store/ThemeContext';
+import { useKeyboardInset } from '@/utils/useKeyboardInset';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -43,8 +42,7 @@ const TOTAL_STEPS = 2;
  * depois "Digite sua senha", com a barra de progresso no topo.
  */
 export default function SignInScreen() {
-  const insets = useSafeAreaInsets();
-  const [keyboardOffset, setKeyboardOffset] = useState(0);
+  const keyboardInset = useKeyboardInset();
   const [resetting, setResetting] = useState(false);
   const { signIn, signInWithGoogle, signInWithApple } = useApp();
   const { scheme } = useTheme();
@@ -253,30 +251,11 @@ export default function SignInScreen() {
             <View style={styles.backBtn} />
           </View>
 
-          <View
-            style={styles.progressTrack}
-            onLayout={(e) => {
-              const { y, height } = e.nativeEvent.layout;
-              setKeyboardOffset(insets.top + y + height);
-            }}
-          >
+          <View style={styles.progressTrack}>
             <View style={[styles.progressFill, { width: `${(step / TOTAL_STEPS) * 100}%` }]} />
           </View>
 
-          {/*
-            * `keyboardVerticalOffset` é obrigatório aqui.
-            *
-            * O KAV não começa no topo da janela — tem o cabeçalho e a barra
-            * de progresso acima. Sem informar essa distância ele calcula o
-            * espaço livre como se começasse em zero, aplica padding de menos
-            * e o botão fica atrás do teclado. `onLayout` mede em vez de
-            * chutar, então muda junto com a safe area do aparelho.
-            */}
-          <KeyboardAvoidingView
-            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-            keyboardVerticalOffset={keyboardOffset}
-            style={styles.flex}
-          >
+          <View style={[styles.flex, { paddingBottom: keyboardInset }]}>
             <View style={styles.body}>
               {step === 1 && (
                 <Animated.View
@@ -381,7 +360,7 @@ export default function SignInScreen() {
                 fullWidth
               />
             </View>
-          </KeyboardAvoidingView>
+          </View>
         </View>
       </TouchableWithoutFeedback>
     </SafeAreaView>

@@ -2,25 +2,25 @@ import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { layout, radius, spacing, styled, tabularNums, theme, typography } from '@/design-system';
+import { AchievementCard } from '@/components/achievements/AchievementCard';
 import {
-  layout,
-  radius,
-  spacing,
-  styled,
-  theme,
-  typography,
-} from '@/design-system';
-import { TieredAchievementCard } from '@/components/TieredAchievementCard';
-import { buildTieredAchievements } from '@/data/achievementTiers';
-import { EmptyState } from '@/components/EmptyState';
-import { ChevronLeftIcon, TrophyIcon } from '@/components/icons/Icons';
-import { achievements as seedAchievements } from '@/data/achievements';
+  ACHIEVEMENT_GROUPS,
+  TIERS,
+  TIER_COLORS,
+  TIER_LABEL,
+  resolveAchievement,
+} from '@/data/achievementTiers';
+import { ChevronLeftIcon } from '@/components/icons/Icons';
+import { achievements as catalog } from '@/data/achievements';
 import { AchievementCategory } from '@/types';
 import { achievementsService } from '@/api';
 import { useApiData } from '@/api/useApiData';
 import { ScreenLoader } from '@/components/ScreenLoader';
 
 type Filter = 'all' | AchievementCategory;
+
+const TABS: { id: Filter; label: string }[] = [{ id: 'all', label: 'Todas' }, ...ACHIEVEMENT_GROUPS];
 
 export default function AchievementsScreen() {
   const [filter, setFilter] = useState<Filter>('all');
@@ -29,25 +29,18 @@ export default function AchievementsScreen() {
   // rota autenticada falhar, cai no catálogo público (progresso zerado).
   const { data: achievements, initialLoading } = useApiData(
     () => achievementsService.me().catch(() => achievementsService.catalog()),
-    seedAchievements,
+    catalog,
   );
 
-  /** As cinco trilhas, com o nível calculado a partir do progresso real. */
-  const tracks = useMemo(() => buildTieredAchievements(achievements), [achievements]);
+  const items = useMemo(() => achievements.map(resolveAchievement), [achievements]);
+  const earnedCount = items.filter((i) => i.earned).length;
 
-  const tabs = useMemo<{ id: Filter; label: string }[]>(
-    () => [
-      { id: 'all', label: 'Todas' },
-      ...tracks.map((t) => ({ id: t.category as Filter, label: t.title })),
-    ],
-    [tracks],
+  // A ordem é a do catálogo — a mesma de sempre, para cada conquista ter o seu
+  // lugar fixo e dar para achar de memória.
+  const visible = useMemo(
+    () => (filter === 'all' ? items : items.filter((i) => i.achievement.category === filter)),
+    [items, filter],
   );
-
-  /** Nível mais alto primeiro; dentro do mesmo nível, quem está mais perto. */
-  const visible = useMemo(() => {
-    const list = filter === 'all' ? tracks : tracks.filter((t) => t.category === filter);
-    return [...list].sort((a, b) => b.tierIndex - a.tierIndex || b.progress - a.progress);
-  }, [tracks, filter]);
 
   const header = (
     <View style={styles.header}>
@@ -55,12 +48,24 @@ export default function AchievementsScreen() {
         onPress={() => router.back()}
         hitSlop={8}
         style={({ pressed }) => [styles.backBtn, { opacity: pressed ? 0.75 : 1 }]}
+        accessibilityRole="button"
         accessibilityLabel="Voltar"
       >
         <ChevronLeftIcon size={22} color={theme.text.primary} />
       </Pressable>
-      <Text style={styles.title}>Conquistas</Text>
-      <Text style={styles.subtitle}>Cada trilha sobe de bronze a diamante.</Text>
+      <Text style={styles.title} accessibilityRole="header">Conquistas</Text>
+      <Text style={styles.subtitle}>
+        <Text style={styles.subtitleStrong}>{earnedCount}</Text> de {items.length} conquistadas.
+        Quase todas sobem de nível conforme você usa o noma.
+      </Text>
+      <View style={styles.legend}>
+        {TIERS.map((t) => (
+          <View key={t} style={styles.legendItem}>
+            <View style={[styles.legendDot, { backgroundColor: TIER_COLORS[t].dot }]} />
+            <Text style={styles.legendLabel}>{TIER_LABEL[t]}</Text>
+          </View>
+        ))}
+      </View>
     </View>
   );
 
@@ -78,41 +83,35 @@ export default function AchievementsScreen() {
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         {header}
 
-        {achievements.length > 0 && (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.chips}
-          >
-            {tabs.map((t) => {
-              const active = filter === t.id;
-              return (
-                <Pressable
-                  key={t.id}
-                  onPress={() => setFilter(t.id)}
-                  style={({ pressed }) => [
-                    styles.chip,
-                    active && styles.chipActive,
-                    { opacity: pressed ? 0.8 : 1 },
-                  ]}
-                >
-                  <Text style={[styles.chipLabel, active && styles.chipLabelActive]}>{t.label}</Text>
-                </Pressable>
-              );
-            })}
-          </ScrollView>
-        )}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.chips}
+        >
+          {TABS.map((t) => {
+            const active = filter === t.id;
+            return (
+              <Pressable
+                key={t.id}
+                onPress={() => setFilter(t.id)}
+                accessibilityRole="button"
+                accessibilityState={{ selected: active }}
+                style={({ pressed }) => [
+                  styles.chip,
+                  active && styles.chipActive,
+                  { opacity: pressed ? 0.8 : 1 },
+                ]}
+              >
+                <Text style={[styles.chipLabel, active && styles.chipLabelActive]}>{t.label}</Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
 
         <View style={styles.list}>
-          {visible.length === 0 ? (
-            <EmptyState
-              icon={<TrophyIcon size={26} color={theme.text.muted} />}
-              title="Nenhuma conquista ainda"
-              text="Avalie lugares para começar a desbloquear conquistas."
-            />
-          ) : (
-            visible.map((t) => <TieredAchievementCard key={t.category} item={t} />)
-          )}
+          {visible.map((item) => (
+            <AchievementCard key={item.achievement.id} item={item} />
+          ))}
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -120,10 +119,9 @@ export default function AchievementsScreen() {
 }
 
 const styles = styled((t) => ({
-  // Fundo um tom abaixo dos cards, que são brancos e sem borda.
   container: {
     flex: 1,
-    backgroundColor: t.bg.surface ?? t.bg.canvas,
+    backgroundColor: t.bg.canvas,
   },
   scroll: {
     paddingBottom: spacing['4xl'],
@@ -133,30 +131,47 @@ const styles = styled((t) => ({
     paddingTop: spacing.sm,
   },
   backBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+    width: 40,
+    height: 40,
+    marginLeft: -spacing.sm,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: t.bg.surface,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 6,
-    elevation: 2,
   },
   title: {
-    ...typography.bodyLg,
-    fontSize: 15,
-    lineHeight: 20,
-    textAlign: 'center',
-    color: t.accent.ink,
+    ...typography.h1,
+    color: t.text.primary,
+    marginTop: spacing.md,
   },
   subtitle: {
-    ...typography.bodyLg,
-    fontSize: 17,
+    ...typography.body,
     color: t.text.secondary,
     marginTop: spacing.xs,
+  },
+  subtitleStrong: {
+    ...tabularNums,
+    fontFamily: typography.bodyMedium.fontFamily,
+    fontWeight: '600',
+    color: t.text.primary,
+  },
+  legend: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: spacing.md,
+    marginTop: spacing.md,
+  },
+  legendItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  legendDot: {
+    width: 9,
+    height: 9,
+    borderRadius: 4.5,
+  },
+  legendLabel: {
+    ...typography.caption,
+    color: t.text.secondary,
   },
   chips: {
     gap: spacing.sm,
@@ -165,7 +180,7 @@ const styles = styled((t) => ({
     paddingBottom: spacing.lg,
   },
   chip: {
-    height: 40,
+    height: 36,
     paddingHorizontal: spacing.lg,
     borderRadius: radius.pill,
     alignItems: 'center',
@@ -177,15 +192,13 @@ const styles = styled((t) => ({
   },
   chipLabel: {
     ...typography.body,
-    fontSize: 15,
     color: t.text.secondary,
   },
   chipLabelActive: {
     color: t.text.onAccent,
-    fontWeight: '400',
   },
   list: {
-    gap: spacing.md,
+    gap: spacing.lg,
     paddingHorizontal: layout.screenPaddingH,
   },
 }));

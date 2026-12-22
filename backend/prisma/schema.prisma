@@ -91,11 +91,11 @@ enum CoverImageType {
 }
 
 enum AchievementCategory {
-  exploration
-  reviews
-  cuisine
-  bars
-  consistency
+  review
+  explore
+  occasion
+  social
+  time
 }
 
 // ----------------------------------------------------------------------------

@@ -8,7 +8,7 @@
  * Uso: npm run db:seed:achievements
  */
 import { PrismaClient } from '@prisma/client';
-import { ACHIEVEMENTS } from '../src/achievements/achievement-catalog';
+import { ACHIEVEMENTS, maxTarget } from '../src/achievements/achievement-catalog';
 
 const prisma = new PrismaClient();
 
@@ -23,14 +23,14 @@ async function main() {
         title: achievement.title,
         description: achievement.description,
         icon: achievement.icon,
-        targetProgress: achievement.targetProgress,
+        targetProgress: maxTarget(achievement),
         category: achievement.category,
       },
       update: {
         title: achievement.title,
         description: achievement.description,
         icon: achievement.icon,
-        targetProgress: achievement.targetProgress,
+        targetProgress: maxTarget(achievement),
         category: achievement.category,
       },
     });

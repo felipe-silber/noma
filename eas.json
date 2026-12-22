@@ -14,7 +14,7 @@
     },
     "preview": {
       "distribution": "internal",
-      "environment": "preview",
+      "environment": "production",
       "ios": {
         "simulator": false
       }

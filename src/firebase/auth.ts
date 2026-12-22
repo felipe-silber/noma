@@ -30,12 +30,19 @@ const MESSAGES: Record<string, string> = {
   'auth/weak-password': 'A senha deve ter ao menos 6 caracteres.',
   'auth/too-many-requests': 'Muitas tentativas. Tente novamente em alguns minutos.',
   'auth/network-request-failed': 'Sem conexão com o servidor de autenticação.',
+  'auth/operation-not-allowed': 'Cadastro por email está desativado no Firebase (Authentication → Sign-in method).',
+  'auth/missing-password': 'Digite uma senha.',
+  'auth/invalid-api-key': 'Chave do Firebase inválida. Confira o .env.',
+  'auth/api-key-not-valid.-please-pass-a-valid-api-key.': 'Chave do Firebase inválida. Confira o .env.',
+  'auth/configuration-not-found': 'Firebase Authentication não está ativado neste projeto.',
+  'auth/internal-error': 'Erro interno do Firebase. Tente novamente.',
   'auth/requires-recent-login': 'Por segurança, entre de novo antes de apagar a conta.',
 };
 
 function toAuthError(err: unknown): AuthError {
   const code = (err as { code?: string })?.code ?? '';
-  return new AuthError(MESSAGES[code] ?? 'Não foi possível entrar. Tente novamente.');
+  if (!MESSAGES[code]) console.warn('[auth] erro não mapeado:', code, err);
+  return new AuthError(MESSAGES[code] ?? `Não foi possível entrar (${code || 'erro desconhecido'}).`);
 }
 
 function requireAuth() {

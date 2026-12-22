@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { Avatar } from './Avatar';
 import { CompactReviewCard } from './CompactReviewCard';
 import { RatingHistogram } from './RatingHistogram';
-import { TieredAchievementCard } from './TieredAchievementCard';
+import { AchievementTile } from './achievements/AchievementCard';
 import { PlaceImage } from './RestaurantImage';
 import {
   CameraIcon,
@@ -29,7 +29,7 @@ import {
   theme,
   typography,
 } from '@/design-system';
-import { buildTieredAchievements } from '@/data/achievementTiers';
+import { compareByProgress, resolveAchievement } from '@/data/achievementTiers';
 import { listCoverImage } from '@/data/lists';
 import type { Achievement, Place, PlaceList, Review, User, UserStats } from '@/types';
 import { categoryLabel, cuisineLabel } from '@/utils/format';
@@ -88,12 +88,9 @@ export function ProfileBody({
   const visits = React.useMemo(() => visitMap(reviews), [reviews]);
   const visibleFavorites = favorites.slice(0, MAX_FAVORITES);
 
-  // As cinco trilhas, as de nível mais alto primeiro — a prévia mostra quatro.
+  // As de nível mais alto primeiro — a prévia mostra quatro.
   const achievementPreview = React.useMemo(
-    () =>
-      buildTieredAchievements(achievements)
-        .sort((a, b) => b.tierIndex - a.tierIndex || b.progress - a.progress)
-        .slice(0, 4),
+    () => achievements.map(resolveAchievement).sort(compareByProgress).slice(0, 4),
     [achievements],
   );
 
@@ -252,10 +249,10 @@ export function ProfileBody({
             }
           />
         ) : (
-          <View style={styles.grid}>
+          <View style={styles.achievementRow}>
             {achievementPreview.map((a) => (
-              <View key={a.category} style={styles.gridCell}>
-                <TieredAchievementCard item={a} tile />
+              <View key={a.achievement.id} style={styles.achievementCell}>
+                <AchievementTile item={a} />
               </View>
             ))}
           </View>
@@ -547,14 +544,14 @@ const styles = styled((t) => ({
     backgroundColor: t.accent.subtle,
   },
 
-  grid: {
+  // Quatro conquistas lado a lado: a ilustração quadrada pede pouca largura.
+  achievementRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     gap: spacing.md,
   },
-  gridCell: {
-    width: '48%',
-    flexGrow: 1,
+  achievementCell: {
+    flex: 1,
+    minWidth: 0,
   },
 
   favStrip: {

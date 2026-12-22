@@ -1,5 +1,6 @@
 /* eslint-disable no-console */
 import { PrismaClient, Prisma } from '@prisma/client';
+import { ACHIEVEMENTS, maxTarget } from '../src/achievements/achievement-catalog';
 import * as bcrypt from 'bcrypt';
 import { buildAliases, normalizeName } from '../src/places/normalize';
 
@@ -160,18 +161,17 @@ const collections = [
   { id: 'c_006', userId: 'u_005', title: 'Brasileiros que valem a viagem', description: 'Da Amazônia ao interior, sabores que contam histórias.', coverImageUrl: 'https://images.unsplash.com/photo-1544025162-d76694265947?w=1200', likesCount: 176, placeIds: ['p_002', 'p_008', 'p_013'] },
 ];
 
-const achievements = [
-  { key: 'a_explorer_sp', title: 'Explorador de São Paulo', description: 'Visite lugares diferentes pela cidade.', icon: '🧭', targetProgress: 20, category: 'exploration', currentProgress: 12, isUnlocked: false },
-  { key: 'a_bar_critic', title: 'Crítico de Bares', description: 'Avalie bares pela cidade.', icon: '🍸', targetProgress: 10, category: 'bars', currentProgress: 6, isUnlocked: false },
-  { key: 'a_japanese_expert', title: 'Especialista em Japonês', description: 'Avalie restaurantes japoneses.', icon: '🍣', targetProgress: 8, category: 'cuisine', currentProgress: 4, isUnlocked: false },
-  { key: 'a_top_reviewer', title: 'Top Reviewer', description: 'Publique reviews na comunidade.', icon: '⭐', targetProgress: 30, category: 'reviews', currentProgress: 18, isUnlocked: false },
-  { key: 'a_consistent_gourmet', title: 'Gourmet Consistente', description: 'Publique reviews por meses seguidos.', icon: '📅', targetProgress: 5, category: 'consistency', currentProgress: 3, isUnlocked: false },
-  { key: 'a_first_review', title: 'Primeira Mordida', description: 'Publique seu primeiro review.', icon: '🍽️', targetProgress: 1, category: 'reviews', currentProgress: 1, isUnlocked: true, unlockedAt: '2025-03-14' },
-  { key: 'a_early_adopter', title: 'Membro Fundador', description: 'Está no noma desde o lançamento.', icon: '🌱', targetProgress: 1, category: 'consistency', currentProgress: 1, isUnlocked: true, unlockedAt: '2025-03-12' },
-  { key: 'a_wine_lover', title: 'Apreciador de Vinhos', description: 'Avalie wine bars da cidade.', icon: '🍷', targetProgress: 5, category: 'bars', currentProgress: 5, isUnlocked: true, unlockedAt: '2026-03-21' },
-  { key: 'a_neighborhood_hopper', title: 'Andarilho dos Bairros', description: 'Avalie lugares em bairros diferentes.', icon: '📍', targetProgress: 12, category: 'exploration', currentProgress: 7, isUnlocked: false },
-  { key: 'a_brazilian_soul', title: 'Alma Brasileira', description: 'Avalie restaurantes de cozinha brasileira.', icon: '🇧🇷', targetProgress: 15, category: 'cuisine', currentProgress: 9, isUnlocked: false },
-];
+// O catálogo de conquistas vem do código (achievement-catalog.ts); aqui só o
+// progresso de exemplo do usuário atual.
+const achievementProgress: Record<string, number> = {
+  first_bite: 1,
+  critic: 18,
+  photographer: 34,
+  explorer: 12,
+  palate: 6,
+  bohemian: 7,
+  full_table: 4,
+};
 
 const categories = [
   { slug: 'japones', name: 'Japonês', emoji: '🍣', imageUrl: 'https://images.unsplash.com/photo-1579871494447-9811cf80d66c?w=800', cuisines: ['japonesa', 'asiatica'], categories: [] },
@@ -334,25 +334,27 @@ async function main() {
   }
 
   console.log('🏆 Criando conquistas...');
-  for (const a of achievements) {
+  for (const def of ACHIEVEMENTS) {
     const created = await prisma.achievement.create({
       data: {
-        key: a.key,
-        title: a.title,
-        description: a.description,
-        icon: a.icon,
-        targetProgress: a.targetProgress,
-        category: a.category as any,
+        key: def.key,
+        title: def.title,
+        description: def.description,
+        icon: def.icon,
+        targetProgress: maxTarget(def),
+        category: def.category,
       },
     });
     // progresso para o usuário atual (u_001)
+    const currentProgress = achievementProgress[def.key] ?? 0;
+    const isUnlocked = currentProgress >= def.tiers[0];
     await prisma.userAchievement.create({
       data: {
         userId: 'u_001',
         achievementId: created.id,
-        currentProgress: a.currentProgress,
-        isUnlocked: a.isUnlocked,
-        unlockedAt: a.unlockedAt ? new Date(a.unlockedAt) : null,
+        currentProgress,
+        isUnlocked,
+        unlockedAt: isUnlocked ? new Date('2025-03-14') : null,
       },
     });
   }

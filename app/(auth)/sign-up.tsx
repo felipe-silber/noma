@@ -1,8 +1,6 @@
 import React, { useState } from 'react';
 import {
   Keyboard,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -11,7 +9,7 @@ import {
   View,
 } from 'react-native';
 import { router } from 'expo-router';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   layout,
   radius,
@@ -23,6 +21,7 @@ import {
 import { Button } from '@/components/Button';
 import { ArrowLeftIcon, EyeIcon, EyeOffIcon } from '@/components/icons/Icons';
 import { useApp } from '@/store/AppContext';
+import { useKeyboardInset } from '@/utils/useKeyboardInset';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const USERNAME_RE = /^[a-zA-Z0-9._]+$/;
@@ -30,8 +29,7 @@ const USERNAME_RE = /^[a-zA-Z0-9._]+$/;
 const TOTAL_STEPS = 3;
 
 export default function SignUpScreen() {
-  const insets = useSafeAreaInsets();
-  const [keyboardOffset, setKeyboardOffset] = useState(0);
+  const keyboardInset = useKeyboardInset();
   const { signUp } = useApp();
   const [step, setStep] = useState(1);
   const [email, setEmail] = useState('');
@@ -101,10 +99,7 @@ export default function SignUpScreen() {
         <View style={[styles.progressFill, { width: `${(step / TOTAL_STEPS) * 100}%` }]} />
       </View>
 
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={styles.flex}
-      >
+      <View style={[styles.flex, { paddingBottom: keyboardInset }]}>
         <View style={styles.body}>
           {step === 1 && (
             <View style={styles.stepBlock}>
@@ -165,7 +160,7 @@ export default function SignUpScreen() {
 
           {step === 3 && (
             <View style={styles.stepBlock}>
-              <Text style={styles.title}>Escolha seu @usuário</Text>
+              <Text style={styles.title}>Escolha seu usuário</Text>
               <Text style={styles.subtitle}>É assim que seus amigos vão te encontrar.</Text>
               <View style={[styles.usernameWrap, !!error && styles.inputError]}>
                 <Text style={styles.at}>@</Text>
@@ -197,7 +192,7 @@ export default function SignUpScreen() {
             fullWidth
           />
         </View>
-      </KeyboardAvoidingView>
+      </View>
       </View>
       </TouchableWithoutFeedback>
     </SafeAreaView>

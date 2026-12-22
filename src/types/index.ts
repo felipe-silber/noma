@@ -105,12 +105,7 @@ export interface Badge {
   icon: string;
 }
 
-export type AchievementCategory =
-  | 'exploration'
-  | 'reviews'
-  | 'cuisine'
-  | 'bars'
-  | 'consistency';
+export type AchievementCategory = 'review' | 'explore' | 'occasion' | 'social' | 'time';
 
 export interface Achievement {
   id: string;
@@ -120,6 +115,8 @@ export interface Achievement {
   isUnlocked: boolean;
   currentProgress: number;
   targetProgress: number;
+  /** Meta de cada nível (bronze → platina). Um item só = conquista única. */
+  tiers?: number[];
   unlockedAt?: string;
   category: AchievementCategory;
 }
