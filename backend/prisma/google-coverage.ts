@@ -38,6 +38,7 @@ import { AppModule } from '../src/app.module';
 import { PlaceEnrichmentService } from '../src/places/place-enrichment.service';
 import { PlacesAdminService } from '../src/places/places-admin.service';
 import { PrismaService } from '../src/prisma/prisma.service';
+import { readFileSync } from 'node:fs';
 import { PlacesUnavailableError } from '../src/places/google/places-provider';
 import { GOOGLE_PHOTO_DISTRICTS } from '../src/places/google/photo-policy';
 
@@ -64,6 +65,8 @@ function parseArgs() {
     offset: Number(value('--offset') ?? 0),
     /** Só lugares criados a partir desta data (ISO) — para varrer apenas o que acabou de entrar. */
     since: value('--since'),
+    /** Só estes ids (JSON com lista de ids) — para varrer apenas o que acabou de ser revinculado. */
+    idsFile: value('--ids-file'),
     /** Distritos a pular, separados por vírgula (ex.: os que já foram varridos). */
     except: (value('--except') ?? '').split(',').map((s) => s.trim()).filter(Boolean),
   };
@@ -183,7 +186,13 @@ async function main() {
   if (args.task === 'closure') {
     const districts = districtsOf(args);
     if (!districts) throw new Error('closure exige --district "Nome" ou --region zona-oeste');
-    const places = await enrichment.closureQueue(districts, args.limit, args.offset, args.since ? new Date(args.since) : undefined);
+    const places = await enrichment.closureQueue(
+      districts,
+      args.limit,
+      args.offset,
+      args.since ? new Date(args.since) : undefined,
+      args.idsFile ? (JSON.parse(readFileSync(args.idsFile, 'utf8')) as string[]) : undefined,
+    );
     console.log(
       `Varredura de fechados em ${districts.length} distrito(s): ${places.length} lugares vinculados (PAGO, ${args.apply ? 'GRAVANDO' : 'dry-run'}).`,
     );

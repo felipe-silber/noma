@@ -25,6 +25,8 @@
     "db:google": "ts-node prisma/google-coverage.ts",
     "db:discover": "ts-node prisma/discover-missing.ts",
     "db:clean:non-food": "ts-node prisma/clean-non-food.ts",
+    "db:dedupe": "ts-node prisma/dedupe-places.ts",
+    "db:audit-links": "ts-node prisma/audit-links.ts",
     "db:seed:test-reviews": "ts-node prisma/seed-test-reviews.ts",
     "db:demo": "ts-node prisma/seed-demo.ts",
     "migrate:deploy": "prisma migrate deploy"

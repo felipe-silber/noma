@@ -45,8 +45,11 @@ export function showcaseWhere(): Prisma.PlaceWhereInput {
 /**
  * Filtro da busca. Mais permissivo que a vitrine de propósito — quem digita o
  * nome de um lugar quer achar aquele lugar, mesmo que ele seja obscuro. Só o
- * que fechou de vez fica de fora; fechado temporariamente continua achável.
+ * que fechou de vez e as duplicatas ficam de fora; fechado temporariamente
+ * continua achável.
  */
 export function searchableWhere(): Prisma.PlaceWhereInput {
-  return { NOT: { hiddenReason: 'closed_permanently' } };
+  // Duplicata também some da busca: o lugar verdadeiro é o outro, e achar os dois
+  // era o mesmo problema dos dois pinos empilhados.
+  return { NOT: { hiddenReason: { in: ['closed_permanently', 'duplicate'] } } };
 }

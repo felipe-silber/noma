@@ -32,12 +32,29 @@ const EVENT_KEEP =
  */
 const DISTRIBUTOR = /\b(distribuidora|atacadista|atacado|congelados|revenda)\b/i;
 
+/**
+ * Redes de supermercado. O Overture as classifica como "restaurant" (St Marche
+ * vem como restaurante comum), então nenhuma categoria as separa: só o nome.
+ * Casa só quando o nome COMEÇA pela rede, e a pista de comida ainda protege
+ * ("Café Pão de Açúcar", "Açaí Zona Sul" ficam). Lista curta e de redes
+ * grandes, de propósito: nome genérico de mercado de bairro não entra aqui.
+ */
+const SUPERMARKET_CHAIN =
+  /^\s*(st\.?\s?marche|p[aã]o de a[cç][uú]car|carrefour|assa[ií]|atacad[aã]o|hirota|oba hortifruti|zona sul|sonda|casa santa luzia|big bompre[cç]o|mambo|makro|sam'?s club|extra (hiper|super|mercado)|dia (supermercado|%|mercado)|hortifruti|hiper ?mercado|atacarejo)\b/i;
+
+/** Lugar de comer dentro de uma loja de rede: "Pão de Açúcar Café". */
+const CHAIN_FOOD_VENUE = /(caf[eé]|restaurante|\bbar\b|lanchonete|padaria|pizz|sushi|burger|a[cç]a[ií]|sorvet|doceria|confeit)/i;
+
 /** Distribuidora que também é lugar de comer ("Congelados e Galeteria"). */
 const DISTRIBUTOR_KEEP = /(restaurante|galeteria|lanchonete|bar\b|caf[eé]|pizz|churrasc|rotisser)/i;
 
 /** `true` quando o nome indica claramente que não é um lugar de comer ou beber. */
 export function looksNotFood(name: string): boolean {
   if (DISTRIBUTOR.test(name) && !DISTRIBUTOR_KEEP.test(name)) return true;
+  // A rede no começo do nome basta; só "<rede> Café", "<rede> Restaurante" etc.
+  // (um lugar de comer dentro da loja) escapa. FOOD_HINT não serve aqui: "pão"
+  // e "food" aparecem no próprio nome das redes ("Pão de Açúcar").
+  if (SUPERMARKET_CHAIN.test(name) && !CHAIN_FOOD_VENUE.test(name)) return true;
   if (EVENT_SERVICE.test(name) && !EVENT_KEEP.test(name)) return true;
   return OTHER_BUSINESS.test(name) && !FOOD_HINT.test(name);
 }

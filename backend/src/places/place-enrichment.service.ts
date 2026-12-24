@@ -44,6 +44,8 @@ const PURGE_AFTER_DAYS = 30;
  * outro estabelecimento, e ninguém percebe.
  */
 const LOOSE_MATCH_MAX_METERS = 400;
+/** Raio da busca normal: o ponto do Overture pode estar a uma ou duas quadras do prédio. */
+const NORMAL_MATCH_RADIUS_METERS = 350;
 
 @Injectable()
 export class PlaceEnrichmentService {
@@ -93,10 +95,14 @@ export class PlaceEnrichmentService {
 
     // `null` aqui significa "procurei e não achou". Indisponibilidade sobe
     // como exceção e não deve deixar marca nenhuma no lugar.
+    // Na passada normal o endereço do catálogo é bom: o lugar só pode estar a
+    // poucas quadras do ponto (restrição). Na frouxa, o endereço é suspeito, e
+    // a busca é ampla e conferida depois por `isSameSpot`.
     const placeId = await this.provider.findPlaceId(query, {
       latitude: place.latitude,
       longitude: place.longitude,
-      radiusMeters: options.loose ? 1500 : 500,
+      radiusMeters: options.loose ? 1500 : NORMAL_MATCH_RADIUS_METERS,
+      restrict: !options.loose,
     });
 
     if (placeId && options.loose && !(await this.isSameSpot(place, placeId))) {
@@ -191,12 +197,13 @@ export class PlaceEnrichmentService {
    * visíveis (ou já escondidos por nós) — o `closureUpdate` só mexe no que nós
    * mesmos concluímos. Quem tem review/lista/salvo vai primeiro.
    */
-  async closureQueue(districts: string[], limit: number, skip = 0, since?: Date): Promise<Place[]> {
+  async closureQueue(districts: string[], limit: number, skip = 0, since?: Date, ids?: string[]): Promise<Place[]> {
     return this.prisma.place.findMany({
       where: {
         district: { in: districts },
         googlePlaceId: { not: null },
         ...(since ? { createdAt: { gte: since } } : {}),
+        ...(ids ? { id: { in: ids } } : {}),
       },
       orderBy: [{ totalReviews: 'desc' }, { id: 'asc' }],
       skip,

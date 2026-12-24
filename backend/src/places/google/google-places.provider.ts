@@ -154,18 +154,41 @@ export class GooglePlacesProvider implements PlacesProvider {
 
   async findPlaceId(
     query: string,
-    bias?: { latitude: number; longitude: number; radiusMeters?: number },
+    bias?: { latitude: number; longitude: number; radiusMeters?: number; restrict?: boolean },
   ): Promise<string | null> {
     if (!this.enabled || query.trim().length < 3) return null;
 
-    return this.once(`findid:${query.toLowerCase()}`, DETAILS_CACHE_MS, async () => {
+    // A posição entra na chave: "Mercatto Santo Antônio" existe em vários
+    // pontos da cidade, e um cache só pelo texto devolvia o mesmo `place_id`
+    // para todos durante a janela de cache.
+    const where = bias
+      ? `${bias.latitude.toFixed(4)},${bias.longitude.toFixed(4)},${bias.radiusMeters ?? 500},${bias.restrict ? 'r' : 'b'}`
+      : '-';
+    return this.once(`findid:${query.toLowerCase()}:${where}`, DETAILS_CACHE_MS, async () => {
       const body: Record<string, unknown> = {
         textQuery: query,
         languageCode: this.languageCode,
         regionCode: this.regionCode,
         maxResultCount: 1,
       };
-      if (bias) {
+      if (bias && bias.restrict) {
+        /*
+         * RESTRIÇÃO, não preferência: o Google só devolve lugar dentro do
+         * retângulo. `locationBias` era só uma sugestão de ordenação, e um
+         * homônimo famoso a quilômetros (ou a outra cidade) ganhava do lugar
+         * certo — ~13% dos vínculos da Zona Oeste estavam a mais de 500 m, e
+         * alguns a centenas de quilômetros. A restrição só aceita retângulo.
+         */
+        const radius = bias.radiusMeters ?? 350;
+        const dLat = radius / 111320;
+        const dLng = radius / (111320 * Math.max(Math.cos((bias.latitude * Math.PI) / 180), 0.01));
+        body.locationRestriction = {
+          rectangle: {
+            low: { latitude: bias.latitude - dLat, longitude: bias.longitude - dLng },
+            high: { latitude: bias.latitude + dLat, longitude: bias.longitude + dLng },
+          },
+        };
+      } else if (bias) {
         body.locationBias = {
           circle: {
             center: { latitude: bias.latitude, longitude: bias.longitude },

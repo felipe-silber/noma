@@ -91,7 +91,7 @@ export interface PlacesProvider {
    */
   findPlaceId(
     query: string,
-    bias?: { latitude: number; longitude: number; radiusMeters?: number },
+    bias?: { latitude: number; longitude: number; radiusMeters?: number; restrict?: boolean },
   ): Promise<string | null>;
 
   /**
