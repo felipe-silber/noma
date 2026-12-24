@@ -2,7 +2,7 @@
  * Estabelecimento: capa com contador de fotos e "Aberto até", nome, cozinha ·
  * bairro · preço, nota no noma, amigos que foram, SÓ os botões Rota e Ligar,
  * "O que a comunidade diz", 2 avaliações + Ver todas, fotos da comunidade e
- * informações. Barra fixa: Avaliar este lugar + coração. Salvar abre a sheet
+ * informações. Barra fixa: Avaliar este lugar. Salvar abre a sheet
  * Salvar-Lista.
  *
  * Mapa: esta tela mostra foto e horário do Google, que não podem aparecer ao
@@ -74,7 +74,7 @@ export default function PlaceScreen() {
   const placeId = id ?? '';
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const { isSaved, isFavorite, toggleFavorite, lists } = useApp();
+  const { isSaved, lists } = useApp();
   const [saveOpen, setSaveOpen] = useState(false);
   const [photoIndex, setPhotoIndex] = useState(0);
   const [hoursOpen, setHoursOpen] = useState(false);
@@ -128,7 +128,6 @@ export default function PlaceScreen() {
   const savedBy = (place.friendsSavedIds ?? []).map((id) => runtimeUser(id)).filter((u): u is User => !!u);
   const rating = place.averageOverallRating || place.rating;
   const saved = isSaved(place.id) || lists.some((l) => l.placeIds.includes(place.id));
-  const fav = isFavorite(place.id);
 
   // Capa: foto do Google (com crédito) quando veio; depois as fotos próprias.
   const heroPhotos: { uri: string; google?: boolean }[] = [
@@ -460,15 +459,6 @@ export default function PlaceScreen() {
       {/* Barra fixa */}
       <Glass variant="light" radius={32} style={[styles.bar, { bottom: Math.max(insets.bottom - 10, 14) }]}>
         <PrimaryButton label="Avaliar este lugar" icon="plus" height={52} onPress={goReview} style={styles.flex1} />
-        <Pressable
-          onPress={() => toggleFavorite(place.id)}
-          accessibilityRole="button"
-          accessibilityLabel={fav ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
-          accessibilityState={{ selected: fav }}
-          style={styles.heart}
-        >
-          <Icon name="heart" size={22} color={colors.brand} fill={fav ? colors.brand : 'none'} />
-        </Pressable>
       </Glass>
 
       <SaveToListSheet place={place} visible={saveOpen} onClose={() => setSaveOpen(false)} />
@@ -612,5 +602,4 @@ const styles = StyleSheet.create({
   credits: { fontFamily: fonts.body, fontSize: 11, lineHeight: 16, color: colors.inkMuted },
   top: { position: 'absolute', left: 16, right: 16, top: 0, flexDirection: 'row', justifyContent: 'space-between' },
   bar: { position: 'absolute', left: 16, right: 16, height: 64, padding: 6, flexDirection: 'row', alignItems: 'center', gap: 6 },
-  heart: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
 });

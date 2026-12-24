@@ -17,6 +17,8 @@ import { NEARBY_DELTA, SAO_PAULO, clusterPlaces, type MapItem } from './clusteri
 
 /** Quanto tempo um toque no pino ainda "protege" a seleção do evento do mapa. */
 const MARKER_PRESS_WINDOW_MS = 1500;
+/** Dois eventos do mesmo pino dentro deste prazo são o mesmo toque. */
+const DUPLICATE_PRESS_MS = 800;
 
 export interface ExploreMapHandle {
   /** Desliza até o ponto preservando o zoom atual. */
@@ -173,11 +175,19 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
     return byId;
   }, [items]);
 
+  // Um só toque chega por até quatro caminhos (ver acima). O mesmo pino dentro
+  // desta janela é o mesmo toque: sem isto, onde `onSelect` navega (o mapa da
+  // lista abre a página do lugar), um toque empilhava a página 3 ou 4 vezes e
+  // era preciso voltar o mesmo tanto.
+  const lastHandled = useRef({ key: '', at: 0 });
+
   const pressItem = useCallback(
     (item: MapItem | undefined) => {
       if (!item) return;
       lastMarkerPress.current = Date.now();
       const key = item.type === 'cluster' ? `c:${item.id}` : item.place.id;
+      if (lastHandled.current.key === key && Date.now() - lastHandled.current.at < DUPLICATE_PRESS_MS) return;
+      lastHandled.current = { key, at: Date.now() };
       if (item.type === 'cluster') focus(item.coordinate, item.zoomTo);
       else onSelect(item.place);
       requestAnimationFrame(() => markerRefs.current.get(key)?.hideCallout());

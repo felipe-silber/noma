@@ -153,6 +153,12 @@ function Row({
 
   const drag = useMemo(() => {
     const pan = Gesture.Pan()
+      // Segurar a alça antes de arrastar. Sem isto o arraste concorre com a
+      // rolagem logo no primeiro movimento, e a rolagem vence (o
+      // `blocksExternalGesture` abaixo não alcança o ScrollView do gesture
+      // handler 3): a linha não saía do lugar. Com o toque parado por um
+      // instante o arraste ativa primeiro, e a rolagem é cancelada.
+      .activateAfterLongPress(LONG_PRESS_MS)
       .onStart(() => {
         runOnJS(startDrag)(activateRef.current, live.current.index);
       })
@@ -205,6 +211,9 @@ function Row({
 }
 
 /** Fora do worklet: `Haptics` e `setState` não rodam na thread de UI. */
+/** Tempo segurando a alça até o arraste começar. */
+const LONG_PRESS_MS = 180;
+
 function startDrag(activate: (i: number) => void, index: number) {
   activate(index);
   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});

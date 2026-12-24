@@ -32,11 +32,10 @@ export function SaveToListSheet({
   onClose: () => void;
 }) {
   const { height } = useWindowDimensions();
-  const { saved, isSaved, toggleSaved, removeSaved, isFavorite, toggleFavorite, user, lists, setListPlace } = useApp();
+  const { saved, isSaved, toggleSaved, removeSaved, lists, setListPlace } = useApp();
 
   const wantCount = saved.filter((s) => s.listType === 'want_to_go').length;
   const wantOn = isSaved(place.id, 'want_to_go');
-  const favOn = isFavorite(place.id);
 
   const rows: Row[] = [
     {
@@ -46,14 +45,6 @@ export function SaveToListSheet({
       sub: `Lista padrão · ${wantCount} ${wantCount === 1 ? 'lugar' : 'lugares'}`,
       on: wantOn,
       toggle: () => (wantOn ? removeSaved(place.id) : toggleSaved(place.id, 'want_to_go')),
-    },
-    {
-      key: 'fav',
-      icon: 'heart',
-      title: 'Favoritos',
-      sub: `${user.favoritePlaces.length} ${user.favoritePlaces.length === 1 ? 'lugar' : 'lugares'}`,
-      on: favOn,
-      toggle: () => toggleFavorite(place.id),
     },
     ...lists.map<Row>((l) => {
       const on = l.placeIds.includes(place.id);

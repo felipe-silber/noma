@@ -38,6 +38,27 @@ export const DESIGN_CATEGORIES: DesignCategory[] = [
   { key: 'vegetariano', label: 'Vegetariano', icon: 'egg', match: (p) => has(p, 'vegetariana') || name(p, /vegan|veget/) },
 ];
 
+/**
+ * A categoria do Explorar que representa uma cozinha, para dar a ela o mesmo
+ * ícone e a mesma cor. Cozinhas sem categoria própria (brasileira, mexicana,
+ * peruana...) usam a "Contemporânea", a mais genérica.
+ */
+const CUISINE_CATEGORY: Record<string, DesignCategoryKey> = {
+  japonesa: 'japones',
+  italiana: 'italiana',
+  vegetariana: 'vegetariano',
+  vinhos: 'vinhos',
+  mediterranea: 'arabe',
+  francesa: 'contemporanea',
+  contemporanea: 'contemporanea',
+  cervejaria: 'bares',
+  coqueteis: 'bares',
+};
+
+export function categoryForCuisine(cuisine: string): DesignCategory {
+  return categoryByKey(CUISINE_CATEGORY[cuisine] ?? 'contemporanea') as DesignCategory;
+}
+
 /** As 8 que aparecem na grade do Explorar. */
 export const EXPLORE_GRID: DesignCategoryKey[] = ['bares', 'japones', 'pizza', 'cafes', 'brunch', 'hamburguer', 'doces', 'vinhos'];
 

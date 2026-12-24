@@ -271,7 +271,7 @@ export default function ListEditorScreen() {
           <View style={styles.block}>
             <View style={styles.rowBetween}>
               <Label>Lugares · {places.length}</Label>
-              {places.length > 1 ? <Text style={styles.hintSmall}>Arraste para ordenar</Text> : null}
+              {places.length > 1 ? <Text style={styles.hintSmall}>Segure e arraste para ordenar</Text> : null}
             </View>
             {places.length > 0 ? (
               <View style={styles.card}>

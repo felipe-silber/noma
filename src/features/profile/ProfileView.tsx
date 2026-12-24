@@ -15,6 +15,8 @@ import { AchievementArt } from '@/components/achievements/AchievementArt';
 import { TIER_LABEL, compareByProgress, resolveAchievement, type AchievementProgress } from '@/data/achievementTiers';
 import { listMeta } from '@/features/lists/listMeta';
 import type { Achievement, Place, PlaceList, Review, User, UserStats } from '@/types';
+import { CategoryIcon } from '@/features/explore/CategoryTile';
+import { categoryForCuisine } from '@/features/explore/designCategories';
 import { cuisineLabel } from '@/utils/format';
 import { colors, fonts, tiers } from '@/theme';
 import {
@@ -61,16 +63,17 @@ export function ProfileView(p: ProfileViewProps) {
   const insets = useSafeAreaInsets();
   const { user, isMe } = p;
 
+  // A cozinha e o rótulo: a cozinha dá o ícone e a cor (as mesmas do Explorar).
   const favoriteCuisine = useMemo(() => {
     const top = p.stats.topCuisines?.[0]?.cuisine;
-    if (top) return cuisineLabel(top);
+    if (top) return { type: top as string, label: cuisineLabel(top) };
     const counts = new Map<string, number>();
     for (const r of p.reviews) {
       const c = r.place?.cuisine?.[0];
       if (c) counts.set(c, (counts.get(c) ?? 0) + 1);
     }
     const best = [...counts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
-    return best ? cuisineLabel(best as never) : null;
+    return best ? { type: best, label: cuisineLabel(best as never) } : null;
   }, [p.stats.topCuisines, p.reviews]);
 
   const distribution = useMemo(() => {
@@ -232,12 +235,10 @@ export function ProfileView(p: ProfileViewProps) {
 
               {favoriteCuisine ? (
                 <Glass variant="light" radius={22} style={styles.statCard}>
-                  <View style={styles.cuisineIcon}>
-                    <Icon name="cloche" size={24} color={colors.brand} />
-                  </View>
+                  <CategoryIcon category={categoryForCuisine(favoriteCuisine.type)} size={52} iconSize={24} />
                   <View style={styles.flex1}>
                     <Text style={styles.statLabel}>Cozinha favorita</Text>
-                    <Text style={styles.cuisine}>{favoriteCuisine}</Text>
+                    <Text style={styles.cuisine}>{favoriteCuisine.label}</Text>
                   </View>
                 </Glass>
               ) : null}
@@ -248,12 +249,14 @@ export function ProfileView(p: ProfileViewProps) {
               <View style={styles.section}>
                 <SectionHeader
                   title="Lugares favoritos"
+                  // Favoritos só se mudam aqui: em "Editar" (até 4 lugares), não na página do lugar.
+                  action={isMe ? 'Editar ›' : undefined}
                   style={styles.pad}
                   onAction={() => router.push(isMe ? '/favorites' : { pathname: '/favorites', params: { userId: user.id } })}
                 />
                 {p.favorites.length === 0 ? (
                   <Text style={[styles.favEmpty, styles.pad]}>
-                    Toque no coração na página de um lugar para guardá-lo aqui.
+                    Escolha até 4 lugares para mostrar no seu perfil. Toque em “Editar” para adicionar.
                   </Text>
                 ) : (
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
@@ -472,7 +475,6 @@ const styles = StyleSheet.create({
   histEmpty: { height: 4, backgroundColor: colors.lineSoft },
   axis: { flexDirection: 'row', justifyContent: 'space-between' },
   axisText: { fontFamily: fonts.body, fontSize: 11, color: colors.inkMuted },
-  cuisineIcon: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.brandTint, alignItems: 'center', justifyContent: 'center' },
   cuisine: { marginTop: 3, fontFamily: fonts.heading, fontSize: 20, color: colors.ink },
   fav: { width: 140, gap: 4 },
   favPhoto: { width: 140, height: 170, marginBottom: 6 },
