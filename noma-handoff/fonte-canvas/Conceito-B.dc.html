@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Conceito B · Arco</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600&amp;family=Inter:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#5d1223}a:hover{color:#3e0b17}
+</style>
+</helmet>
+<div style="width: 960px; height: 680px; box-sizing: border-box; padding: 48px; background: #F7F0EA; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; justify-content: space-between; align-items: baseline">
+<h1 style="margin: 0; font-size: 14px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: {{accent}}">Conceito B · Arco</h1>
+<p style="margin: 0; font-size: 14px; color: #6b4a50">Um “n” em forma de porta de bar, com um ponto de lugar dentro</p>
+</div>
+<div style="height: 300px; border-radius: 20px; background: #FFFCF9; border: 1px solid #EADBD3; display: flex; align-items: center; justify-content: center; gap: 28px">
+<svg role="img" aria-label="Símbolo noma" viewBox="0 0 120 120" width="112" height="112" fill="none" stroke="{{accent}}" stroke-width="18" stroke-linecap="round">
+<path d="M28 100V56A32 32 0 0 1 92 56V100"></path>
+<circle cx="60" cy="82" r="11" fill="{{accent}}" stroke="none"></circle>
+</svg>
+<p style="margin: 0; font-family: Fraunces, Georgia, serif; font-weight: 600; font-size: 112px; line-height: 1; letter-spacing: -0.03em; color: {{accent}}; padding-bottom: 14px">noma</p>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; height: 200px">
+<div style="grid-column: span 2; border-radius: 20px; background: {{accent}}; display: flex; align-items: center; justify-content: center; gap: 18px">
+<svg role="img" aria-label="Símbolo noma em versão negativa" viewBox="0 0 120 120" width="68" height="68" fill="none" stroke="#F7F0EA" stroke-width="18" stroke-linecap="round">
+<path d="M28 100V56A32 32 0 0 1 92 56V100"></path>
+<circle cx="60" cy="82" r="11" fill="#F7F0EA" stroke="none"></circle>
+</svg>
+<p style="margin: 0; font-family: Fraunces, Georgia, serif; font-weight: 600; font-size: 68px; line-height: 1; letter-spacing: -0.03em; color: #F7F0EA; padding-bottom: 8px">noma</p>
+</div>
+<div style="border-radius: 20px; background: #EFE3DC; display: flex; align-items: center; justify-content: center; gap: 20px">
+<div style="width: 120px; height: 120px; border-radius: 28px; background: {{accent}}; display: flex; align-items: center; justify-content: center">
+<svg role="img" aria-label="Ícone do app" viewBox="0 0 120 120" width="80" height="80" fill="none" stroke="#F7F0EA" stroke-width="16" stroke-linecap="round">
+<path d="M28 100V56A32 32 0 0 1 92 56V100"></path>
+<circle cx="60" cy="82" r="11" fill="#F7F0EA" stroke="none"></circle>
+</svg>
+</div>
+<div style="width: 48px; height: 48px; border-radius: 12px; background: {{accent}}; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" viewBox="0 0 120 120" width="32" height="32" fill="none" stroke="#F7F0EA" stroke-width="20" stroke-linecap="round">
+<path d="M28 100V56A32 32 0 0 1 92 56V100"></path>
+<circle cx="60" cy="82" r="12" fill="#F7F0EA" stroke="none"></circle>
+</svg>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#5d1223","options":["#5d1223","#3e0b17","#7a1c30"]},"$preview":{"width":960,"height":680}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { accent: this.props.accent ?? '#5d1223' };
+  }
+}
+</script>
+</body>
+</html>

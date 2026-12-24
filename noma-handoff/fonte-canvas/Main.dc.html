@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Conceito A · Prato</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#5d1223}a:hover{color:#3e0b17}
+</style>
+</helmet>
+<div style="width: 960px; height: 680px; box-sizing: border-box; padding: 48px; background: #F7F0EA; font-family: Inter, system-ui, sans-serif; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; justify-content: space-between; align-items: baseline">
+<h1 style="margin: 0; font-size: 14px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: {{accent}}">Conceito A · Prato</h1>
+<p style="margin: 0; font-size: 14px; color: #6b4a50">O “o” visto de cima: um prato, uma taça, um ponto de encontro</p>
+</div>
+<div style="height: 300px; border-radius: 20px; background: #FFFCF9; border: 1px solid #EADBD3; display: flex; align-items: center; justify-content: center">
+<svg role="img" aria-label="noma" viewBox="0 36 582 120" width="460" height="95" fill="none" stroke="{{accent}}" stroke-width="22" stroke-linecap="round" stroke-linejoin="round">
+<path d="M20 51V140M20 91A40 40 0 0 1 100 91V140"></path>
+<circle cx="192.5" cy="95.5" r="44.5"></circle>
+<circle cx="192.5" cy="95.5" r="15" fill="{{accent}}" stroke="none"></circle>
+<path d="M285 51V140M285 86A35 35 0 0 1 355 86V140M355 86A35 35 0 0 1 425 86V140"></path>
+<circle cx="517.5" cy="95.5" r="44.5"></circle>
+<path d="M562 51V140"></path>
+</svg>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; height: 200px">
+<div style="grid-column: span 2; border-radius: 20px; background: {{accent}}; display: flex; align-items: center; justify-content: center">
+<svg role="img" aria-label="noma em versão negativa" viewBox="0 36 582 120" width="300" height="62" fill="none" stroke="#F7F0EA" stroke-width="22" stroke-linecap="round" stroke-linejoin="round">
+<path d="M20 51V140M20 91A40 40 0 0 1 100 91V140"></path>
+<circle cx="192.5" cy="95.5" r="44.5"></circle>
+<circle cx="192.5" cy="95.5" r="15" fill="#F7F0EA" stroke="none"></circle>
+<path d="M285 51V140M285 86A35 35 0 0 1 355 86V140M355 86A35 35 0 0 1 425 86V140"></path>
+<circle cx="517.5" cy="95.5" r="44.5"></circle>
+<path d="M562 51V140"></path>
+</svg>
+</div>
+<div style="border-radius: 20px; background: #EFE3DC; display: flex; align-items: center; justify-content: center; gap: 20px">
+<div style="width: 120px; height: 120px; border-radius: 28px; background: {{accent}}; display: flex; align-items: center; justify-content: center">
+<svg role="img" aria-label="Ícone do app" viewBox="0 0 120 120" width="76" height="76" fill="none" stroke="#F7F0EA" stroke-width="16">
+<circle cx="60" cy="60" r="40"></circle>
+<circle cx="60" cy="60" r="14" fill="#F7F0EA" stroke="none"></circle>
+</svg>
+</div>
+<div style="width: 48px; height: 48px; border-radius: 12px; background: {{accent}}; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" viewBox="0 0 120 120" width="30" height="30" fill="none" stroke="#F7F0EA" stroke-width="18">
+<circle cx="60" cy="60" r="40"></circle>
+<circle cx="60" cy="60" r="14" fill="#F7F0EA" stroke="none"></circle>
+</svg>
+</div>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#5d1223","options":["#5d1223","#3e0b17","#7a1c30"]},"$preview":{"width":960,"height":680}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { accent: this.props.accent ?? '#5d1223' };
+  }
+}
+</script>
+</body>
+</html>

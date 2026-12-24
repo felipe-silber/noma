@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Explorar · filtros</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&amp;family=Inter:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#5d1223}a:hover{color:#3e0b17}
+.glass,.glass-light,.glass-dark{position:relative;isolation:isolate}
+.glass{background:linear-gradient(150deg,rgba(255,255,255,0.30),rgba(255,255,255,0.08) 58%,rgba(255,255,255,0.16));-webkit-backdrop-filter:blur(24px) saturate(190%);backdrop-filter:blur(24px) saturate(190%);border:1px solid rgba(255,255,255,0.48);box-shadow:inset 0 1px 0 rgba(255,255,255,0.75),inset 0 -1px 1px rgba(255,255,255,0.22),0 10px 30px rgba(42,10,18,0.22)}
+.glass-light{background:linear-gradient(160deg,rgba(255,255,255,0.86),rgba(255,255,255,0.54));-webkit-backdrop-filter:blur(26px) saturate(190%);backdrop-filter:blur(26px) saturate(190%);border:1px solid rgba(255,255,255,0.96);box-shadow:inset 0 1px 0 #fff,inset 0 -1px 0 rgba(93,18,35,0.05),0 12px 32px rgba(42,10,18,0.12),0 2px 6px rgba(42,10,18,0.05)}
+.glass-dark{background:linear-gradient(160deg,rgba(42,10,18,0.58),rgba(42,10,18,0.36));-webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%);border:1px solid rgba(255,255,255,0.24);box-shadow:inset 0 1px 0 rgba(255,255,255,0.32),0 10px 30px rgba(20,4,8,0.3)}
+.glass::before,.glass-light::before,.glass-dark::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;background:radial-gradient(130% 90% at 18% 0%,rgba(255,255,255,0.5),rgba(255,255,255,0) 52%)}
+.glass-tint{background:linear-gradient(165deg,#7a2236,#5d1223 72%);box-shadow:inset 0 1px 0 rgba(255,255,255,0.38),inset 0 -2px 4px rgba(0,0,0,0.18),0 8px 20px rgba(93,18,35,0.30);color:#FBF8F5}
+.lbl{margin:0;font-size:12px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#7a5a60}
+.fld{width:100%;box-sizing:border-box;border:0;background:transparent;font-family:Inter,system-ui,sans-serif;font-size:15px;color:#2a0a12;outline:none}
+.row{display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;padding:0 20px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.ph-w::placeholder{color:rgba(255,255,255,0.82)}
+.rng{position:absolute;left:0;right:0;top:0;width:100%;height:36px;margin:0;-webkit-appearance:none;appearance:none;background:transparent;pointer-events:none}
+.rng::-webkit-slider-runnable-track{background:transparent;border:0}
+.rng::-moz-range-track{background:transparent;border:0}
+.rng::-webkit-slider-thumb{-webkit-appearance:none;pointer-events:auto;width:30px;height:30px;margin-top:3px;border-radius:50%;background:linear-gradient(160deg,#fff,rgba(255,255,255,0.85));border:1px solid rgba(255,255,255,0.95);box-shadow:inset 0 1px 0 #fff,0 0 0 1px rgba(93,18,35,0.12),0 4px 12px rgba(42,10,18,0.28);cursor:grab}
+.rng::-moz-range-thumb{pointer-events:auto;width:30px;height:30px;border-radius:50%;background:#fff;border:1px solid rgba(255,255,255,0.95);box-shadow:0 0 0 1px rgba(93,18,35,0.12),0 4px 12px rgba(42,10,18,0.28);cursor:grab}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #EDE6DD; font-family: Inter, system-ui, sans-serif; color: #2a0a12">
+<svg aria-hidden="true" viewBox="0 0 390 844" width="390" height="844" style="position: absolute; inset: 0">
+<rect width="390" height="844" fill="#EDE6DD"></rect>
+<path d="M228 120h150v190H252a24 24 0 0 1-24-24z" fill="#D6E2C3"></path>
+<path d="M-20 640C80 600 160 640 230 600S350 540 420 560" fill="none" stroke="#C9DCE3" stroke-width="44" stroke-linecap="round"></path>
+<g fill="none" stroke="#FFFFFF" stroke-linecap="round">
+<g stroke-width="5"><path d="M0 120H390M0 360H390M0 760H390M60 0V844M200 0V560M330 300V844M0 540L170 470M260 400L390 430"></path></g>
+<g stroke-width="12"><path d="M0 250L390 290M130 0L165 844M0 470C150 430 250 520 390 460M290 0L255 844"></path></g>
+</g>
+<g font-family="Inter, sans-serif" font-size="10" font-weight="600" letter-spacing="1.2" fill="#7E6A63"><text x="24" y="210">[BAIRRO]</text><text x="262" y="200">[PARQUE]</text><text x="180" y="720">[BAIRRO]</text></g>
+</svg>
+<div aria-hidden="true" style="position: absolute; inset: 0; background: rgba(42,10,18,0.36)"></div>
+<div class="glass-light" role="dialog" aria-label="Filtros do mapa" style="position: absolute; left: 8px; right: 8px; top: 40px; bottom: 8px; box-sizing: border-box; border-radius: 36px; background: linear-gradient(170deg, rgba(255,255,255,0.94), rgba(251,248,245,0.88)); display: flex; flex-direction: column">
+<span aria-hidden="true" style="align-self: center; margin-top: 10px; width: 40px; height: 5px; border-radius: 99px; background: rgba(93,18,35,0.18)"></span>
+<div style="padding: 10px 20px 0; display: flex; justify-content: space-between; align-items: center">
+<h1 style="margin: 0; font-family: Fraunces, Georgia, serif; font-size: 26px; font-weight: 600">Filtros</h1>
+<a href="Explorar-Mapa.dc.html" aria-label="Fechar" class="glass-light" style="width: 40px; height: 40px; flex-shrink: 0; box-sizing: border-box; border-radius: 50%; display: flex; align-items: center; justify-content: center; text-decoration: none"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#2a0a12" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></a>
+</div>
+<div style="flex: 1; padding: 6px 20px 0; display: flex; flex-direction: column; gap: 20px; overflow: hidden">
+
+<div style="border-radius: 22px; background: rgba(255,255,255,0.7); box-shadow: inset 0 1px 0 #fff; padding: 0 14px">
+<div style="padding: 12px 0; border-bottom: 1px solid #EFE6E1; display: flex; align-items: center; gap: 12px"><span style="width: 38px; height: 38px; flex-shrink: 0; border-radius: 12px; background: rgba(93,18,35,0.08); display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="#5d1223" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c2 .6 3.5 2.3 3.5 5.2"></path></svg></span><div style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600">Só onde amigos foram</span><span style="font-size: 12px; color: #7a5a60">Lugares avaliados por quem você segue</span></div><button type="button" role="switch" aria-checked="{{ frAria }}" aria-label="Só onde amigos foram" onClick="{{ toggleFr }}" style="width: 52px; height: 32px; flex-shrink: 0; border: 1px solid rgba(255,255,255,0.5); border-radius: 99px; background: {{ frBg }}; box-shadow: inset 0 1px 2px rgba(0,0,0,0.12); position: relative; cursor: pointer; padding: 0"><span style="position: absolute; top: 2px; left: {{ frX }}; width: 26px; height: 26px; border-radius: 50%; background: rgba(255,255,255,0.95); box-shadow: inset 0 1px 0 #fff, 0 3px 8px rgba(42,10,18,0.25)"></span></button></div>
+<div style="padding: 12px 0;  display: flex; align-items: center; gap: 12px"><span style="width: 38px; height: 38px; flex-shrink: 0; border-radius: 12px; background: rgba(93,18,35,0.08); display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="#5d1223" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7.5V12l3 2"></path></svg></span><div style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600">Aberto agora</span><span style="font-size: 12px; color: #7a5a60">Esconde o que está fechado neste horário</span></div><button type="button" role="switch" aria-checked="{{ opAria }}" aria-label="Aberto agora" onClick="{{ toggleOp }}" style="width: 52px; height: 32px; flex-shrink: 0; border: 1px solid rgba(255,255,255,0.5); border-radius: 99px; background: {{ opBg }}; box-shadow: inset 0 1px 2px rgba(0,0,0,0.12); position: relative; cursor: pointer; padding: 0"><span style="position: absolute; top: 2px; left: {{ opX }}; width: 26px; height: 26px; border-radius: 50%; background: rgba(255,255,255,0.95); box-shadow: inset 0 1px 0 #fff, 0 3px 8px rgba(42,10,18,0.25)"></span></button></div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><p class="lbl">Preço por pessoa</p><span style="font-size: 15px; font-weight: 600; color: #5d1223">{{ priceLabel }}</span></div>
+<div aria-hidden="true" style="height: 44px; display: flex; align-items: flex-end; gap: 3px; padding: 0 15px">
+<sc-for list="{{ bars }}" as="b" hint-placeholder-count="25"><span style="flex: 1; height: {{ b.h }}; border-radius: 3px 3px 1px 1px; background: {{ b.c }}"></span></sc-for>
+</div>
+<div style="position: relative; height: 36px">
+<span aria-hidden="true" style="position: absolute; left: 15px; right: 15px; top: 16px; height: 4px; border-radius: 99px; background: rgba(93,18,35,0.12)"></span>
+<span aria-hidden="true" style="position: absolute; left: calc(15px + (100% - 30px) * {{ fillL }}); width: calc((100% - 30px) * {{ fillW }}); top: 15px; height: 6px; border-radius: 99px; background: #5d1223"></span>
+<input class="rng" type="range" min="0" max="250" step="10" value="{{ pmin }}" onChange="{{ onMin }}" aria-label="Preço mínimo por pessoa">
+<input class="rng" type="range" min="0" max="250" step="10" value="{{ pmax }}" onChange="{{ onMax }}" aria-label="Preço máximo por pessoa">
+</div>
+<div style="display: flex; justify-content: space-between; font-size: 12px; color: #7a5a60"><span>R$ 0</span><span>R$ 125</span><span>R$ 250+</span></div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<p class="lbl">Nota mínima</p>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{ notas }}" as="X" hint-placeholder-count="4"><button type="button" aria-pressed="{{ X.on }}" onClick="{{ X.pick }}" style="height: 40px; box-sizing: border-box; padding: 0 14px; border-radius: 99px; flex-shrink: 0; display: flex; align-items: center; gap: 5px; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; border: {{ X.bd }}; background: {{ X.bg }}; box-shadow: {{ X.sh }}; color: {{ X.fg }}; justify-content: center; padding: 0 6px">{{ X.star }}{{ X.label }}</button></sc-for>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><p class="lbl">Categorias</p><span style="font-size: 12px; color: #7a5a60">{{ catCount }}</span></div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<sc-for list="{{ cats }}" as="X" hint-placeholder-count="12"><button type="button" aria-pressed="{{ X.on }}" onClick="{{ X.pick }}" style="height: 40px; box-sizing: border-box; padding: 0 14px; border-radius: 99px; flex-shrink: 0; display: flex; align-items: center; gap: 5px; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; border: {{ X.bd }}; background: {{ X.bg }}; box-shadow: {{ X.sh }}; color: {{ X.fg }}">{{ X.label }}</button></sc-for>
+</div>
+</div>
+
+</div>
+<div style="padding: 14px 20px 16px; display: grid; grid-template-columns: 1fr 2fr; gap: 10px">
+<button type="button" onClick="{{ reset }}" class="glass-light" style="height: 54px; border-radius: 99px; font-family: inherit; font-size: 15px; font-weight: 600; color: #2a0a12; cursor: pointer">Limpar</button>
+<a href="Explorar-Mapa.dc.html" class="glass-tint" style="height: 54px; border-radius: 99px; text-decoration: none; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 600; color: #FBF8F5">{{ ctaLabel }}</a>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = this.initial();
+  }
+  initial() {
+    return { fr: true, op: false, pmin: 40, pmax: 150, nota: 2, cats: ['Bares', 'Japonês'] };
+  }
+  renderVals() {
+    const s = this.state;
+    const TINT = 'linear-gradient(165deg,#7a2236,#5d1223 72%)';
+    const sw = (on) => ({ Bg: on ? TINT : 'rgba(120,90,90,0.18)', X: on ? '22px' : '2px', Aria: on ? 'true' : 'false' });
+    const fr = sw(s.fr), op = sw(s.op);
+    const chip = (on) => on
+      ? { bg: TINT, fg: '#FBF8F5', bd: '0', sh: 'inset 0 1px 0 rgba(255,255,255,0.35), 0 4px 12px rgba(93,18,35,0.25)' }
+      : { bg: 'rgba(255,255,255,0.75)', fg: '#2a0a12', bd: '1px solid rgba(255,255,255,0.95)', sh: 'inset 0 1px 0 #fff, 0 4px 12px rgba(42,10,18,0.08)' };
+    const BARS = [2, 4, 7, 11, 15, 18, 20, 19, 16, 14, 12, 10, 8, 7, 6, 5, 4, 3, 3, 2, 2, 1, 1, 1, 2];
+    const max = Math.max(...BARS);
+    const bars = BARS.map((v, i) => {
+      const price = i * 10;
+      return { h: Math.round(6 + (v / max) * 38) + 'px', c: price >= s.pmin && price <= s.pmax ? '#5d1223' : 'rgba(93,18,35,0.16)' };
+    });
+    const fmt = (v) => v >= 250 ? 'R$ 250+' : 'R$ ' + v;
+    const notaOpts = ['Qualquer', '3,5+', '4,0+', '4,5+'];
+    const notas = notaOpts.map((label, i) => Object.assign(chip(s.nota === i), {
+      label, on: s.nota === i ? 'true' : 'false', star: i === 0 ? '' : '★ ',
+      pick: () => this.setState({ nota: i })
+    }));
+    const CATS = ['Bares', 'Japonês', 'Pizza', 'Cafés', 'Brunch', 'Hambúrguer', 'Italiana', 'Contemporânea', 'Doces', 'Vinhos', 'Árabe', 'Vegetariano'];
+    const cats = CATS.map((label) => {
+      const on = s.cats.includes(label);
+      return Object.assign(chip(on), {
+        label, on: on ? 'true' : 'false',
+        pick: () => this.setState({ cats: on ? s.cats.filter((c) => c !== label) : s.cats.concat(label) })
+      });
+    });
+    const inRange = BARS.reduce((t, v, i) => t + (i * 10 >= s.pmin && i * 10 <= s.pmax ? v : 0), 0);
+    const count = Math.max(0, Math.round(inRange * (s.fr ? 0.5 : 1) * (s.op ? 0.7 : 1) * [1, 0.8, 0.6, 0.35][s.nota] * (s.cats.length ? Math.min(1, s.cats.length * 0.3) : 1)));
+    return {
+      frBg: fr.Bg, frX: fr.X, frAria: fr.Aria, opBg: op.Bg, opX: op.X, opAria: op.Aria,
+      toggleFr: () => this.setState({ fr: !s.fr }),
+      toggleOp: () => this.setState({ op: !s.op }),
+      pmin: s.pmin, pmax: s.pmax,
+      priceLabel: fmt(s.pmin) + ' – ' + fmt(s.pmax),
+      fillL: String(s.pmin / 250), fillW: String((s.pmax - s.pmin) / 250),
+      onMin: (e) => this.setState({ pmin: Math.min(Number(e.target.value), s.pmax - 10) }),
+      onMax: (e) => this.setState({ pmax: Math.max(Number(e.target.value), s.pmin + 10) }),
+      bars, notas, cats,
+      catCount: s.cats.length ? s.cats.length + (s.cats.length === 1 ? ' escolhida' : ' escolhidas') : 'Todas',
+      ctaLabel: 'Ver ' + count + (count === 1 ? ' lugar' : ' lugares'),
+      reset: () => this.setState(this.initial())
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Story · avaliação em destaque</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&amp;family=Inter:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#5d1223}a:hover{color:#3e0b17}
+.glass,.glass-light,.glass-dark{position:relative;isolation:isolate}
+.glass{background:linear-gradient(150deg,rgba(255,255,255,0.30),rgba(255,255,255,0.08) 58%,rgba(255,255,255,0.16));-webkit-backdrop-filter:blur(24px) saturate(190%);backdrop-filter:blur(24px) saturate(190%);border:1px solid rgba(255,255,255,0.48);box-shadow:inset 0 1px 0 rgba(255,255,255,0.75),inset 0 -1px 1px rgba(255,255,255,0.22),0 10px 30px rgba(42,10,18,0.22)}
+.glass-light{background:linear-gradient(160deg,rgba(255,255,255,0.86),rgba(255,255,255,0.54));-webkit-backdrop-filter:blur(26px) saturate(190%);backdrop-filter:blur(26px) saturate(190%);border:1px solid rgba(255,255,255,0.96);box-shadow:inset 0 1px 0 #fff,inset 0 -1px 0 rgba(93,18,35,0.05),0 12px 32px rgba(42,10,18,0.12),0 2px 6px rgba(42,10,18,0.05)}
+.glass-dark{background:linear-gradient(160deg,rgba(42,10,18,0.58),rgba(42,10,18,0.36));-webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%);border:1px solid rgba(255,255,255,0.24);box-shadow:inset 0 1px 0 rgba(255,255,255,0.32),0 10px 30px rgba(20,4,8,0.3)}
+.glass::before,.glass-light::before,.glass-dark::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;background:radial-gradient(130% 90% at 18% 0%,rgba(255,255,255,0.5),rgba(255,255,255,0) 52%)}
+.glass-tint{background:linear-gradient(165deg,#7a2236,#5d1223 72%);box-shadow:inset 0 1px 0 rgba(255,255,255,0.38),inset 0 -2px 4px rgba(0,0,0,0.18),0 8px 20px rgba(93,18,35,0.30);color:#FBF8F5}
+.lbl{margin:0;font-size:12px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#7a5a60}
+.fld{width:100%;box-sizing:border-box;border:0;background:transparent;font-family:Inter,system-ui,sans-serif;font-size:15px;color:#2a0a12;outline:none}
+.row{display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;padding:0 20px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.ph-w::placeholder{color:rgba(255,255,255,0.82)}
+</style>
+</helmet>
+<div style="width: 1080px; height: 1920px; position: relative; overflow: hidden; background: #FBF8F5; font-family: Inter, system-ui, sans-serif; color: #2a0a12">
+<div aria-hidden="true" style="position: absolute; right: -260px; top: -200px; opacity: 1"><svg aria-hidden="true" viewBox="0 0 120 120" width="900" height="900" fill="none" stroke="#F0E1DB" stroke-width="16" style="display: block"><mask id="rbp" maskUnits="userSpaceOnUse" stroke="none" x="0" y="0" width="120" height="120"><rect width="120" height="120" fill="#fff"></rect><circle cx="107" cy="43" r="13" fill="#000"></circle><circle cx="95.5" cy="24.5" r="13" fill="#000"></circle><circle cx="77" cy="13" r="13" fill="#000"></circle></mask><circle cx="60" cy="60" r="40" mask="url(#rbp)"></circle><circle cx="60" cy="60" r="14" fill="#F0E1DB" stroke="none"></circle></svg></div>
+<div style="position: absolute; left: 96px; right: 96px; top: 250px; display: flex; align-items: center; gap: 22px">
+<div data-picture-slot style="width: 88px; height: 88px; border-radius: 50%; background: #EADBD3; flex-shrink: 0; font-size: 20px; color: #7a5a60; display: flex; align-items: center; justify-content: center;">Foto</div>
+<div style="display: flex; flex-direction: column; gap: 4px"><span style="font-size: 34px; font-weight: 600; color: #2a0a12">@[usuario]</span><span style="font-size: 26px; color: #7a5a60">foi com [Amigo 1] e [Amigo 2]</span></div>
+</div>
+<div style="position: absolute; left: 96px; right: 96px; top: 520px; display: flex; flex-direction: column; gap: 40px">
+<span aria-hidden="true" style="font-family: Fraunces, Georgia, serif; font-size: 240px; line-height: 0.6; font-weight: 600; color: #5d1223; height: 110px">“</span>
+<p style="margin: 0; font-family: Fraunces, Georgia, serif; font-size: 76px; line-height: 1.18; font-weight: 500; letter-spacing: -0.01em; color: #2a0a12">[Uma frase marcante da avaliação, a que resume a experiência.]</p>
+<div style="display: flex; align-items: center; gap: 22px"><span role="img" aria-label="4,5 de 5 estrelas" style="display: inline-flex; gap: 8px; align-items: center"><span style="position: relative; width: 58px; height: 58px; flex-shrink: 0"><svg aria-hidden="true" viewBox="0 0 24 24" width="58" height="58" style="display:block"><path d="M12 2.8l2.75 5.6 6.15.9-4.45 4.35 1.05 6.1L12 16.85 6.5 19.75l1.05-6.1L3.1 9.3l6.15-.9z" fill="#E6D9D3"></path></svg><span style="position: absolute; left: 0; top: 0; bottom: 0; width: 100%; overflow: hidden"><svg aria-hidden="true" viewBox="0 0 24 24" width="58" height="58" style="display:block"><path d="M12 2.8l2.75 5.6 6.15.9-4.45 4.35 1.05 6.1L12 16.85 6.5 19.75l1.05-6.1L3.1 9.3l6.15-.9z" fill="#5d1223"></path></svg></span></span><span style="position: relative; width: 58px; height: 58px; flex-shrink: 0"><svg aria-hidden="true" viewBox="0 0 24 24" width="58" height="58" style="display:block"><path d="M12 2.8l2.75 5.6 6.15.9-4.45 4.35 1.05 6.1L12 16.85 6.5 19.75l1.05-6.1L3.1 9.3l6.15-.9z" fill="#E6D9D3"></path></svg><span style="position: absolute; left: 0; top: 0; bottom: 0; width: 100%; overflow: hidden"><svg aria-hidden="true" viewBox="0 0 24 24" width="58" height="58" style="display:block"><path d="M12 2.8l2.75 5.6 6.15.9-4.45 4.35 1.05 6.1L12 16.85 6.5 19.75l1.05-6.1L3.1 9.3l6.15-.9z" fill="#5d1223"></path></svg></span></span><span style="position: relative; width: 58px; height: 58px; flex-shrink: 0"><svg aria-hidden="true" viewBox="0 0 24 24" width="58" height="58" style="display:block"><path d="M12 2.8l2.75 5.6 6.15.9-4.45 4.35 1.05 6.1L12 16.85 6.5 19.75l1.05-6.1L3.1 9.3l6.15-.9z" fill="#E6D9D3"></path></svg><span style="position: absolute; left: 0; top: 0; bottom: 0; width: 100%; overflow: hidden"><svg aria-hidden="true" viewBox="0 0 24 24" width="58" height="58" style="display:block"><path d="M12 2.8l2.75 5.6 6.15.9-4.45 4.35 1.05 6.1L12 16.85 6.5 19.75l1.05-6.1L3.1 9.3l6.15-.9z" fill="#5d1223"></path></svg></span></span><span style="position: relative; width: 58px; height: 58px; flex-shrink: 0"><svg aria-hidden="true" viewBox="0 0 24 24" width="58" height="58" style="display:block"><path d="M12 2.8l2.75 5.6 6.15.9-4.45 4.35 1.05 6.1L12 16.85 6.5 19.75l1.05-6.1L3.1 9.3l6.15-.9z" fill="#E6D9D3"></path></svg><span style="position: absolute; left: 0; top: 0; bottom: 0; width: 100%; overflow: hidden"><svg aria-hidden="true" viewBox="0 0 24 24" width="58" height="58" style="display:block"><path d="M12 2.8l2.75 5.6 6.15.9-4.45 4.35 1.05 6.1L12 16.85 6.5 19.75l1.05-6.1L3.1 9.3l6.15-.9z" fill="#5d1223"></path></svg></span></span><span style="position: relative; width: 58px; height: 58px; flex-shrink: 0"><svg aria-hidden="true" viewBox="0 0 24 24" width="58" height="58" style="display:block"><path d="M12 2.8l2.75 5.6 6.15.9-4.45 4.35 1.05 6.1L12 16.85 6.5 19.75l1.05-6.1L3.1 9.3l6.15-.9z" fill="#E6D9D3"></path></svg><span style="position: absolute; left: 0; top: 0; bottom: 0; width: 50%; overflow: hidden"><svg aria-hidden="true" viewBox="0 0 24 24" width="58" height="58" style="display:block"><path d="M12 2.8l2.75 5.6 6.15.9-4.45 4.35 1.05 6.1L12 16.85 6.5 19.75l1.05-6.1L3.1 9.3l6.15-.9z" fill="#5d1223"></path></svg></span></span></span><span style="font-family: Fraunces, Georgia, serif; font-size: 58px; font-weight: 600; color: #5d1223">4,5</span></div>
+</div>
+<div class="glass-light" style="position: absolute; left: 72px; right: 72px; top: 1290px; box-sizing: border-box; border-radius: 52px; padding: 30px; display: flex; align-items: center; gap: 34px">
+<div data-picture-slot style="width: 200px; height: 200px; border-radius: 36px; background: #6E2A35; flex-shrink: 0; font-size: 22px; color: #E9CFCB; display: flex; align-items: center; justify-content: center;">Foto do lugar</div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 12px"><span style="font-family: Fraunces, Georgia, serif; font-size: 56px; line-height: 1.05; font-weight: 600; color: #2a0a12">[Nome do restaurante]</span><span style="font-size: 28px; color: #7a5a60">[Bairro] · R$ [valor] por pessoa</span></div>
+</div>
+<div style="position: absolute; left: 96px; right: 96px; bottom: 150px; display: flex; align-items: center; justify-content: space-between"><svg role="img" aria-label="noma" viewBox="0 30 582 126" width="190" height="41" fill="none" stroke="#5d1223" stroke-width="22" stroke-linecap="round" stroke-linejoin="round" style="display: block"><mask id="rbw" maskUnits="userSpaceOnUse" stroke="none" x="0" y="0" width="600" height="200"><rect width="600" height="200" fill="#fff"></rect><circle cx="248" cy="74" r="17" fill="#000"></circle><circle cx="233.5" cy="52.5" r="17" fill="#000"></circle><circle cx="211" cy="39" r="17" fill="#000"></circle></mask><path d="M20 51V140M20 91A40 40 0 0 1 100 91V140"></path><circle cx="192.5" cy="95.5" r="44.5" mask="url(#rbw)"></circle><circle cx="192.5" cy="95.5" r="15" fill="#5d1223" stroke="none"></circle><path d="M285 51V140M285 86A35 35 0 0 1 355 86V140M355 86A35 35 0 0 1 425 86V140"></path><circle cx="517.5" cy="95.5" r="44.5"></circle><path d="M562 51V140"></path></svg><span style="height: 64px; box-sizing: border-box; padding: 0 28px; border-radius: 99px; background: linear-gradient(165deg,#7a2236,#5d1223 72%); display: flex; align-items: center; font-size: 26px; font-weight: 600; color: #FBF8F5">Avaliado no noma</span></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1080,"height":1920}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

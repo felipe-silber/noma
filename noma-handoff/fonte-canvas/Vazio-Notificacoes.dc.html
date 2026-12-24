@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Vazio · Notificações</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&amp;family=Inter:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#5d1223}a:hover{color:#3e0b17}
+.glass,.glass-light,.glass-dark{position:relative;isolation:isolate}
+.glass{background:linear-gradient(150deg,rgba(255,255,255,0.30),rgba(255,255,255,0.08) 58%,rgba(255,255,255,0.16));-webkit-backdrop-filter:blur(24px) saturate(190%);backdrop-filter:blur(24px) saturate(190%);border:1px solid rgba(255,255,255,0.48);box-shadow:inset 0 1px 0 rgba(255,255,255,0.75),inset 0 -1px 1px rgba(255,255,255,0.22),0 10px 30px rgba(42,10,18,0.22)}
+.glass-light{background:linear-gradient(160deg,rgba(255,255,255,0.86),rgba(255,255,255,0.54));-webkit-backdrop-filter:blur(26px) saturate(190%);backdrop-filter:blur(26px) saturate(190%);border:1px solid rgba(255,255,255,0.96);box-shadow:inset 0 1px 0 #fff,inset 0 -1px 0 rgba(93,18,35,0.05),0 12px 32px rgba(42,10,18,0.12),0 2px 6px rgba(42,10,18,0.05)}
+.glass-dark{background:linear-gradient(160deg,rgba(42,10,18,0.58),rgba(42,10,18,0.36));-webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%);border:1px solid rgba(255,255,255,0.24);box-shadow:inset 0 1px 0 rgba(255,255,255,0.32),0 10px 30px rgba(20,4,8,0.3)}
+.glass::before,.glass-light::before,.glass-dark::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;background:radial-gradient(130% 90% at 18% 0%,rgba(255,255,255,0.5),rgba(255,255,255,0) 52%)}
+.glass-tint{background:linear-gradient(165deg,#7a2236,#5d1223 72%);box-shadow:inset 0 1px 0 rgba(255,255,255,0.38),inset 0 -2px 4px rgba(0,0,0,0.18),0 8px 20px rgba(93,18,35,0.30);color:#FBF8F5}
+.lbl{margin:0;font-size:12px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#7a5a60}
+.fld{width:100%;box-sizing:border-box;border:0;background:transparent;font-family:Inter,system-ui,sans-serif;font-size:15px;color:#2a0a12;outline:none}
+.row{display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;padding:0 20px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.ph-w::placeholder{color:rgba(255,255,255,0.82)}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; position: relative; overflow: hidden; background: #FBF8F5; font-family: Inter, system-ui, sans-serif; color: #2a0a12">
+<header style="position: absolute; left: 16px; right: 16px; top: 16px; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 10px"><a href="Home.dc.html" aria-label="Voltar" class="glass-light" style="width: 44px; height: 44px; flex-shrink: 0; box-sizing: border-box; border-radius: 50%; display: flex; align-items: center; justify-content: center; text-decoration: none"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#2a0a12" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></a><div class="glass-light" style="height: 44px; box-sizing: border-box; padding: 0 18px; border-radius: 99px; display: flex; align-items: center"><span style="font-size: 16px; font-weight: 600">Notificações</span></div><span aria-hidden="true" style="width: 44px"></span></header><div style="position: absolute; left: 24px; right: 24px; top: 80px; bottom: 110px; display: flex; align-items: center; justify-content: center"><div style="display: flex; flex-direction: column; align-items: center; gap: 18px; text-align: center"><div aria-hidden="true" style="position: relative; width: 190px; height: 190px; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle, #F2E4DE 0%, rgba(242,228,222,0) 68%)"><svg aria-hidden="true" viewBox="0 0 120 120" width="150" height="150" fill="none" stroke="#5d1223" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"><mask id="pm133470" maskUnits="userSpaceOnUse" stroke="none" x="0" y="0" width="120" height="120"><rect width="120" height="120" fill="#fff"></rect><circle cx="107" cy="43" r="13" fill="#000"></circle><circle cx="95.5" cy="24.5" r="13" fill="#000"></circle><circle cx="77" cy="13" r="13" fill="#000"></circle></mask><circle cx="60" cy="60" r="42" mask="url(#pm133470)"></circle><circle cx="60" cy="60" r="14" fill="#5d1223" stroke="none"></circle></svg><span class="glass-light" style="position: absolute; right: 10px; bottom: 16px; width: 70px; height: 70px; box-sizing: border-box; border-radius: 50%; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="#5d1223" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"></path></svg></span></div><div style="display: flex; flex-direction: column; gap: 8px; max-width: 300px"><h2 style="margin: 0; font-family: Fraunces, Georgia, serif; font-size: 26px; line-height: 1.15; font-weight: 600">Tudo em dia</h2><p style="margin: 0; font-size: 15px; line-height: 1.5; color: #5a3a40">Quando alguém seguir você, marcar você numa avaliação ou curtir o que você escreveu, aparece aqui.</p></div><div style="display: flex; flex-direction: column; align-items: center; gap: 10px"><a href="Busca.dc.html" class="glass-light" style="height: 48px; padding: 0 22px; border-radius: 99px; text-decoration: none; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; color: #5d1223">Encontrar amigos</a></div></div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>
