@@ -11,7 +11,7 @@
 import React from 'react';
 import { Image as RNImage, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import type { Place, Review, User } from '@/types';
+import type { Place, PlaceCategory, Review, User } from '@/types';
 import { cuisineLabel } from '@/utils/format';
 import { colors, fonts, story } from '@/theme';
 import { BiteMark, Icon, ListCover, Stars, Wordmark, formatDate, formatScore } from '@/ui';
@@ -26,6 +26,78 @@ const sub = (p: Place, withPrice?: number) =>
   ]
     .filter(Boolean)
     .join(' · ');
+
+/** Ícone da categoria, para a arte do lugar quando ele não tem foto. */
+const CATEGORY_ICON: Record<PlaceCategory, 'cloche' | 'wine' | 'coffee'> = {
+  restaurant: 'cloche',
+  bar: 'wine',
+  wine_bar: 'wine',
+  speakeasy: 'wine',
+  rooftop: 'wine',
+  cafe: 'coffee',
+  bakery: 'coffee',
+};
+
+/**
+ * A foto a usar para um lugar num story: a da avaliação primeiro, depois a capa
+ * própria do lugar. Nunca a foto do Google: ela é conteúdo de terceiro e os
+ * termos da Places API não permitem reutilizá-la fora do app (um story é uma
+ * imagem exportada para o Instagram). Sem nenhuma das duas, devolve `null` e
+ * quem chama desenha `PlaceArt`.
+ */
+export function storyPhotoFor(review: Review, place: Place): string | null {
+  return review.photos?.[0]?.uri || (place.coverImageSource !== 'fallback' && place.coverImage ? place.coverImage : null);
+}
+
+/**
+ * Arte do lugar sem foto: o degradê bordô da marca, o "o" mordido saindo pelo
+ * canto e o ícone da categoria. É a mesma linguagem da imagem padrão do app, e
+ * ocupa o espaço da foto (tela cheia ou miniatura), sem texto.
+ */
+function PlaceArt({ place, style, compact }: { place: Place; style: ViewStyle; compact?: boolean }) {
+  const iconName = CATEGORY_ICON[place.category] ?? 'cloche';
+  return (
+    <View style={[style, { overflow: 'hidden', backgroundColor: colors.brand }]}>
+      <LinearGradient
+        colors={['#7A2236', '#5D1223', '#330C17']}
+        locations={[0, 0.55, 1]}
+        start={{ x: 0.1, y: 0 }}
+        end={{ x: 0.9, y: 1 }}
+        style={StyleSheet.absoluteFill}
+      />
+      <LinearGradient
+        colors={['rgba(255,236,228,0.16)', 'rgba(255,236,228,0)']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 0.6, y: 0.7 }}
+        style={StyleSheet.absoluteFill}
+      />
+      <BiteMark
+        size={compact ? 90 : 520}
+        color="rgba(246,239,232,0.10)"
+        strokeWidth={10}
+        style={compact ? { position: 'absolute', right: -30, bottom: -30 } : { position: 'absolute', right: -180, bottom: -150 }}
+      />
+      <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: compact ? 'center' : 'flex-start' }]}>
+        <View
+          style={[
+            {
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: 'rgba(255,255,255,0.08)',
+              borderWidth: 1,
+              borderColor: 'rgba(255,255,255,0.22)',
+            },
+            compact
+              ? { width: 36, height: 36, borderRadius: 18 }
+              : { width: 132, height: 132, borderRadius: 66, marginTop: 96 },
+          ]}
+        >
+          <Icon name={iconName} size={compact ? 18 : 58} color="rgba(246,239,232,0.92)" />
+        </View>
+      </View>
+    </View>
+  );
+}
 
 function Photo({ uri, style }: { uri?: string | null; style: ViewStyle }) {
   return uri ? (
@@ -81,10 +153,10 @@ function Footer({ label, dark }: { label: string; dark?: boolean }) {
 /* ── Story-Avaliacao-Foto ─────────────────────────────────────────────── */
 
 export function StoryReviewPhoto({ review, place, author }: { review: Review; place: Place; author: User }) {
-  const photo = review.photos?.[0]?.uri || (place.coverImageSource !== 'fallback' ? place.coverImage : null);
+  const photo = storyPhotoFor(review, place);
   return (
     <View style={styles.canvas}>
-      <Photo uri={photo} style={styles.fullBleed} />
+      {photo ? <Photo uri={photo} style={styles.fullBleed} /> : <PlaceArt place={place} style={styles.fullBleed} />}
       <LinearGradient
         colors={story.photoVeil}
         locations={[0, 0.3, 0.6, 1]}
@@ -146,7 +218,7 @@ export function StoryReviewText({ review, place, author }: { review: Review; pla
           .join(' e ')}${companions.length > 2 ? ` +${companions.length - 2}` : ''}`
       : `avaliou em ${formatDate(review.visitDate || review.createdAt)}`;
   const quote = (review.reviewText || '').split(/(?<=[.!?])\s/)[0] || review.reviewText;
-  const photo = review.photos?.[0]?.uri || (place.coverImageSource !== 'fallback' ? place.coverImage : null);
+  const photo = storyPhotoFor(review, place);
   return (
     <View style={[styles.canvas, { backgroundColor: colors.cream }]}>
       <BiteMark size={260} color={colors.haloMark} strokeWidth={22} style={styles.cornerMark} />
@@ -166,7 +238,11 @@ export function StoryReviewText({ review, place, author }: { review: Review; pla
         <Text style={styles.textScore}>{formatScore(review.overallRating)}</Text>
       </View>
       <StoryGlass tone="light" style={styles.placeCard}>
-        <Photo uri={photo} style={styles.placeThumb} />
+        {photo ? (
+          <Photo uri={photo} style={styles.placeThumb} />
+        ) : (
+          <PlaceArt place={place} style={styles.placeThumb} compact />
+        )}
         <View style={styles.flex1}>
           <Text style={styles.placeName} numberOfLines={2}>
             {place.name}

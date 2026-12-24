@@ -4,7 +4,7 @@
  * Copiar link, Salvar imagem, Mensagem e Mais.
  */
 import React, { useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text, View, useWindowDimensions, type ViewInstance } from 'react-native';
+import { Image as RNImage, Pressable, StyleSheet, Text, View, useWindowDimensions, type ViewInstance } from 'react-native';
 import { useToast } from '@/store/ToastContext';
 import { colors, fonts } from '@/theme';
 import { Glass, Icon, Label, PrimaryButton, RoundButton, Sheet, type IconName } from '@/ui';
@@ -23,6 +23,8 @@ export interface StoryOption {
   key: string;
   label: string;
   render: () => React.ReactElement;
+  /** Fotos remotas que o estilo desenha: são carregadas antes da captura. */
+  images?: (string | null | undefined)[];
 }
 
 export function ShareStorySheet({
@@ -59,6 +61,13 @@ export function ShareStorySheet({
     if (busy) return;
     setBusy(true);
     try {
+      // Uma imagem remota que ainda não chegou sai em branco no PNG: garante o
+      // carregamento e dá um instante para o palco pintar antes de capturar.
+      const urls = (options[selected].images ?? []).filter((u): u is string => !!u);
+      if (urls.length > 0) {
+        await Promise.all(urls.map((u) => RNImage.prefetch(u).catch(() => false)));
+        await new Promise((resolve) => setTimeout(resolve, 150));
+      }
       const uri = await captureStory(stageRef, `${fileName}-${options[selected].key}.png`);
       await fn(uri);
     } catch {
