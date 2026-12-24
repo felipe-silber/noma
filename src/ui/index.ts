@@ -7,6 +7,7 @@ export type { GlassProps } from './Glass';
 export { Icon } from './icons';
 export type { IconName } from './icons';
 export { Wordmark, BiteMark, CornerMark } from './Brand';
+export { SocialLinks, InstagramLogo, TikTokLogo, cleanHandle } from './SocialIcons';
 export { RoundButton, RoundButtonGroup, PrimaryButton, SecondaryButton, TextLink } from './Buttons';
 export { Chip, Switch, Segmented, Label, SectionHeader, Divider } from './Controls';
 export type { Segment } from './Controls';

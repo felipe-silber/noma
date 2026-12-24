@@ -133,6 +133,8 @@ function RootNavigator() {
         <Stack.Screen name="edit-profile" />
         <Stack.Screen name="delete-account" />
         <Stack.Screen name="blocked-users" />
+        <Stack.Screen name="admin/place-reports" />
+        <Stack.Screen name="admin/content-reports" />
         <Stack.Screen
           name="report"
           options={{ presentation: 'modal', animation: 'slide_from_bottom' }}

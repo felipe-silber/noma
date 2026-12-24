@@ -29,6 +29,7 @@ import {
   RoundButton,
   SecondaryButton,
   SectionHeader,
+  SocialLinks,
   formatCount,
   formatDate,
   formatScore,
@@ -130,6 +131,7 @@ export function ProfileView(p: ProfileViewProps) {
             {user.city ? ` · ${user.city}` : ''}
           </Text>
           {user.bio ? <Text style={styles.bio}>{user.bio}</Text> : null}
+          <SocialLinks instagram={user.instagram} tiktok={user.tiktok} />
         </View>
 
         <View style={styles.pad}>

@@ -9,10 +9,12 @@
 import React from 'react';
 import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Constants from 'expo-constants';
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CONTACT_EMAIL } from '@/content/legal';
 import { linkedProviders, sendPasswordReset } from '@/firebase/auth';
+import { useApiData } from '@/api/useApiData';
+import { moderationService } from '@/api/services/moderationService';
 import { useApp } from '@/store/AppContext';
 import { useToast } from '@/store/ToastContext';
 import { colors, fonts, shadow } from '@/theme';
@@ -26,6 +28,8 @@ export default function SettingsScreen() {
   const { user, signOut } = useApp();
   const providers = linkedProviders();
   const hasPassword = providers.includes('password');
+  // A entrada da moderação só existe para contas em ADMIN_USER_IDS.
+  const { data: admin } = useApiData(() => moderationService.adminStatus(), { isAdmin: false });
 
   const logout = () =>
     Alert.alert('Sair da conta', 'Tem certeza que deseja encerrar a sessão?', [
@@ -109,6 +113,23 @@ export default function SettingsScreen() {
             last
           />
         </Group>
+
+        {admin.isAdmin ? (
+          <Group title="Moderação">
+            <Row
+              icon="flag"
+              label="Denúncias de conteúdo"
+              onPress={() => router.push('/admin/content-reports' as Href)}
+            />
+            <Row
+              icon="shield"
+              label="Sugestões de lugares"
+              // O arquivo de tipos das rotas só inclui a nova depois de o Expo rodar uma vez.
+              onPress={() => router.push('/admin/place-reports' as Href)}
+              last
+            />
+          </Group>
+        ) : null}
 
         <Group title="Sobre">
           <Row
