@@ -128,6 +128,11 @@ export default function SettingsScreen() {
             onPress={() => Linking.openURL('https://www.openstreetmap.org/copyright')}
           />
           <Row
+            label="Dados de lugares"
+            value="© Overture Maps Foundation"
+            onPress={() => Linking.openURL('https://overturemaps.org/')}
+          />
+          <Row
             label="Distritos de São Paulo"
             value="GeoSampa"
             onPress={() => Linking.openURL('https://geosampa.prefeitura.sp.gov.br/')}
