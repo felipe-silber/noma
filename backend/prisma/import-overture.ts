@@ -32,6 +32,7 @@ import { cuisinesFromName } from './lib/name-cuisine';
 // nomes do Overture), então o da busca entra com nome próprio.
 import { buildAliases, normalizeName as normalizeTrgmName } from '../src/places/normalize';
 import { FieldSources, readFieldSources } from '../src/places/provenance';
+import { looksNotFood } from '../src/places/non-food';
 import { GOOGLE_PHOTO_DISTRICTS } from '../src/places/google/photo-policy';
 
 const prisma = new PrismaClient();
@@ -47,15 +48,6 @@ const MATCH_METERS = 80;
 // ---------------------------------------------------------------------------
 
 /** Dentro de food_and_drink, mas fora do escopo do app. */
-/**
- * Nomes que são serviço de evento ou distribuidora, não lugar de sentar e
- * comer. "Buffet" sozinho é buffet de festa; "Restaurante e Buffet" é self-service
- * e fica. Só vale para lugares NOVOS — o que já está no banco não é tocado aqui.
- */
-const EVENT_NAME = /\b(buffet|buffets|sal[aã]o de festas|espa[cç]o (de )?(eventos|festas)|cerimonial|eventos)\b/i;
-const KEEP_NAME = /\b(restaurante|pizzaria|churrascaria|rod[ií]zio|lanchonete|bar)\b/i;
-const DISTRIBUTOR_NAME = /\b(distribuidora|atacadista|atacado|congelados|revenda|f[aá]brica de|ind[uú]stria)\b/i;
-
 const EXCLUDED = new Set([
   'winery',
   'beer_wine_and_spirits',
@@ -469,7 +461,7 @@ async function main() {
   const seen = new Set<string>();
   const creates: Prisma.PlaceCreateManyInput[] = [];
   const updates = new Map<string, { place: ExistingPlace; row: OvertureRow }>();
-  const skipped = { foraDoEscopo: 0, duplicado: 0, foraDoMunicipio: 0, foraDaRegiao: 0, buffetOuDistribuidora: 0 };
+  const skipped = { foraDoEscopo: 0, duplicado: 0, foraDoMunicipio: 0, foraDaRegiao: 0, naoEhComida: 0 };
   if (args.region && args.region !== 'zona-oeste') throw new Error(`região desconhecida: ${args.region} (use zona-oeste)`);
   const regionSet = args.region === 'zona-oeste' ? new Set<string>(GOOGLE_PHOTO_DISTRICTS) : null;
 
@@ -530,9 +522,9 @@ async function main() {
 
     if (creates.length >= args.limit) continue;
 
-    // Só lugares novos: buffet de evento e distribuidora não são lugar de comer.
-    if ((EVENT_NAME.test(row.name) && !KEEP_NAME.test(row.name)) || DISTRIBUTOR_NAME.test(row.name)) {
-      skipped.buffetOuDistribuidora += 1;
+    // Só lugares novos: apartamento, colégio, hotel, supermercado, buffet de festa e distribuidora não são lugar de comer.
+    if (looksNotFood(row.name)) {
+      skipped.naoEhComida += 1;
       continue;
     }
 
