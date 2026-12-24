@@ -7,10 +7,11 @@
  * entravam na tabela e ninguém as via.
  */
 import React, { useCallback, useMemo, useState } from 'react';
-import { Alert, FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { Alert, FlatList, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApiData, useScreenReady } from '@/api/useApiData';
+import { useRefresh } from '@/api/useRefresh';
 import { moderationService, type AdminPlaceReport, type PlaceReportAction } from '@/api/services/moderationService';
 import { ScreenLoader } from '@/components/ScreenLoader';
 import { useToast } from '@/store/ToastContext';
@@ -33,7 +34,6 @@ export default function PlaceReportsScreen() {
   const state = useApiData(() => moderationService.placeReports(), NONE);
   const [done, setDone] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState<string | null>(null);
-  const [refreshing, setRefreshing] = useState(false);
 
   const items = useMemo(() => state.data.filter((r) => !done.has(r.id)), [state.data, done]);
 
@@ -71,12 +71,8 @@ export default function PlaceReportsScreen() {
       ],
     );
 
-  const onRefresh = async () => {
-    setRefreshing(true);
-    setDone(new Set());
-    state.refetch();
-    setRefreshing(false);
-  };
+  // Ao atualizar, as já resolvidas nesta sessão voltam a depender do servidor.
+  const refresh = useRefresh([state], { extra: async () => setDone(new Set()) });
 
   const ready = useScreenReady(state);
   if (!ready) {
@@ -98,7 +94,7 @@ export default function PlaceReportsScreen() {
         data={items}
         keyExtractor={(r) => r.id}
         contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + 40 }]}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.brand} />}
+        refreshControl={refresh.control}
         ListEmptyComponent={
           state.error ? (
             <EmptyState compact icon="lock" title="Sem acesso" text="Esta conta não é de moderação." />

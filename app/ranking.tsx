@@ -5,6 +5,7 @@
  */
 import React, { useEffect, useState } from 'react';
 import { useScreenReady } from '@/api/useApiData';
+import { useRefresh } from '@/api/useRefresh';
 import { ScreenLoader } from '@/components/ScreenLoader';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
@@ -25,6 +26,8 @@ export default function RankingScreen() {
   const [items, setItems] = useState<RankItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
+  // Puxar para atualizar refaz a busca sem trocar nenhum filtro.
+  const [nonce, setNonce] = useState(0);
 
   useEffect(() => {
     let alive = true;
@@ -41,7 +44,9 @@ export default function RankingScreen() {
     return () => {
       alive = false;
     };
-  }, [tipo, metrica, periodo, soAmigos]);
+  }, [tipo, metrica, periodo, soAmigos, nonce]);
+
+  const refresh = useRefresh([{ refetch: () => setNonce((n) => n + 1), loading }]);
 
   const def = METRICAS[tipo].find((m) => m.key === metrica) ?? METRICAS[tipo][0];
   const caption = `${soAmigos ? 'Entre amigos' : 'Geral'} · ${PERIODOS.find((p) => p.key === periodo)!.caption}`;
@@ -68,7 +73,11 @@ export default function RankingScreen() {
   return (
     <View style={styles.screen}>
       <TopBar title="Ranking" />
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        refreshControl={refresh.control}
+        contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}
+      >
         <View style={styles.head}>
           <Label>{caption}</Label>
           <Text style={styles.title} accessibilityRole="header">

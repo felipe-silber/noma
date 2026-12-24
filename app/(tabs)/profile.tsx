@@ -1,10 +1,11 @@
 /** Perfil próprio (Perfil / Vazio-Perfil). */
-import React, { useCallback, useMemo, useState } from 'react';
-import { RefreshControl, StyleSheet, View } from 'react-native';
+import React, { useMemo } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenLoader } from '@/components/ScreenLoader';
 import { achievementsService, reviewsService, statsService } from '@/api';
 import { useApiData, useScreenReady } from '@/api/useApiData';
+import { useRefresh } from '@/api/useRefresh';
 import { achievements as seedAchievements } from '@/data/achievements';
 import { getPlaceById } from '@/data/places';
 import { userStats as seedStats } from '@/data/stats';
@@ -30,15 +31,8 @@ export default function ProfileScreen() {
   const achievements = useApiData(() => achievementsService.me(), seedAchievements);
   const stats = useApiData(() => statsService.me(), seedStats);
 
-  const [refreshing, setRefreshing] = useState(false);
-  const onRefresh = useCallback(async () => {
-    setRefreshing(true);
-    myReviews.refetch();
-    achievements.refetch();
-    stats.refetch();
-    await refreshProfile();
-    setRefreshing(false);
-  }, [myReviews, achievements, stats, refreshProfile]);
+  // Sobre a faixa bordô do topo: o ícone é claro para aparecer.
+  const refresh = useRefresh([myReviews, achievements, stats], { extra: refreshProfile, tintColor: colors.cream });
 
   const favorites = useMemo(
     () => user.favoritePlaces.map(getPlaceById).filter((p): p is NonNullable<typeof p> => !!p),
@@ -78,9 +72,7 @@ export default function ProfileScreen() {
       favorites={favorites}
       lists={myLists}
       reviews={myReviews.data}
-      refreshControl={
-        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.cream} colors={[colors.brand]} />
-      }
+      refreshControl={refresh.control}
     />
   );
 }

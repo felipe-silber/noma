@@ -3,12 +3,13 @@
  * (Todos, Quero ir, Já fui, Perto de mim) e atalho "Ver salvos no mapa".
  * Vazio → Vazio-Salvos.
  */
-import React, { useCallback, useMemo, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { savedService } from '@/api';
 import { useApiData, useScreenReady } from '@/api/useApiData';
+import { useRefresh } from '@/api/useRefresh';
 import { ScreenLoader } from '@/components/ScreenLoader';
 import { getPlaceById } from '@/data/places';
 import { registerPlaces } from '@/data/runtime';
@@ -48,16 +49,9 @@ export default function SavedScreen() {
   const location = useUserLocation();
   const [tab, setTab] = useState<Tab>(params.tab === 'lists' ? 'lists' : 'places');
   const [filter, setFilter] = useState<Filter>('all');
-  const [refreshing, setRefreshing] = useState(false);
-
-  const { data: remote, refetch, ready: remoteReady } = useApiData(() => savedService.list(), [], [saved.length]);
-
-  const onRefresh = useCallback(async () => {
-    setRefreshing(true);
-    refetch();
-    await refreshProfile();
-    setRefreshing(false);
-  }, [refetch, refreshProfile]);
+  const remoteState = useApiData(() => savedService.list(), [], [saved.length]);
+  const { data: remote, ready: remoteReady } = remoteState;
+  const refresh = useRefresh([remoteState], { extra: refreshProfile });
 
   const places = useMemo(() => {
     const byId = new Map<string, Place>();
@@ -141,7 +135,7 @@ export default function SavedScreen() {
         <ScrollView
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ paddingBottom: tabBarClearance(insets.bottom) }}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.brand} />}
+          refreshControl={refresh.control}
         >
           {tab === 'places' ? (
             <>

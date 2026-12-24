@@ -17,6 +17,7 @@ import { useApp } from '@/store/AppContext';
 import { getPlaceById, places as seedPlaces } from '@/data/places';
 import { placesService } from '@/api';
 import { useApiData } from '@/api/useApiData';
+import { useRefresh } from '@/api/useRefresh';
 import { ScreenLoader } from '@/components/ScreenLoader';
 import { Place } from '@/types';
 import { PlaceImage } from '@/components/RestaurantImage';
@@ -31,10 +32,12 @@ const MAX_FAVORITES = 4;
 export default function FavoritesScreen() {
   const { user, toggleFavorite } = useApp();
   const [query, setQuery] = useState('');
-  const { data: places , initialLoading: placesLoading } = useApiData(
+  const { data: places, initialLoading: placesLoading, refetch: refetchPlaces, loading: placesFetching } = useApiData(
     () => placesService.list({ limit: 100 }).then((r) => r.data),
     seedPlaces,
   );
+
+  const refresh = useRefresh([{ refetch: refetchPlaces, loading: placesFetching }]);
 
   const favorites = useMemo(
     () =>
@@ -71,6 +74,7 @@ export default function FavoritesScreen() {
       <ScreenHeader showBack title="Favoritos" />
       <ScrollView
         contentContainerStyle={styles.scroll}
+        refreshControl={refresh.control}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >

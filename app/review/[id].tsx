@@ -25,6 +25,7 @@ import { PlaceImage } from '@/components/RestaurantImage';
 import { ScreenLoader } from '@/components/ScreenLoader';
 import { profileService, reviewsService } from '@/api';
 import { useApiData, useScreenReady } from '@/api/useApiData';
+import { useRefresh } from '@/api/useRefresh';
 import { getPlaceById } from '@/data/places';
 import { getReviewById } from '@/data/reviews';
 import { getUserById } from '@/data/users';
@@ -67,7 +68,7 @@ export default function ReviewDetailScreen() {
   const [likeOverlay, setLikeOverlay] = useState<{ liked: boolean; likes: number } | null>(null);
 
   const local = useMemo(() => reviews.find((r) => r.id === id) ?? getReviewById(id ?? ''), [reviews, id]);
-  const { data: review, refetch, ready: reviewReady } = useApiData<Review | undefined>(
+  const { data: review, refetch, ready: reviewReady, loading: reviewLoading } = useApiData<Review | undefined>(
     () => reviewsService.detail(id ?? ''),
     local,
     [id],
@@ -84,6 +85,7 @@ export default function ReviewDetailScreen() {
     }, [refetch]),
   );
 
+  const refresh = useRefresh([{ refetch, loading: reviewLoading }]);
   const ready = useScreenReady({ ready: reviewReady });
   if (!ready) {
     return (
@@ -179,7 +181,11 @@ export default function ReviewDetailScreen() {
 
   return (
     <View style={styles.screen}>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: insets.bottom + 120 }}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: insets.bottom + 120 }}
+        refreshControl={refresh.control}
+      >
         {/* Foto do prato */}
         <View style={{ height: HERO }}>
           {photos.length > 0 ? (

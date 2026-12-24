@@ -9,6 +9,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { placesService } from '@/api';
 import { useApiData, useScreenReady } from '@/api/useApiData';
+import { useRefresh } from '@/api/useRefresh';
 import { ScreenLoader } from '@/components/ScreenLoader';
 import { getPlaceById } from '@/data/places';
 import { runtimeFriends } from '@/data/runtime';
@@ -132,6 +133,7 @@ export default function PlaceReviewsScreen() {
   );
 
   // Resumo e lista juntos: a tela só abre com o lugar e as avaliações prontos.
+  const refresh = useRefresh([placeState, reviewsState]);
   const ready = useScreenReady(placeState, reviewsState);
   if (!ready) {
     return (
@@ -164,6 +166,7 @@ export default function PlaceReviewsScreen() {
           data={shown}
           keyExtractor={(r) => r.id}
           ListHeaderComponent={header}
+          refreshControl={refresh.control}
           contentContainerStyle={{ paddingBottom: insets.bottom + 110 }}
           ListEmptyComponent={
             initialLoading ? undefined : <Text style={styles.none}>Nenhuma avaliação com esse filtro.</Text>

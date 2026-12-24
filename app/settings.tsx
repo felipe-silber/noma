@@ -12,11 +12,10 @@ import Constants from 'expo-constants';
 import { router, type Href } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CONTACT_EMAIL } from '@/content/legal';
-import { linkedProviders, sendPasswordReset } from '@/firebase/auth';
+import { linkedProviders } from '@/firebase/auth';
 import { useApiData } from '@/api/useApiData';
 import { moderationService } from '@/api/services/moderationService';
 import { useApp } from '@/store/AppContext';
-import { useToast } from '@/store/ToastContext';
 import { colors, fonts, shadow } from '@/theme';
 import { Avatar, Icon, Label, TopBar, type IconName } from '@/ui';
 
@@ -24,10 +23,8 @@ const PROVIDER_LABEL = { 'apple.com': 'Apple', 'google.com': 'Google', password:
 
 export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
-  const toast = useToast();
   const { user, signOut } = useApp();
   const providers = linkedProviders();
-  const hasPassword = providers.includes('password');
   // A entrada da moderação só existe para contas em ADMIN_USER_IDS.
   const { data: admin } = useApiData(() => moderationService.adminStatus(), { isAdmin: false });
 
@@ -36,29 +33,6 @@ export default function SettingsScreen() {
       { text: 'Cancelar', style: 'cancel' },
       { text: 'Sair', style: 'destructive', onPress: () => signOut() },
     ]);
-
-  const password = () => {
-    if (!hasPassword) {
-      Alert.alert(
-        'Senha',
-        `Sua conta entra com ${providers.map((p) => PROVIDER_LABEL[p]).join(' e ')} — não há senha do noma para trocar.`,
-      );
-      return;
-    }
-    Alert.alert('Trocar senha', `Vamos enviar um link para ${user.email} para você criar uma senha nova.`, [
-      { text: 'Cancelar', style: 'cancel' },
-      {
-        text: 'Enviar link',
-        onPress: () =>
-          sendPasswordReset(user.email)
-            .then(() => toast.showSuccess('Link enviado. Confira seu e-mail.'))
-            .catch(() => toast.showError('Não foi possível enviar agora.')),
-      },
-    ]);
-  };
-
-  const email = () =>
-    Alert.alert('E-mail', `${user.email}\n\nPara trocar o e-mail da conta, fale com a gente em ${CONTACT_EMAIL}.`);
 
   const cuisines = user.preferredCuisines?.length ?? 0;
   const version = Constants.expoConfig?.version ?? '';
@@ -90,8 +64,6 @@ export default function SettingsScreen() {
         </Pressable>
 
         <Group title="Conta">
-          <Row icon="mail" label="E-mail" value={user.email} onPress={email} />
-          <Row icon="lock" label="Senha" onPress={password} />
           <Row
             icon="users"
             label="Contas conectadas"

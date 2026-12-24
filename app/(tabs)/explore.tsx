@@ -11,13 +11,22 @@
  * visão de lista não tem mapa e mostra as fotos normalmente.
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+  type RefreshControlProps,
+} from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PlaceImage } from '@/components/RestaurantImage';
 import { listsService, mapService, profileService, type RecommendedList } from '@/api';
 import { useApiData, useScreenReady } from '@/api/useApiData';
+import { useRefresh } from '@/api/useRefresh';
 import { ScreenLoader } from '@/components/ScreenLoader';
 import { registerPlaces, registerUsers, runtimeFriends, runtimeUser } from '@/data/runtime';
 import { places as seedPlaces } from '@/data/places';
@@ -93,14 +102,14 @@ function ExploreBody() {
     return { latitude: region.latitude, longitude: region.longitude, radius };
   }, [region, location?.latitude, location?.longitude]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const { data: places, ready: placesReady } = useApiData<Place[]>(
+  const { data: places, ready: placesReady, refetch: refetchPlaces, loading: placesLoading } = useApiData<Place[]>(
     () => mapService.places({ limit: MAP_PLACE_LIMIT, ...(area ?? {}) }),
     seedPlaces,
     [area ? Math.round(area.latitude * 1000) : null, area ? Math.round(area.longitude * 1000) : null, area ? Math.round(area.radius) : null],
   );
   useEffect(() => registerPlaces(places), [places]);
 
-  const { data: lists, ready: listsReady } = useApiData<RecommendedList[]>(() => listsService.recommended(1, 12).then((r) => r.data), []);
+  const { data: lists, ready: listsReady, refetch: refetchLists, loading: listsLoading } = useApiData<RecommendedList[]>(() => listsService.recommended(1, 12).then((r) => r.data), []);
   useEffect(() => registerUsers(lists.map((l) => l.creator)), [lists]);
 
   const savedIds = useMemo(() => new Set(saved.map((s) => s.placeId)), [saved]);
@@ -125,6 +134,10 @@ function ExploreBody() {
 
   // Lugares e listas prontos antes de abrir (vale para lista e mapa). Depois
   // disso, arrastar o mapa só atualiza os pins — a tela não volta ao loader.
+  const refresh = useRefresh([
+    { refetch: refetchPlaces, loading: placesLoading },
+    { refetch: refetchLists, loading: listsLoading },
+  ]);
   const ready = useScreenReady({ ready: placesReady }, { ready: listsReady });
   if (!ready) {
     return (
@@ -170,6 +183,7 @@ function ExploreBody() {
         insetsTop={insets.top}
         insetsBottom={insets.bottom}
         toggle={toggle}
+        refreshControl={refresh.control}
         places={places}
         lists={lists}
         me={user}
@@ -350,6 +364,7 @@ function ExploreList({
   insetsTop,
   insetsBottom,
   toggle,
+  refreshControl,
   places,
   lists,
   me,
@@ -360,6 +375,7 @@ function ExploreList({
   insetsTop: number;
   insetsBottom: number;
   toggle: React.ReactNode;
+  refreshControl: React.ReactElement<RefreshControlProps>;
   places: Place[];
   lists: RecommendedList[];
   me: User;
@@ -415,7 +431,11 @@ function ExploreList({
 
   return (
     <View style={styles.screen}>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: tabBarClearance(insetsBottom) }}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        refreshControl={refreshControl}
+        contentContainerStyle={{ paddingBottom: tabBarClearance(insetsBottom) }}
+      >
         {/* Cabeçalho bordô */}
         <View style={[styles.header, { paddingTop: insetsTop + 16 }]}>
           <CornerMark size={300} right={-100} top={-90} color={colors.brandLight} />

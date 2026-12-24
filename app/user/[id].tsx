@@ -12,6 +12,7 @@ import {
   reviewsService,
 } from '@/api';
 import { useApiData, useScreenReady } from '@/api/useApiData';
+import { useRefresh } from '@/api/useRefresh';
 import { getListsByUser } from '@/data/lists';
 import { getPlaceById } from '@/data/places';
 import { reviews as seedReviews } from '@/data/reviews';
@@ -81,7 +82,7 @@ export default function UserProfileScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const userId = id ?? '';
 
-  const { data: user, ready: userReady, refetch: refetchUser } = useApiData<
+  const { data: user, ready: userReady, refetch: refetchUser, loading: userLoading } = useApiData<
     (User & { isFollowing?: boolean; blockedByMe?: boolean }) | undefined
   >(() => profileService.getByUsernameOrId(userId), getUserById(userId), [userId]);
 
@@ -89,7 +90,7 @@ export default function UserProfileScreen() {
     () => seedReviews.filter((r) => r.userId === user?.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
     [user?.id],
   );
-  const { data: userReviews, ready: reviewsReady } = useApiData(
+  const { data: userReviews, ready: reviewsReady, refetch: refetchReviews, loading: reviewsLoading } = useApiData(
     () => reviewsService.byUser(userId, 1, 50).then((r) => r.data),
     seedUserReviews,
     [userId],
@@ -99,7 +100,7 @@ export default function UserProfileScreen() {
     [user?.id, userReviews],
   );
   const profileId = user?.id;
-  const { data: achievements, ready: achievementsReady } = useApiData(
+  const { data: achievements, ready: achievementsReady, refetch: refetchAchievements, loading: achievementsLoading } = useApiData(
     () => (profileId ? achievementsService.byUser(profileId) : Promise.resolve(NO_ACHIEVEMENTS)),
     NO_ACHIEVEMENTS,
     [profileId],
@@ -108,20 +109,20 @@ export default function UserProfileScreen() {
     () => (user?.favoritePlaces ?? []).map(getPlaceById).filter((p): p is Place => !!p),
     [user?.favoritePlaces],
   );
-  const { data: favorites, ready: favoritesReady } = useApiData(
+  const { data: favorites, ready: favoritesReady, refetch: refetchFavorites, loading: favoritesLoading } = useApiData(
     () => (profileId ? favoritesService.byUser(profileId) : Promise.resolve([] as Place[])),
     seedFavorites,
     [profileId],
   );
   const seedLists = useMemo(() => (user ? getListsByUser(user.id).filter((l) => l.isPublic) : []), [user]);
-  const { data: userLists, ready: listsReady } = useApiData(
+  const { data: userLists, ready: listsReady, refetch: refetchLists, loading: listsLoading } = useApiData(
     () => (profileId ? listsService.byUser(profileId) : Promise.resolve([] as PlaceList[])),
     seedLists,
     [profileId],
   );
 
   // "Seguido por": seguidores deste perfil que a pessoa logada segue.
-  const { data: followers, ready: followersReady } = useApiData(
+  const { data: followers, ready: followersReady, refetch: refetchFollowers, loading: followersLoading } = useApiData(
     () => (profileId ? profileService.followers(profileId, 1, 100).then((r) => r.data) : Promise.resolve([] as User[])),
     [] as User[],
     [profileId],
@@ -147,6 +148,19 @@ export default function UserProfileScreen() {
         toast.showError('Não foi possível atualizar. Tente de novo.');
       });
   };
+
+  const refresh = useRefresh(
+    [
+      { refetch: refetchUser, loading: userLoading },
+      { refetch: refetchReviews, loading: reviewsLoading },
+      { refetch: refetchAchievements, loading: achievementsLoading },
+      { refetch: refetchFavorites, loading: favoritesLoading },
+      { refetch: refetchLists, loading: listsLoading },
+      { refetch: refetchFollowers, loading: followersLoading },
+    ],
+    // Sobre a faixa bordô do topo, como no perfil próprio.
+    { tintColor: colors.cream },
+  );
 
   // Perfil, avaliações, conquistas, favoritos, listas e seguidores: as quatro
   // últimas só buscam quando o id chega, e a tela espera por elas também.
@@ -218,6 +232,7 @@ export default function UserProfileScreen() {
         lists={userLists}
         reviews={userReviews}
         following={following}
+        refreshControl={refresh.control}
         onToggleFollow={toggleFollow}
         followedBy={followedBy}
         onMore={

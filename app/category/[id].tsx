@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PlaceImage } from '@/components/RestaurantImage';
 import { mapService } from '@/api';
 import { useApiData, useScreenReady } from '@/api/useApiData';
+import { useRefresh } from '@/api/useRefresh';
 import { ScreenLoader } from '@/components/ScreenLoader';
 import { places as seedPlaces } from '@/data/places';
 import { registerPlaces, runtimeUser } from '@/data/runtime';
@@ -42,7 +43,7 @@ export default function CategoryScreen() {
   const location = useUserLocation();
   const [quick, setQuick] = useState<Set<Quick>>(new Set());
 
-  const { data: places, initialLoading, ready: placesReady } = useApiData<Place[]>(
+  const { data: places, initialLoading, ready: placesReady, refetch: refetchPlaces, loading: placesLoading } = useApiData<Place[]>(
     () =>
       mapService.places({
         limit: PLACE_LIMIT,
@@ -79,6 +80,8 @@ export default function CategoryScreen() {
       else next.add(k);
       return next;
     });
+
+  const refresh = useRefresh([{ refetch: refetchPlaces, loading: placesLoading }]);
 
   // Antes de qualquer `return`: hooks não podem ficar depois de um retorno antecipado.
   const ready = useScreenReady({ ready: placesReady });
@@ -119,7 +122,11 @@ export default function CategoryScreen() {
 
   return (
     <View style={styles.screen}>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}
+        refreshControl={refresh.control}
+      >
         {/* Cabeçalho na cor da categoria */}
         <View style={[styles.header, { backgroundColor: tone, paddingTop: insets.top + 72 }]}>
           <CornerMark size={280} right={-90} top={-80} color={colors.onPhotoFaint} />

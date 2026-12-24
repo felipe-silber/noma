@@ -15,6 +15,7 @@ import { PlaceImage } from '@/components/RestaurantImage';
 import { ScreenLoader } from '@/components/ScreenLoader';
 import { listsService, profileService, type ListDetail } from '@/api';
 import { useApiData } from '@/api/useApiData';
+import { useRefresh } from '@/api/useRefresh';
 import { getPlaceById } from '@/data/places';
 import { getUserById } from '@/data/users';
 import { runtimeFriends } from '@/data/runtime';
@@ -70,12 +71,13 @@ function ListDetailBody() {
     };
   }, [own, user]);
 
-  const { data: list, initialLoading, refetch } = useApiData<ListDetail | undefined>(
+  const { data: list, initialLoading, refetch, loading: listLoading } = useApiData<ListDetail | undefined>(
     () => listsService.detail(listId),
     fallback,
     [listId],
   );
   useFocusEffect(useCallback(() => refetch(), [refetch]));
+  const refresh = useRefresh([{ refetch, loading: listLoading }]);
 
   if (initialLoading && !list) {
     return (
@@ -175,7 +177,11 @@ function ListDetailBody() {
 
   return (
     <View style={styles.screen}>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: insets.bottom + 120 }}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: insets.bottom + 120 }}
+        refreshControl={refresh.control}
+      >
         {/* Capa */}
         <View style={{ height: COVER }}>
           <ListCover cover={list.coverImage} height={COVER} radius={0} style={StyleSheet.absoluteFill} />

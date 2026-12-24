@@ -15,6 +15,7 @@ import { useApp } from '@/store/AppContext';
 import { friends } from '@/data/users';
 import { reviewsService } from '@/api';
 import { useApiData } from '@/api/useApiData';
+import { useRefresh } from '@/api/useRefresh';
 import { ScreenLoader } from '@/components/ScreenLoader';
 
 export default function FriendsReviewsScreen() {
@@ -27,7 +28,7 @@ export default function FriendsReviewsScreen() {
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }, [reviews, user.id]);
 
-  const { data: feed , initialLoading: feedLoading } = useApiData(
+  const { data: feed, initialLoading: feedLoading, refetch: refetchFeed, loading: feedFetching } = useApiData(
     () => reviewsService.feed(1, 50).then((r) => r.data),
     seedFeed,
   );
@@ -42,6 +43,8 @@ export default function FriendsReviewsScreen() {
     [feed, user.id],
   );
 
+  const refresh = useRefresh([{ refetch: refetchFeed, loading: feedFetching }]);
+
   if (feedLoading) {
     return (
       <SafeAreaView style={styles.container} edges={['top']}>
@@ -55,7 +58,11 @@ export default function FriendsReviewsScreen() {
     <SafeAreaView style={styles.container} edges={['top']}>
       <ScreenHeader showBack title="Reviews dos amigos" />
 
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={styles.scroll}
+        showsVerticalScrollIndicator={false}
+        refreshControl={refresh.control}
+      >
         {friendReviews.length === 0 ? (
           <EmptyState
             icon={<UsersIcon size={26} color={theme.text.muted} />}

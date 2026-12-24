@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { profileService } from '@/api';
 import { useApiData, useScreenReady } from '@/api/useApiData';
+import { useRefresh } from '@/api/useRefresh';
 import { ScreenLoader } from '@/components/ScreenLoader';
 import { runtimeFriends } from '@/data/runtime';
 import { useApp } from '@/store/AppContext';
@@ -24,7 +25,7 @@ export default function FollowersScreen() {
   const isMine = target === me.id;
   const [q, setQ] = useState('');
 
-  const { data, initialLoading, ready: followersReady } = useApiData<User[]>(
+  const { data, initialLoading, ready: followersReady, refetch: refetchFollowers, loading: followersLoading } = useApiData<User[]>(
     () => profileService.followers(target, 1, 100).then((r) => r.data),
     [],
     [target],
@@ -36,6 +37,7 @@ export default function FollowersScreen() {
     return data.filter((u) => u.name.toLowerCase().includes(t) || u.username.toLowerCase().includes(t));
   }, [data, q]);
 
+  const refresh = useRefresh([{ refetch: refetchFollowers, loading: followersLoading }]);
   const ready = useScreenReady({ ready: followersReady });
   if (!ready) {
     return (
@@ -53,6 +55,7 @@ export default function FollowersScreen() {
         data={shown}
         keyExtractor={(u) => u.id}
         keyboardShouldPersistTaps="handled"
+        refreshControl={refresh.control}
         contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + 40 }]}
         ListHeaderComponent={
           <View style={styles.header}>

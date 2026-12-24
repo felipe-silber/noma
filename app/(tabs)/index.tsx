@@ -4,8 +4,8 @@
  * Rankings.
  * Sem lista de categorias abaixo da busca (regra do produto).
  */
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PlaceImage } from '@/components/RestaurantImage';
@@ -23,6 +23,7 @@ import {
   type RecommendedList,
 } from '@/api';
 import { useApiData, useScreenReady } from '@/api/useApiData';
+import { useRefresh } from '@/api/useRefresh';
 import { registerPlaces, registerUsers } from '@/data/runtime';
 import { userStats as seedStats } from '@/data/stats';
 import { scorePlaces } from '@/features/recommendations/score';
@@ -73,18 +74,8 @@ export default function HomeScreen() {
   const lists = useApiData<RecommendedList[]>(() => listsService.recommended(1, 10).then((r) => r.data), []);
   const stats = useApiData(() => statsService.me(), seedStats);
 
-  const [refreshing, setRefreshing] = useState(false);
   const [contributeOpen, setContributeOpen] = useState(false);
-  const onRefresh = useCallback(async () => {
-    setRefreshing(true);
-    highlights.refetch();
-    places.refetch();
-    feed.refetch();
-    saves.refetch();
-    lists.refetch();
-    await refreshProfile();
-    setRefreshing(false);
-  }, [highlights, places, feed, saves, lists, refreshProfile]);
+  const refresh = useRefresh([highlights, places, feed, saves, lists, stats], { extra: refreshProfile });
 
   const recommended = useMemo(() => {
     const reviewed = new Set(reviews.filter((r) => r.userId === user.id).map((r) => r.placeId));
@@ -133,9 +124,7 @@ export default function HomeScreen() {
       <ScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingTop: insets.top + 16, paddingBottom: tabBarClearance(insets.bottom) }}
-        refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.brand} colors={[colors.brand]} />
-        }
+        refreshControl={refresh.control}
       >
         <View style={styles.stack}>
           {/* Topo */}

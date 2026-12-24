@@ -9,6 +9,7 @@ import { ScreenLoader } from '@/components/ScreenLoader';
 import { UserIcon } from '@/components/icons/Icons';
 import { moderationService } from '@/api';
 import { useApiData } from '@/api/useApiData';
+import { useRefresh } from '@/api/useRefresh';
 import { useToast } from '@/store/ToastContext';
 import { theme } from '@/design-system';
 import type { User } from '@/types';
@@ -24,7 +25,8 @@ const NONE: User[] = [];
  */
 export default function BlockedUsersScreen() {
   const toast = useToast();
-  const { data, initialLoading, refetch } = useApiData(() => moderationService.listBlocked(), NONE);
+  const { data, initialLoading, refetch, loading: fetching } = useApiData(() => moderationService.listBlocked(), NONE);
+  const refresh = useRefresh([{ refetch, loading: fetching }]);
 
   const unblock = async (user: User) => {
     try {
@@ -48,7 +50,7 @@ export default function BlockedUsersScreen() {
           text="Quem você bloquear aparece aqui, e daqui dá para desfazer."
         />
       ) : (
-        <ScrollView contentContainerStyle={styles.scroll}>
+        <ScrollView contentContainerStyle={styles.scroll} refreshControl={refresh.control}>
           <Text style={styles.note}>
             Vocês não veem o conteúdo um do outro. Desbloquear não refaz o seguir.
           </Text>

@@ -13,6 +13,7 @@ import { ScreenLoader } from '@/components/ScreenLoader';
 import { AchievementArt } from '@/components/achievements/AchievementArt';
 import { achievementsService } from '@/api';
 import { useApiData } from '@/api/useApiData';
+import { useRefresh } from '@/api/useRefresh';
 import { achievements as catalog } from '@/data/achievements';
 import {
   ACHIEVEMENT_GROUPS,
@@ -35,7 +36,7 @@ export default function AchievementsScreen() {
   const [filter, setFilter] = useState<Filter>('all');
   const [open, setOpen] = useState<string | null>(focus ?? null);
 
-  const { data, initialLoading } = useApiData(
+  const { data, initialLoading, refetch, loading: fetching } = useApiData(
     () =>
       userId
         ? achievementsService.byUser(userId)
@@ -43,6 +44,7 @@ export default function AchievementsScreen() {
     catalog,
     [userId],
   );
+  const refresh = useRefresh([{ refetch, loading: fetching }]);
 
   const items = useMemo(() => data.map(resolveAchievement), [data]);
   const visible = useMemo(
@@ -59,7 +61,11 @@ export default function AchievementsScreen() {
       {initialLoading ? (
         <ScreenLoader />
       ) : (
-        <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + 40 }} showsVerticalScrollIndicator={false}>
+        <ScrollView
+          contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}
+          showsVerticalScrollIndicator={false}
+          refreshControl={refresh.control}
+        >
           <View style={styles.legend}>
             {TIERS.map((t) => (
               <View key={t} style={styles.legendItem}>

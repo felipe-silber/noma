@@ -18,7 +18,6 @@ import {
   Platform,
   Pressable,
   ScrollView,
-  Share,
   StyleSheet,
   Text,
   View,
@@ -31,6 +30,7 @@ import { PlaceImage } from '@/components/RestaurantImage';
 import { ScreenLoader } from '@/components/ScreenLoader';
 import { placesService } from '@/api';
 import { useApiData, useScreenReady } from '@/api/useApiData';
+import { useRefresh } from '@/api/useRefresh';
 import { getPlaceById } from '@/data/places';
 import { getVisitedFriends } from '@/data/users';
 import { runtimeUser } from '@/data/runtime';
@@ -79,12 +79,12 @@ export default function PlaceScreen() {
   const [photoIndex, setPhotoIndex] = useState(0);
   const [hoursOpen, setHoursOpen] = useState(false);
 
-  const { data: place, ready: placeReady } = useApiData<Place | undefined>(
+  const { data: place, ready: placeReady, refetch: refetchPlace, loading: placeLoading } = useApiData<Place | undefined>(
     () => placesService.detail(placeId),
     getPlaceById(placeId),
     [placeId],
   );
-  const { data: reviews, ready: reviewsReady } = useApiData<Review[]>(
+  const { data: reviews, ready: reviewsReady, refetch: refetchReviews, loading: reviewsLoading } = useApiData<Review[]>(
     () => placesService.reviews(placeId, 1, 50).then((r) => r.data),
     [],
     [placeId],
@@ -94,6 +94,11 @@ export default function PlaceScreen() {
     () => reviews.flatMap((r) => (r.photos ?? []).map((p) => ({ uri: p.uri, reviewId: r.id }))),
     [reviews],
   );
+
+  const refresh = useRefresh([
+    { refetch: refetchPlace, loading: placeLoading },
+    { refetch: refetchReviews, loading: reviewsLoading },
+  ]);
 
   // Lugar e avaliações juntos: a página não abre com as avaliações chegando depois.
   const ready = useScreenReady({ ready: placeReady }, { ready: reviewsReady });
@@ -182,9 +187,6 @@ export default function PlaceScreen() {
     Linking.openURL(`tel:${place.phone.replace(/[^\d+]/g, '')}`).catch(() => undefined);
   };
 
-  const share = () =>
-    Share.share({ message: `${place.name} — ${subtitle}\nVi no noma.` }).catch(() => undefined);
-
   const goReview = () => router.push({ pathname: '/review/new', params: { placeId: place.id } });
 
   const closing = hours?.isOpenNow ? closingTime(hours.todayLabel) : null;
@@ -194,7 +196,11 @@ export default function PlaceScreen() {
 
   return (
     <View style={styles.screen}>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: insets.bottom + 120 }}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: insets.bottom + 120 }}
+        refreshControl={refresh.control}
+      >
         {/* Capa */}
         <View style={{ height: HERO }}>
           {heroPhotos.length > 0 ? (
@@ -447,7 +453,6 @@ export default function PlaceScreen() {
               onPress: () => setSaveOpen(true),
               fill: saved ? colors.white : undefined,
             },
-            { icon: 'share', accessibilityLabel: 'Compartilhar', onPress: share },
           ]}
         />
       </View>

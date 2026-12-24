@@ -6,10 +6,11 @@
  * prazo. Só contas em `ADMIN_USER_IDS` entram; a entrada fica em Configurações.
  */
 import React, { useCallback, useMemo, useState } from 'react';
-import { Alert, FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { Alert, FlatList, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApiData, useScreenReady } from '@/api/useApiData';
+import { useRefresh } from '@/api/useRefresh';
 import {
   moderationService,
   type AdminContentReport,
@@ -55,7 +56,6 @@ export default function ContentReportsScreen() {
   const toast = useToast();
   const state = useApiData(() => moderationService.contentReports(), NONE);
   const [done, setDone] = useState<Set<string>>(new Set());
-  const [refreshing, setRefreshing] = useState(false);
 
   const items = useMemo(() => state.data.filter((r) => !done.has(r.id)), [state.data, done]);
 
@@ -90,12 +90,8 @@ export default function ContentReportsScreen() {
       ],
     );
 
-  const onRefresh = async () => {
-    setRefreshing(true);
-    setDone(new Set());
-    state.refetch();
-    setRefreshing(false);
-  };
+  // Ao atualizar, as já resolvidas nesta sessão voltam a depender do servidor.
+  const refresh = useRefresh([state], { extra: async () => setDone(new Set()) });
 
   const ready = useScreenReady(state);
   if (!ready) {
@@ -114,7 +110,7 @@ export default function ContentReportsScreen() {
         data={items}
         keyExtractor={(r) => r.id}
         contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + 40 }]}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.brand} />}
+        refreshControl={refresh.control}
         ListEmptyComponent={
           state.error ? (
             <EmptyState compact icon="lock" title="Sem acesso" text="Esta conta não é de moderação." />
