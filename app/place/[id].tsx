@@ -138,6 +138,16 @@ export default function PlaceScreen() {
     .filter(Boolean)
     .join(' · ');
 
+  // Endereço completo: rua + bairro + cidade, sem repetir o que já vem na rua.
+  const fullAddress = [place.address, place.neighborhood, place.city]
+    .map((part) => part?.trim())
+    .filter((part): part is string => !!part)
+    .reduce<string[]>((acc, part) => {
+      const joined = acc.join(', ').toLowerCase();
+      return joined.includes(part.toLowerCase()) ? acc : [...acc, part];
+    }, [])
+    .join(', ');
+
   const { latitude, longitude } = place.coordinates ?? { latitude: NaN, longitude: NaN };
   const hasCoords = Number.isFinite(latitude) && Number.isFinite(longitude) && !(latitude === 0 && longitude === 0);
 
@@ -239,6 +249,7 @@ export default function PlaceScreen() {
             <Text style={styles.name} accessibilityRole="header">
               {place.name}
             </Text>
+            {fullAddress ? <Text style={styles.address}>{fullAddress}</Text> : null}
             {subtitle ? <Text style={styles.sub}>{subtitle}</Text> : null}
           </View>
 
@@ -523,6 +534,7 @@ const styles = StyleSheet.create({
   },
   titleBlock: { gap: 8 },
   name: { fontFamily: fonts.heading, fontSize: 32, lineHeight: 35, letterSpacing: -0.32, color: colors.ink },
+  address: { fontFamily: fonts.body, fontSize: 14, lineHeight: 19, color: colors.inkSoft },
   sub: { fontFamily: fonts.body, fontSize: 14, color: colors.inkMuted },
   closed: { borderRadius: 16, backgroundColor: colors.brandTint, padding: 14, gap: 4 },
   closedTitle: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.brand },

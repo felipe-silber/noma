@@ -21,7 +21,7 @@ import {
   EmptyState,
   Glass,
   Icon,
-  ListCollage,
+  ListCover,
   PlaceTile,
   PrimaryButton,
   RoundButton,
@@ -177,7 +177,6 @@ export default function SavedScreen() {
                   key={l.id}
                   title={l.title}
                   meta={`${l.isRanked ? 'Ranqueada · ' : ''}${l.placeIds.length} ${l.placeIds.length === 1 ? 'lugar' : 'lugares'}${l.isPublic ? '' : ' · privada'}`}
-                  photos={l.coverPhotos ?? l.placeIds.map((id) => getPlaceById(id)?.coverImage)}
                   cover={l.coverImage}
                   onPress={() => router.push({ pathname: '/collection/[id]', params: { id: l.id } })}
                 />
@@ -190,7 +189,7 @@ export default function SavedScreen() {
                   meta={`${l.authorUsername ? `por @${l.authorUsername}` : l.authorName ? `por ${l.authorName}` : ''}${
                     l.authorUsername || l.authorName ? ' · ' : ''
                   }${l.isRanked ? 'Ranqueada · ' : ''}${l.placeCount} ${l.placeCount === 1 ? 'lugar' : 'lugares'}`}
-                  photos={l.coverPhotos ?? (l.coverImage ? [l.coverImage] : [])}
+                  cover={l.coverImage}
                   onPress={() => router.push({ pathname: '/collection/[id]', params: { id: l.id } })}
                 />
               ))}
@@ -206,19 +205,17 @@ export default function SavedScreen() {
 function ListRow({
   title,
   meta,
-  photos,
   cover,
   onPress,
 }: {
   title: string;
   meta: string;
-  photos: (string | null | undefined)[];
   cover?: string;
   onPress: () => void;
 }) {
   return (
     <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [styles.listRow, pressed && styles.pressed]}>
-      <ListCollage photos={photos} cover={cover} width={84} height={84} radius={18} />
+      <ListCover cover={cover} width={84} height={84} radius={18} />
       <View style={styles.flex1}>
         <Text style={styles.listTitle} numberOfLines={2}>
           {title}

@@ -22,7 +22,7 @@ const FILTERS: { key: Filter; label: string }[] = [
   { key: 'recent', label: 'Mais recentes' },
   { key: 'friends', label: 'Amigos' },
   { key: 'photos', label: 'Com fotos' },
-  { key: 'video', label: 'Com vídeo' },
+  { key: 'video', label: 'Vídeo no TikTok ou Instagram' },
 ];
 
 export default function PlaceReviewsScreen() {

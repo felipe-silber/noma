@@ -2,7 +2,7 @@
  * Criar-Avaliacao: lugar (Trocar → Criar-Buscar-Lugar), nota geral e notas
  * de Comida / Serviço / Ambiente por estrelas (toque), quando foi, preço por
  * pessoa, com quem foi (→ Criar-Marcar-Amigos), fotos, texto e link do
- * TikTok. Não existe rascunho: fechar descarta.
+ * vídeo (TikTok ou Instagram). Não existe rascunho: fechar descarta.
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -38,7 +38,7 @@ import {
   formatScore,
 } from '@/ui';
 
-const TIKTOK_URL = /^https:\/\/([a-z0-9-]+\.)?(tiktok\.com|vm\.tiktok\.com)\//i;
+const TIKTOK_URL = /^https:\/\/([a-z0-9-]+\.)?(tiktok\.com|vm\.tiktok\.com|instagram\.com)\//i;
 const MAX_TEXT = 1000;
 const MAX_PHOTOS = 10;
 const HERO = 250;
@@ -126,7 +126,7 @@ export default function NewReviewScreen() {
   const place = cached ?? (fetched?.id === placeId ? fetched : undefined);
 
   const trimmedTiktok = tiktok.trim();
-  const tiktokError = trimmedTiktok && !TIKTOK_URL.test(trimmedTiktok) ? 'Cole um link de vídeo do TikTok.' : null;
+  const tiktokError = trimmedTiktok && !TIKTOK_URL.test(trimmedTiktok) ? 'Cole um link de vídeo do TikTok ou do Instagram.' : null;
   const priceValue = Math.max(0, Math.round(Number(price.replace(/\D/g, '')) || 0));
   const canSubmit = overall > 0 && food > 0 && service > 0 && atmosphere > 0 && !!place && !tiktokError;
 
@@ -394,10 +394,10 @@ export default function NewReviewScreen() {
             multilineHeight={180}
           />
 
-          {/* TikTok */}
+          {/* Vídeo: TikTok ou Instagram */}
           <View style={styles.block}>
             <View style={styles.labelRow}>
-              <Label>Vídeo no TikTok</Label>
+              <Label>Vídeo no TikTok ou Instagram</Label>
               <Text style={styles.optional}>(opcional)</Text>
             </View>
             <Field

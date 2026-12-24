@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import {
   Image as RNImage,
+  type LayoutChangeEvent,
   type ImageStyle as RNImageStyle,
   StyleProp,
   StyleSheet,
@@ -13,6 +14,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { radius, typography } from '@/design-system';
 import { Place, PlaceCategory } from '@/types';
 import { ForkKnifeIcon, GlassIcon, PlateIcon } from './icons/Icons';
+import { BiteMark, Wordmark } from '@/ui/Brand';
 import { useGooglePhoto } from '@/features/googlePhotos/googlePhotos';
 
 /**
@@ -67,10 +69,12 @@ const CATEGORY_ICON: Record<PlaceCategory, (props: { size: number; color: string
   speakeasy: GlassIcon,
 };
 
-/** Paleta do fallback: a mesma do story, para ler como peça da marca. */
-const FALLBACK_COLORS = ['#5D1223', '#3A0D18', '#241016'] as const;
+/** Paleta do fallback: bordô da marca, para ler como peça do noma. */
+const FALLBACK_COLORS = ['#7A2236', '#5D1223', '#330C17'] as const;
+const FALLBACK_GLOW = ['rgba(255, 236, 228, 0.16)', 'rgba(255, 236, 228, 0)'] as const;
+const FALLBACK_MARK = 'rgba(246, 239, 232, 0.10)';
 const FALLBACK_INK = 'rgba(246, 239, 232, 0.92)';
-const FALLBACK_INK_SOFT = 'rgba(246, 239, 232, 0.50)';
+const FALLBACK_INK_SOFT = 'rgba(246, 239, 232, 0.55)';
 
 export function RestaurantImage({
   uri,
@@ -152,6 +156,11 @@ export function RestaurantImage({
 /**
  * O fallback sozinho — exportado para telas que precisam dele sem ter um lugar
  * em mãos (um card em carregamento, por exemplo).
+ *
+ * Peça da marca, sem texto: degradê bordô, o "o" mordido grande saindo pelo
+ * canto e o ícone da categoria num anel no centro. O nome do lugar já aparece
+ * ao lado ou sobre a imagem em todas as telas, então aqui ele só repetia.
+ * Tudo escala com a medida real da peça (miniatura de 56pt ou capa inteira).
  */
 export function RestaurantImageFallback({
   name,
@@ -160,20 +169,55 @@ export function RestaurantImageFallback({
   borderRadius = radius.sm,
 }: Pick<Props, 'name' | 'category' | 'style' | 'borderRadius'>) {
   const Icon = CATEGORY_ICON[category] ?? ForkKnifeIcon;
+  const [box, setBox] = useState({ w: 0, h: 0 });
+  const onLayout = (e: LayoutChangeEvent) => {
+    const { width, height } = e.nativeEvent.layout;
+    if (Math.abs(width - box.w) > 1 || Math.abs(height - box.h) > 1) setBox({ w: width, h: height });
+  };
+  const min = Math.min(box.w, box.h);
+  const max = Math.max(box.w, box.h);
+  const ring = Math.max(28, Math.min(120, min * 0.34));
+  const icon = Math.round(ring * 0.44);
+  const mark = max * 0.95;
+  const showWordmark = min >= 140;
+
   return (
-    <View style={[styles.image, { borderRadius, overflow: 'hidden' }, style]}>
+    <View
+      style={[styles.image, { borderRadius, overflow: 'hidden' }, style]}
+      onLayout={onLayout}
+      accessibilityRole="image"
+      accessibilityLabel={`${name}. Sem foto`}
+    >
       <LinearGradient
         colors={FALLBACK_COLORS}
-        locations={[0, 0.6, 1]}
+        locations={[0, 0.55, 1]}
+        start={{ x: 0.1, y: 0 }}
+        end={{ x: 0.9, y: 1 }}
         style={StyleSheet.absoluteFill}
       />
-      <View style={styles.fallbackBody}>
-        <Icon size={18} color={FALLBACK_INK_SOFT} />
-        <Text style={styles.fallbackName} numberOfLines={2}>
-          {name}
-        </Text>
-        <Text style={styles.fallbackBrand}>noma</Text>
-      </View>
+      {/* Luz suave no alto à esquerda, para não ficar chapado. */}
+      <LinearGradient
+        colors={FALLBACK_GLOW}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 0.6, y: 0.7 }}
+        style={StyleSheet.absoluteFill}
+      />
+      {min > 0 ? (
+        <>
+          <BiteMark
+            size={mark}
+            color={FALLBACK_MARK}
+            strokeWidth={10}
+            style={{ position: 'absolute', right: -mark * 0.38, bottom: -mark * 0.42 }}
+          />
+          <View style={styles.fallbackBody} pointerEvents="none">
+            <View style={[styles.fallbackRing, { width: ring, height: ring, borderRadius: ring / 2 }]}>
+              <Icon size={icon} color={FALLBACK_INK} />
+            </View>
+            {showWordmark ? <Wordmark width={Math.min(64, min * 0.22)} color={FALLBACK_INK_SOFT} /> : null}
+          </View>
+        </>
+      ) : null}
     </View>
   );
 }
@@ -241,25 +285,16 @@ const styles = StyleSheet.create({
     backgroundColor: '#2A0E14',
   },
   fallbackBody: {
-    flex: 1,
+    position: 'absolute', top: 0, left: 0, right: 0, bottom: 0,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 10,
-    gap: 6,
+    gap: 10,
   },
-  fallbackName: {
-    ...typography.cardTitle,
-    fontSize: 13,
-    lineHeight: 17,
-    textAlign: 'center',
-    color: FALLBACK_INK,
-  },
-  fallbackBrand: {
-    ...typography.micro,
-    textTransform: 'uppercase',
-    fontSize: 8,
-    // Tracking maior que o padrão de versalete: em 8pt as letras colam.
-    letterSpacing: 1.8,
-    color: FALLBACK_INK_SOFT,
+  fallbackRing: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.22)',
   },
 });

@@ -1,5 +1,5 @@
 /**
- * Home: wordmark + sino + avatar, saudação, busca (→ Busca), Destaques da
+ * Home: wordmark + avatar, saudação, busca (→ Busca), Destaques da
  * semana, Recomendados para você, Atividade dos amigos, Listas em alta e
  * Rankings.
  * Sem lista de categorias abaixo da busca (regra do produto).
@@ -29,7 +29,7 @@ import { useApp } from '@/store/AppContext';
 import { useUserLocation } from '@/store/location';
 import type { Place, Review } from '@/types';
 import { cuisineLabel } from '@/utils/format';
-import { listMeta, listPhotos } from '@/features/lists/listMeta';
+import { listMeta } from '@/features/lists/listMeta';
 import { HomeRankings } from '@/features/ranking/HomeRankings';
 import { colors, fonts, space } from '@/theme';
 import {
@@ -40,7 +40,6 @@ import {
   Icon,
   ListCard,
   PlaceCard,
-  RoundButton,
   SectionHeader,
   Wordmark,
   greeting,
@@ -137,7 +136,6 @@ export default function HomeScreen() {
           <View style={[styles.pad, styles.top]}>
             <Wordmark width={86} />
             <View style={styles.topRight}>
-              <RoundButton icon="bell" accessibilityLabel="Notificações" onPress={() => router.push('/notifications')} />
               <Pressable
                 onPress={() => router.navigate('/(tabs)/profile')}
                 accessibilityRole="button"
@@ -190,6 +188,7 @@ export default function HomeScreen() {
                     key={h.place.id}
                     place={h.place}
                     badge={h.badgeLabel}
+                    height={300}
                     onPress={() => openPlace(h.place.id)}
                   />
                 ))}
@@ -303,7 +302,6 @@ export default function HomeScreen() {
                     key={l.id}
                     title={l.title}
                     meta={listMeta(l)}
-                    photos={listPhotos(l)}
                     cover={l.coverImage}
                     onPress={() => router.push({ pathname: '/collection/[id]', params: { id: l.id } })}
                   />

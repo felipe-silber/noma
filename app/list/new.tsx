@@ -26,7 +26,7 @@ import {
   Glass,
   Icon,
   Label,
-  ListCollage,
+  ListCover,
   PrimaryButton,
   RoundButton,
   Segmented,
@@ -63,7 +63,6 @@ export default function ListEditorScreen() {
     () => ids.map((id) => extra.get(id) ?? getPlaceById(id)).filter((p): p is Place => !!p),
     [ids, extra],
   );
-  const photos = places.map((p) => (p.coverImageSource !== 'fallback' ? p.coverImage : null));
   const canSave = title.trim().length > 1;
 
   const addPlaces = (ps: Place[]) => {
@@ -96,7 +95,7 @@ export default function ListEditorScreen() {
     if (!cover) return pickCover();
     Alert.alert('Capa da lista', undefined, [
       { text: 'Escolher outra foto', onPress: pickCover },
-      { text: 'Usar capa automática', onPress: () => setCover('') },
+      { text: 'Usar a capa padrão', onPress: () => setCover('') },
       { text: 'Cancelar', style: 'cancel' },
     ]);
   };
@@ -215,14 +214,15 @@ export default function ListEditorScreen() {
       >
         {/* Capa + nome */}
         <View style={{ height: COVER + insets.top * 0.3 }}>
-          <ListCollage photos={photos} cover={cover} height={COVER + insets.top * 0.3} radius={0} style={StyleSheet.absoluteFill} />
-          {!cover && photos.every((p) => !p) ? <View style={[StyleSheet.absoluteFill, styles.coverEmpty]} /> : null}
+          <ListCover cover={cover} height={COVER + insets.top * 0.3} radius={0} style={StyleSheet.absoluteFill} />
           <View style={styles.coverBottom}>
             {!cover ? (
-              <Glass variant="clear" radius={14} style={styles.autoPill}>
-                <Icon name="sparkle" size={12} color={colors.white} />
-                <Text style={styles.autoText}>Capa automática com os lugares</Text>
-              </Glass>
+              <Pressable onPress={coverMenu} accessibilityRole="button" style={styles.autoPillWrap}>
+                <Glass variant="clear" radius={14} style={styles.autoPill}>
+                  <Icon name="camera" size={12} color={colors.white} />
+                  <Text style={styles.autoText}>Capa padrão · toque para escolher uma foto</Text>
+                </Glass>
+              </Pressable>
             ) : null}
             <Glass variant="clear" radius={26} style={styles.nameField}>
               <TextInput
@@ -333,8 +333,8 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.cream },
   flex1: { flex: 1 },
   pressed: { opacity: 0.75 },
-  coverEmpty: { backgroundColor: colors.brandLight },
   coverBottom: { position: 'absolute', left: 16, right: 16, bottom: 44, gap: 10 },
+  autoPillWrap: { alignSelf: 'flex-start' },
   autoPill: { alignSelf: 'flex-start', height: 28, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 6 },
   autoText: { fontFamily: fonts.bodySemi, fontSize: 12, color: colors.white },
   nameField: { height: 62, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', gap: 10 },

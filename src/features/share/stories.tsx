@@ -14,7 +14,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import type { Place, Review, User } from '@/types';
 import { cuisineLabel } from '@/utils/format';
 import { colors, fonts, story } from '@/theme';
-import { BiteMark, Icon, Stars, Wordmark, formatDate, formatScore } from '@/ui';
+import { BiteMark, Icon, ListCover, Stars, Wordmark, formatDate, formatScore } from '@/ui';
 
 export const STORY_W = 360;
 export const STORY_H = 640;
@@ -250,18 +250,14 @@ export function StoryListCover({
   saves: number;
   cover?: string | null;
 }) {
-  const photos = places.map((p) => (p.coverImageSource !== 'fallback' ? p.coverImage : null));
-  const tiles = cover ? [cover, photos[0], photos[1], photos[2]] : [photos[0], photos[1], photos[2], photos[3]];
-  const tileBg = story.tiles;
   return (
     <View style={[styles.canvas, { backgroundColor: colors.cream }]}>
       <View style={styles.collage}>
-        {tiles.map((u, i) =>
-          u ? (
-            <RNImage key={i} source={{ uri: u }} style={styles.tile} resizeMode="cover" />
-          ) : (
-            <View key={i} style={[styles.tile, { backgroundColor: tileBg[i] }]} />
-          ),
+        {/* Capa escolhida (RN Image: entra na captura) ou a capa padrão. */}
+        {cover ? (
+          <RNImage source={{ uri: cover }} style={styles.fullBleed} resizeMode="cover" />
+        ) : (
+          <ListCover height={288} radius={0} style={styles.fullBleed} />
         )}
         {saves > 0 ? (
           <StoryGlass tone="brand" style={styles.savesPill}>

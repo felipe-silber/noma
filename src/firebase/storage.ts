@@ -68,11 +68,17 @@ function fileName(): string {
  * todo `expo-image` sabem ler.
  */
 async function shrink(localUri: string, kind: ImageKind): Promise<string> {
-  const image = await ImageManipulator.manipulate(localUri)
-    .resize({ width: MAX_WIDTH[kind] })
-    .renderAsync();
-  const saved = await image.saveAsync({ compress: QUALITY, format: SaveFormat.JPEG });
-  return saved.uri;
+  try {
+    const image = await ImageManipulator.manipulate(localUri)
+      .resize({ width: MAX_WIDTH[kind] })
+      .renderAsync();
+    const saved = await image.saveAsync({ compress: QUALITY, format: SaveFormat.JPEG });
+    return saved.uri;
+  } catch {
+    // O redimensionador não abriu o arquivo ("could not load the image"):
+    // envia o original em vez de impedir o salvamento.
+    return localUri;
+  }
 }
 
 /**

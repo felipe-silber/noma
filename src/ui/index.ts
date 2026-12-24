@@ -23,7 +23,7 @@ export {
   HighlightCard,
   PlaceCard,
   PlaceTile,
-  ListCollage,
+  ListCover,
   ListCard,
   ActivityRow,
   ReviewSnippet,

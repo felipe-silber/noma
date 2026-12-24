@@ -48,10 +48,10 @@ const ANDROID = Platform.OS === 'android';
 
 /** No Android o degradê fica mais denso: o blur é fraco ou inexistente. */
 const ANDROID_GRADIENT: Record<'light' | 'clear' | 'frost' | 'dark', readonly [string, string, ...string[]]> = {
-  frost: ['rgba(255,255,255,0.84)', 'rgba(255,255,255,0.66)'],
-  light: ['rgba(255,255,255,0.94)', 'rgba(255,255,255,0.80)'],
-  clear: ['rgba(255,255,255,0.36)', 'rgba(255,255,255,0.18)', 'rgba(255,255,255,0.24)'],
-  dark: ['rgba(42,10,18,0.70)', 'rgba(42,10,18,0.52)'],
+  frost: ['rgba(255,255,255,0.90)', 'rgba(255,255,255,0.76)'],
+  light: ['rgba(255,255,255,0.96)', 'rgba(255,255,255,0.88)'],
+  clear: ['rgba(255,255,255,0.40)', 'rgba(255,255,255,0.24)', 'rgba(255,255,255,0.30)'],
+  dark: ['rgba(42,10,18,0.78)', 'rgba(42,10,18,0.62)'],
 };
 
 export interface GlassProps extends ViewProps {
@@ -125,10 +125,10 @@ export function Glass({
             colorScheme="light"
             tintColor={
               variant === 'light'
-                ? 'rgba(255,255,255,0.55)'
+                ? 'rgba(255,255,255,0.72)'
                 : variant === 'frost'
-                  ? 'rgba(255,255,255,0.22)'
-                  : 'rgba(42,10,18,0.22)'
+                  ? 'rgba(255,255,255,0.45)'
+                  : 'rgba(42,10,18,0.34)'
             }
             style={fill}
           />

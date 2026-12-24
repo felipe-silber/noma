@@ -12,6 +12,8 @@ import type { Review } from '@/types';
 import { colors, fonts, radius } from '@/theme';
 import { Avatar, Icon, Stars, formatScore, timeAgo } from '@/ui';
 
+const videoSource = (url: string) => (/instagram\.com/i.test(url) ? 'Instagram' : 'TikTok');
+
 export function ReviewItem({
   review,
   friend,
@@ -110,11 +112,11 @@ export function ReviewItem({
             onPress={() => Linking.openURL(review.tiktokUrl!).catch(() => undefined)}
             hitSlop={10}
             accessibilityRole="link"
-            accessibilityLabel="Ver no TikTok"
+            accessibilityLabel={`Ver no ${videoSource(review.tiktokUrl)}`}
             style={styles.tiktok}
           >
             <Icon name="play" size={12} color={colors.brand} />
-            <Text style={styles.tiktokText}>TikTok</Text>
+            <Text style={styles.tiktokText}>{videoSource(review.tiktokUrl)}</Text>
           </Pressable>
         ) : null}
       </View>

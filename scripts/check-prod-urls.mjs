@@ -1,7 +1,7 @@
 /**
  * Confere as URLs de produção antes de gerar um build.
  *
- *     npm run check:prod -- https://SEU-SERVICO.onrender.com/api https://noma-542b4.web.app
+ *     npm run check:prod -- https://SEU-SERVICO.onrender.com/api https://getnoma.com.br
  *
  * O primeiro argumento é o que vai em EXPO_PUBLIC_API_URL; o segundo é o
  * endereço das páginas públicas (home, privacidade e termos).

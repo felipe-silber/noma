@@ -32,7 +32,7 @@ import {
   EmptyState,
   Glass,
   Icon,
-  ListCollage,
+  ListCover,
   PrimaryButton,
   RoundButton,
   RoundButtonGroup,
@@ -104,20 +104,16 @@ function ListDetailBody() {
   const saved = savedLists.some((l) => l.id === listId);
   const ranked = !!list.isRanked;
   const isFriend = following ?? (runtimeFriends() ?? []).some((f) => f.id === creator?.id);
-  const photos = list.coverPhotos?.length
-    ? list.coverPhotos
-    : places.map((p) => (p.coverImageSource !== 'fallback' ? p.coverImage : null));
 
   const onSave = () =>
     toggleSavedList({
       id: listId,
       title: list.title,
-      coverImage: list.coverImage || photos[0] || undefined,
+      coverImage: list.coverImage || undefined,
       placeCount: places.length,
       authorName: creator?.name,
       authorUsername: creator?.username,
       isRanked: ranked,
-      coverPhotos: photos.filter((p): p is string => !!p),
     });
 
   const follow = async () => {
@@ -182,15 +178,7 @@ function ListDetailBody() {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: insets.bottom + 120 }}>
         {/* Capa */}
         <View style={{ height: COVER }}>
-          {places.length === 0 && !list.coverImage ? (
-            <View style={[StyleSheet.absoluteFill, styles.stripes]}>
-              {Array.from({ length: 24 }).map((_, i) => (
-                <View key={i} style={[styles.stripe, { left: i * 28 - 200 }]} />
-              ))}
-            </View>
-          ) : (
-            <ListCollage photos={photos} cover={list.coverImage} height={COVER} radius={0} style={StyleSheet.absoluteFill} />
-          )}
+          <ListCover cover={list.coverImage} height={COVER} radius={0} style={StyleSheet.absoluteFill} />
           {places.length > 0 ? (
             <Glass variant="clear" radius={17} style={styles.status}>
               <Icon name="bookmark" size={14} color={colors.white} strokeWidth={2.2} />
@@ -389,8 +377,6 @@ const styles = StyleSheet.create({
   center: { justifyContent: 'center' },
   flex1: { flex: 1 },
   pressed: { opacity: 0.75 },
-  stripes: { backgroundColor: colors.sand, overflow: 'hidden' },
-  stripe: { position: 'absolute', top: -100, bottom: -100, width: 12, backgroundColor: colors.lineSoft, transform: [{ rotate: '35deg' }] },
   status: { position: 'absolute', left: 16, bottom: 46, height: 34, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 8 },
   statusText: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.white },
   body: {

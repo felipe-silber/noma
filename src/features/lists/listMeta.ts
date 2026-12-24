@@ -13,14 +13,3 @@ export function listMeta(
     .filter(Boolean)
     .join(' · ');
 }
-
-import { getPlaceById } from '@/data/places';
-
-/** Capas da colagem: as que a API manda ou, sem elas, as dos lugares em cache. */
-export function listPhotos(l: { coverPhotos?: string[]; placeIds: string[] }): (string | null | undefined)[] {
-  if (l.coverPhotos?.length) return l.coverPhotos;
-  return l.placeIds.slice(0, 3).map((id) => {
-    const p = getPlaceById(id);
-    return p && p.coverImageSource !== 'fallback' ? p.coverImage : null;
-  });
-}

@@ -32,6 +32,10 @@ export default function EditProfileScreen() {
   const [instagram, setInstagram] = useState(user.instagram ?? '');
   const [tiktok, setTiktok] = useState(user.tiktok ?? '');
   const [avatar, setAvatar] = useState(user.avatar);
+  // A foto só é processada e enviada quando a pessoa escolhe uma nova aqui.
+  // A atual não passa pelo redimensionador: se o endereço salvo não for um
+  // arquivo local, ele falha com "could not load the image".
+  const [avatarChanged, setAvatarChanged] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -45,7 +49,10 @@ export default function EditProfileScreen() {
     }
     const opts: ImagePicker.ImagePickerOptions = { allowsEditing: true, aspect: [1, 1], quality: 0.8, mediaTypes: ['images'] };
     const res = camera ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
-    if (!res.canceled && res.assets[0]) setAvatar(res.assets[0].uri);
+    if (!res.canceled && res.assets[0]) {
+      setAvatar(res.assets[0].uri);
+      setAvatarChanged(true);
+    }
   };
 
   const changePhoto = () => {
@@ -53,7 +60,10 @@ export default function EditProfileScreen() {
       { text: 'Escolher da galeria', onPress: () => pick(false) },
       { text: 'Tirar foto', onPress: () => pick(true) },
     ];
-    if (avatar) buttons.push({ text: 'Remover foto', style: 'destructive', onPress: () => setAvatar('') });
+    if (avatar) buttons.push({ text: 'Remover foto', style: 'destructive', onPress: () => {
+      setAvatar('');
+      setAvatarChanged(true);
+    } });
     buttons.push({ text: 'Cancelar', style: 'cancel' });
     Alert.alert('Foto de perfil', undefined, buttons);
   };
@@ -72,13 +82,13 @@ export default function EditProfileScreen() {
     setError(null);
     setSaving(true);
     try {
-      const avatarUrl = avatar && !/^https?:/.test(avatar) ? await uploadImage(avatar, 'avatars', 'avatar') : avatar;
+      const avatarUrl = !avatarChanged ? undefined : avatar ? await uploadImage(avatar, 'avatars', 'avatar') : '';
       await updateProfile({
         name: name.trim(),
         username: u,
         bio: bio.trim(),
         city: city.trim(),
-        avatar: avatarUrl,
+        ...(avatarUrl !== undefined ? { avatar: avatarUrl } : {}),
         preferredCuisines: cuisines,
         instagram: ig,
         tiktok: tt,

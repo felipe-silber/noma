@@ -31,7 +31,7 @@ import {
   EmptyState,
   Glass,
   Icon,
-  ListCollage,
+  ListCover,
   RoundButton,
   Segmented,
   Stars,
@@ -288,7 +288,7 @@ function ListRow({ list, last }: { list: RecommendedList; last: boolean }) {
       accessibilityRole="button"
       style={({ pressed }) => [styles.row, !last && styles.divider, pressed && styles.pressed]}
     >
-      <ListCollage photos={list.coverPhotos ?? []} cover={list.coverImage} width={64} height={64} radius={16} />
+      <ListCover cover={list.coverImage} width={64} height={64} radius={16} />
       <View style={styles.rowBody}>
         <Text style={styles.rowTitle} numberOfLines={1}>
           {list.title}

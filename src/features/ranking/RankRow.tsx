@@ -6,10 +6,9 @@
  */
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { Image } from 'expo-image';
 import { PlaceImage } from '@/components/RestaurantImage';
 import { colors, fonts } from '@/theme';
-import { Avatar } from '@/ui';
+import { Avatar, ListCover } from '@/ui';
 import type { RankItem, RankTipo } from './ranking';
 
 export const MEDAL = [colors.gold, colors.silver, colors.bronze] as const;
@@ -17,11 +16,7 @@ export const MEDAL = [colors.gold, colors.silver, colors.bronze] as const;
 export function RankPhoto({ item, tipo, size, radius }: { item: RankItem; tipo: RankTipo; size: number; radius: number }) {
   if (tipo === 'pessoas') return <Avatar uri={item.fotoUrl} name={item.nome} size={size} />;
   if (item.place) return <PlaceImage place={item.place} borderRadius={radius} style={{ width: size, height: size }} />;
-  return (
-    <View style={{ width: size, height: size, borderRadius: radius, overflow: 'hidden', backgroundColor: colors.photo }}>
-      {item.fotoUrl ? <Image source={{ uri: item.fotoUrl }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
-    </View>
-  );
+  return <ListCover cover={item.fotoUrl} width={size} height={size} radius={radius} />;
 }
 
 function Variation({ v }: { v: RankItem['variacao'] }) {

@@ -126,7 +126,7 @@ export async function getRanking(params: {
         subtitulo: [l.creator?.username ? `por @${l.creator.username}` : null, `${n} ${n === 1 ? 'lugar' : 'lugares'}`]
           .filter(Boolean)
           .join(' · '),
-        fotoUrl: l.coverImage || l.coverPhotos?.[0],
+        fotoUrl: l.coverImage || undefined,
         valor,
         unidade,
         variacao,

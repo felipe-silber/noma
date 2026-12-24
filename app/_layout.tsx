@@ -46,7 +46,18 @@ function RootNavigator() {
    * de deixar de existir, e não há para onde voltar.
    */
   useEffect(() => {
-    if (hydrated && !isAuthenticated) router.replace('/sign-in');
+    if (!hydrated || isAuthenticated) return;
+    /*
+     * Adiado de propósito. Quando o guard vira, o navegador raiz enfileira a
+     * própria ação ROUTE_NAMES_CHANGED, endereçada à chave do estado atual.
+     * Um `replace` síncrono aqui recria o estado antes dela ser processada, e
+     * a ação chega a uma chave que não existe mais: "The action
+     * ROUTE_NAMES_CHANGED ... was not handled by any navigator". Esperar um
+     * tick deixa o navegador se ajustar primeiro (ele já cai no (auth)); o
+     * replace só garante que a URL aponte para o login.
+     */
+    const t = setTimeout(() => router.replace('/sign-in'), 0);
+    return () => clearTimeout(t);
   }, [hydrated, isAuthenticated]);
 
   // Restaurar a sessão é a última etapa do carregamento: agora sim sai o splash.
@@ -87,7 +98,6 @@ function RootNavigator() {
       <Stack.Protected guard={isAuthenticated}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="search" options={{ animation: 'fade' }} />
-        <Stack.Screen name="notifications" />
         <Stack.Screen name="followers" />
         <Stack.Screen name="welcome" options={{ animation: 'fade', gestureEnabled: false }} />
         {/* Telas de conteúdo: transição padrão da plataforma. */}

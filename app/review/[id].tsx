@@ -1,7 +1,7 @@
 /**
  * Avaliacao-Detalhe: foto do prato com cartão de vidro (nota geral + preço
  * por pessoa), lugar, autor com Seguir, Comida / Serviço / Ambiente em
- * estrelas, texto, "Foi com" e a barra fixa com Ver no TikTok + curtir.
+ * estrelas, texto, "Foi com" e a barra fixa com Ver vídeo (TikTok/Instagram) + curtir.
  * Salvar abre Salvar-Lista (do lugar); compartilhar abre Compartilhar-Avaliacao.
  */
 import React, { useCallback, useMemo, useRef, useState } from 'react';
@@ -304,7 +304,7 @@ export default function ReviewDetailScreen() {
       <Glass variant="light" radius={32} style={[styles.bar, { bottom: Math.max(insets.bottom - 10, 14) }]}>
         {review.tiktokUrl ? (
           <PrimaryButton
-            label="Ver vídeo no TikTok"
+            label={/instagram\.com/i.test(review.tiktokUrl) ? 'Ver vídeo no Instagram' : 'Ver vídeo no TikTok'}
             icon="play"
             height={52}
             onPress={() => Linking.openURL(review.tiktokUrl!).catch(() => undefined)}

@@ -15,7 +15,8 @@
     "check:ds": "node scripts/check-design-system.mjs",
     "check:google": "node scripts/check-google-compliance.mjs",
     "build:legal": "tsc scripts/build-legal.ts src/content/legal.ts --ignoreConfig --ignoreDeprecations 6.0 --outDir .cache/legal --module commonjs --target es2020 --moduleResolution node --skipLibCheck --types node && node .cache/legal/scripts/build-legal.js",
-    "check:prod": "node scripts/check-prod-urls.mjs"
+    "check:prod": "node scripts/check-prod-urls.mjs",
+    "lint": "expo lint"
   },
   "dependencies": {
     "@gorhom/bottom-sheet": "^5.2.14",
@@ -67,6 +68,8 @@
     "@babel/core": "^7.25.0",
     "@types/react": "~19.3.0",
     "babel-preset-expo": "~58.0.0",
+    "eslint": "^9.0.0",
+    "eslint-config-expo": "~58.0.4",
     "typescript": "~6.0.3"
   },
   "private": true

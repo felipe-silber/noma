@@ -95,14 +95,14 @@ export const glass = {
   light: {
     blur: 26,
     tint: 'light' as const,
-    gradient: ['rgba(255,255,255,0.86)', 'rgba(255,255,255,0.54)'] as const,
+    gradient: ['rgba(255,255,255,0.92)', 'rgba(255,255,255,0.72)'] as const,
     border: 'rgba(255,255,255,0.96)',
     shadow: { color: '#2a0a12', opacity: 0.12, radius: 32, y: 12 },
   },
   clear: {
     blur: 24,
     tint: 'light' as const,
-    gradient: ['rgba(255,255,255,0.30)', 'rgba(255,255,255,0.08)', 'rgba(255,255,255,0.16)'] as const,
+    gradient: ['rgba(255,255,255,0.34)', 'rgba(255,255,255,0.14)', 'rgba(255,255,255,0.22)'] as const,
     border: 'rgba(255,255,255,0.48)',
     shadow: { color: '#2a0a12', opacity: 0.22, radius: 30, y: 10 },
     /**
@@ -110,20 +110,20 @@ export const glass = {
      * texto some sobre fotos claras. Sutil o bastante para o vidro continuar
      * lendo como vidro.
      */
-    backing: 'rgba(42,10,18,0.26)',
+    backing: 'rgba(42,10,18,0.36)',
   },
   /** Vidro translúcido de verdade para a tab bar: deixa o conteúdo passar, ícones em tinta. */
   frost: {
     blur: 30,
     tint: 'light' as const,
-    gradient: ['rgba(255,255,255,0.62)', 'rgba(255,255,255,0.34)'] as const,
+    gradient: ['rgba(255,255,255,0.80)', 'rgba(255,255,255,0.58)'] as const,
     border: 'rgba(255,255,255,0.85)',
     shadow: { color: '#2a0a12', opacity: 0.14, radius: 32, y: 12 },
   },
   dark: {
     blur: 24,
     tint: 'dark' as const,
-    gradient: ['rgba(42,10,18,0.58)', 'rgba(42,10,18,0.36)'] as const,
+    gradient: ['rgba(42,10,18,0.68)', 'rgba(42,10,18,0.50)'] as const,
     border: 'rgba(255,255,255,0.24)',
     shadow: { color: '#140408', opacity: 0.3, radius: 30, y: 10 },
   },

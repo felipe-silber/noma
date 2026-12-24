@@ -20,7 +20,6 @@ import { listsService, mapService, profileService, type RecommendedList } from '
 import { useApiData } from '@/api/useApiData';
 import { registerPlaces, registerUsers, runtimeFriends, runtimeUser } from '@/data/runtime';
 import { places as seedPlaces } from '@/data/places';
-import { listPhotos } from '@/features/lists/listMeta';
 import { categoryByKey, EXPLORE_GRID } from '@/features/explore/designCategories';
 import { CategoryTile } from '@/features/explore/CategoryTile';
 import { ExploreMap, type ExploreMapHandle } from '@/features/explore/ExploreMap';
@@ -49,7 +48,7 @@ import {
   CornerMark,
   Glass,
   Icon,
-  ListCollage,
+  ListCover,
   PrimaryButton,
   RoundButton,
   SectionHeader,
@@ -451,7 +450,7 @@ function ExploreList({
                     style={styles.listCard}
                   >
                     <View>
-                      <ListCollage photos={listPhotos(l)} cover={l.coverImage} width={220} height={130} />
+                      <ListCover cover={l.coverImage} width={220} height={130} />
                       <Glass variant="clear" radius={13} style={styles.listSaves}>
                         <Icon name="bookmark" size={12} color={colors.white} strokeWidth={2.2} />
                         <Text style={styles.listSavesText}>{l.savesCount ?? 0} salvos</Text>

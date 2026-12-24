@@ -5,11 +5,13 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
 import { PlaceImage } from '@/components/RestaurantImage';
 import { cuisineLabel } from '@/utils/format';
 import type { Place } from '@/types';
 import { colors, fonts, radius } from '@/theme';
 import { Avatar } from './Avatar';
+import { BiteMark } from './Brand';
 import { Glass } from './Glass';
 import { Icon } from './icons';
 import { PartialStar, Stars } from './Stars';
@@ -175,45 +177,59 @@ export function PlaceTile({
   );
 }
 
-/* ── Colagem de lista ─────────────────────────────────────────────────── */
+/* ── Capa de lista ────────────────────────────────────────────────────── */
 
-/** Colagem 2fr/1fr com três fotos (ou capa única quando escolhida). */
-export function ListCollage({
-  photos,
+/**
+ * Capa de lista: a foto escolhida por quem criou ou, sem ela, a capa padrão
+ * da noma (degradê bordô com o "o" mordido e o ícone de lista). Não há mais
+ * montagem automática com as fotos dos lugares.
+ */
+export function ListCover({
   cover,
   height = 150,
   width,
   style,
   radius: r = radius.card,
 }: {
-  photos: (string | null | undefined)[];
   cover?: string | null;
   height?: number;
   width?: number | `${number}%`;
   style?: StyleProp<ViewStyle>;
   radius?: number;
 }) {
-  if (cover) {
+  const [failed, setFailed] = React.useState(false);
+  const box = [{ height, width, borderRadius: r, overflow: 'hidden' as const }, style];
+  if (cover && !failed) {
     return (
-      <View style={[{ height, width, borderRadius: r, overflow: 'hidden', backgroundColor: colors.photo }, style]}>
-        <Image source={{ uri: cover }} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} />
+      <View style={[box, { backgroundColor: colors.photo }]}>
+        <Image
+          source={{ uri: cover }}
+          style={StyleSheet.absoluteFill}
+          contentFit="cover"
+          transition={150}
+          onError={() => setFailed(true)}
+        />
       </View>
     );
   }
-  const [a, b, c] = [photos[0], photos[1], photos[2]];
-  const cell = (uri: string | null | undefined, bg: string) =>
-    uri ? (
-      <Image source={{ uri }} style={styles.fill} contentFit="cover" transition={150} />
-    ) : (
-      <View style={[styles.fill, { backgroundColor: bg }]} />
-    );
+  // Tamanho do símbolo acompanha a menor dimensão da capa (cabe em miniatura).
+  const side = typeof width === 'number' ? Math.min(width, height) : height;
+  const mark = Math.max(80, side * 1.5);
   return (
-    <View style={[styles.collage, { height, width, borderRadius: r }, style]}>
-      <View style={styles.collageMain}>{cell(a, colors.photo)}</View>
-      <View style={styles.collageSide}>
-        <View style={styles.flex1}>{cell(b, colors.lineSoft)}</View>
-        <View style={styles.flex1}>{cell(c, colors.photoAlt)}</View>
-      </View>
+    <View style={[box, styles.defaultCover]} accessibilityLabel="Capa padrão da lista">
+      <LinearGradient
+        colors={[colors.brandLight, colors.brand, colors.brandDeep]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={StyleSheet.absoluteFill}
+      />
+      <BiteMark
+        size={mark}
+        color={colors.onPhotoFaint}
+        strokeWidth={16}
+        style={[styles.defaultMark, { right: -mark * 0.3, top: -mark * 0.28, opacity: 0.22 }]}
+      />
+      <Icon name="listRanked" size={Math.max(18, Math.min(34, side * 0.22))} color={colors.onBrand} strokeWidth={2} />
     </View>
   );
 }
@@ -221,14 +237,12 @@ export function ListCollage({
 export function ListCard({
   title,
   meta,
-  photos,
   cover,
   onPress,
   width = 240,
 }: {
   title: string;
   meta: string;
-  photos: (string | null | undefined)[];
   cover?: string | null;
   onPress?: () => void;
   width?: number;
@@ -240,7 +254,7 @@ export function ListCard({
       accessibilityLabel={`${title}. ${meta}`}
       style={({ pressed }) => [{ width, gap: 10 }, press(pressed)]}
     >
-      <ListCollage photos={photos} cover={cover} width={width} />
+      <ListCover cover={cover} width={width} />
       <View style={styles.lcText}>
         <Text style={styles.lcTitle} numberOfLines={1}>
           {title}
@@ -414,9 +428,8 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   tileRatingText: { fontFamily: fonts.bodySemi, fontSize: 12, color: colors.white },
-  collage: { flexDirection: 'row', gap: 4, overflow: 'hidden' },
-  collageMain: { flex: 2 },
-  collageSide: { flex: 1, gap: 4 },
+  defaultCover: { alignItems: 'center', justifyContent: 'center' },
+  defaultMark: { position: 'absolute' },
   lcText: { gap: 4 },
   lcTitle: { fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, color: colors.ink },
   richLine: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: colors.inkSoft },

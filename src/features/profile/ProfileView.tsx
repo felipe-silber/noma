@@ -13,7 +13,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PlaceImage } from '@/components/RestaurantImage';
 import { AchievementArt } from '@/components/achievements/AchievementArt';
 import { TIER_LABEL, compareByProgress, resolveAchievement, type AchievementProgress } from '@/data/achievementTiers';
-import { listMeta, listPhotos } from '@/features/lists/listMeta';
+import { listMeta } from '@/features/lists/listMeta';
 import type { Achievement, Place, PlaceList, Review, User, UserStats } from '@/types';
 import { cuisineLabel } from '@/utils/format';
 import { colors, fonts, tiers } from '@/theme';
@@ -241,32 +241,19 @@ export function ProfileView(p: ProfileViewProps) {
               ) : null}
             </View>
 
-            {/* Conquistas */}
-            {achievements.length > 0 ? (
-              <View style={styles.section}>
-                <SectionHeader
-                  title="Conquistas"
-                  style={styles.pad}
-                  onAction={() =>
-                    router.push(isMe ? '/achievements' : { pathname: '/achievements', params: { userId: user.id } })
-                  }
-                />
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
-                  {achievements.map((a) => (
-                    <AchievementMini key={a.achievement.id} item={a} />
-                  ))}
-                </ScrollView>
-              </View>
-            ) : null}
-
             {/* Lugares favoritos */}
-            {p.favorites.length > 0 ? (
+            {p.favorites.length > 0 || isMe ? (
               <View style={styles.section}>
                 <SectionHeader
                   title="Lugares favoritos"
                   style={styles.pad}
                   onAction={() => router.push(isMe ? '/favorites' : { pathname: '/favorites', params: { userId: user.id } })}
                 />
+                {p.favorites.length === 0 ? (
+                  <Text style={[styles.favEmpty, styles.pad]}>
+                    Toque no coração na página de um lugar para guardá-lo aqui.
+                  </Text>
+                ) : (
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
                   {p.favorites.map((pl) => (
                     <Pressable
@@ -284,6 +271,25 @@ export function ProfileView(p: ProfileViewProps) {
                         {pl.neighborhood}
                       </Text>
                     </Pressable>
+                  ))}
+                </ScrollView>
+                )}
+              </View>
+            ) : null}
+
+            {/* Conquistas */}
+            {achievements.length > 0 ? (
+              <View style={styles.section}>
+                <SectionHeader
+                  title="Conquistas"
+                  style={styles.pad}
+                  onAction={() =>
+                    router.push(isMe ? '/achievements' : { pathname: '/achievements', params: { userId: user.id } })
+                  }
+                />
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+                  {achievements.map((a) => (
+                    <AchievementMini key={a.achievement.id} item={a} />
                   ))}
                 </ScrollView>
               </View>
@@ -304,7 +310,6 @@ export function ProfileView(p: ProfileViewProps) {
                       width={220}
                       title={l.title}
                       meta={listMeta(l, { author: false })}
-                      photos={listPhotos(l)}
                       cover={l.coverImage}
                       onPress={() => router.push({ pathname: '/collection/[id]', params: { id: l.id } })}
                     />
@@ -469,6 +474,7 @@ const styles = StyleSheet.create({
   cuisine: { marginTop: 3, fontFamily: fonts.heading, fontSize: 20, color: colors.ink },
   fav: { width: 140, gap: 4 },
   favPhoto: { width: 140, height: 170, marginBottom: 6 },
+  favEmpty: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: colors.inkMuted },
   favName: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.ink },
   favSub: { fontFamily: fonts.body, fontSize: 12, color: colors.inkMuted },
   rv: { flexDirection: 'row', gap: 14, paddingVertical: 14 },

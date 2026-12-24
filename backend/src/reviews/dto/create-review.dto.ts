@@ -25,7 +25,8 @@ import {
  * é vetor de spam: sem isto, qualquer link seria exibido pelo app com a
  * mesma aparência de conteúdo legítimo.
  */
-const TIKTOK_HOST = /^https:\/\/([a-z0-9-]+\.)?(tiktok\.com|vm\.tiktok\.com)\//i;
+// TikTok ou Instagram (o campo continua se chamando `tiktokUrl` por compatibilidade).
+const TIKTOK_HOST = /^https:\/\/([a-z0-9-]+\.)?(tiktok\.com|vm\.tiktok\.com|instagram\.com)\//i;
 
 export class CompanionDto {
   @ApiPropertyOptional({ description: 'userId quando o acompanhante é um amigo' })
@@ -97,7 +98,7 @@ export class CreateReviewDto {
   photos?: string[];
 
   @ApiPropertyOptional({
-    description: 'Link de um vídeo do TikTok sobre a visita',
+    description: 'Link de um vídeo do TikTok ou do Instagram sobre a visita',
     example: 'https://www.tiktok.com/@usuario/video/1234567890',
   })
   @IsOptional()
@@ -107,7 +108,7 @@ export class CreateReviewDto {
   @ValidateIf((o: CreateReviewDto) => o.tiktokUrl !== '')
   @IsUrl({ require_protocol: true, protocols: ['https'] })
   @Matches(TIKTOK_HOST, {
-    message: 'O link precisa ser de um vídeo do TikTok.',
+    message: 'O link precisa ser de um vídeo do TikTok ou do Instagram.',
   })
   tiktokUrl?: string;
 

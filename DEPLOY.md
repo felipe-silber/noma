@@ -105,3 +105,23 @@ para uma segunda etapa: nada no iOS depende disso.
 
 Se rodou `npm run db:demo` no banco de produção, remova antes de abrir para o
 público: `npm --prefix backend run db:demo -- --remove`.
+
+## Domínio das páginas públicas (getnoma.com.br)
+
+As páginas públicas (home, `/privacidade`, `/termos`) ficam no Firebase Hosting
+e passam a responder em **https://getnoma.com.br**. O domínio é configurado nos
+painéis, não no código:
+
+1. Registro.br: domínio `getnoma.com.br` publicado e com renovação automática.
+2. Firebase → Hosting → Adicionar domínio personalizado → copiar os registros
+   (TXT e A) para a zona DNS no Registro.br.
+3. Search Console: propriedade do tipo **Domínio** (`getnoma.com.br`), verificada
+   por registro TXT.
+4. Google Auth Platform → Branding: página inicial `https://getnoma.com.br`,
+   privacidade `/privacidade`, termos `/termos`, domínio autorizado
+   `getnoma.com.br`.
+5. Firebase → Authentication → Configurações → Domínios autorizados: adicionar
+   `getnoma.com.br`.
+6. App Store Connect e Play Console: usar as mesmas URLs de privacidade e termos.
+
+Conferência: `npm run check:prod -- <URL da API>/api https://getnoma.com.br`.
