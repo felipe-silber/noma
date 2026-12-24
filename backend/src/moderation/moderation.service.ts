@@ -210,11 +210,61 @@ export class ModerationService {
     });
     const byAuthor = new Map(counts.map((c) => [c.targetUserId, c._count._all]));
 
+    const targets = await this.describeTargets(reports);
+
     return reports.map((r) => ({
       ...r,
       ageHours: Math.round((Date.now() - r.createdAt.getTime()) / 36e5),
       openReportsAgainstAuthor: byAuthor.get(r.targetUserId) ?? 0,
+      // `null` quando o conteúdo já foi apagado (pelo autor, por exemplo).
+      target: targets.get(`${r.targetType}:${r.targetId}`) ?? null,
     }));
+  }
+
+  /**
+   * O que cada denúncia aponta, em texto: sem isto a fila só mostraria um id e
+   * quem modera teria de abrir o banco para decidir.
+   */
+  private async describeTargets(
+    reports: { targetType: ContentReportTarget; targetId: string }[],
+  ): Promise<Map<string, { headline: string; body: string | null; author: string }>> {
+    const ids = (type: ContentReportTarget) => reports.filter((r) => r.targetType === type).map((r) => r.targetId);
+    const [reviews, lists, users] = await Promise.all([
+      this.prisma.review.findMany({
+        where: { id: { in: ids('review') } },
+        select: {
+          id: true,
+          reviewText: true,
+          overallRating: true,
+          user: { select: { username: true } },
+          place: { select: { name: true } },
+        },
+      }),
+      this.prisma.list.findMany({
+        where: { id: { in: ids('list') } },
+        select: { id: true, title: true, description: true, user: { select: { username: true } } },
+      }),
+      this.prisma.user.findMany({
+        where: { id: { in: ids('user') } },
+        select: { id: true, username: true, displayName: true, bio: true },
+      }),
+    ]);
+
+    const out = new Map<string, { headline: string; body: string | null; author: string }>();
+    for (const r of reviews) {
+      out.set(`review:${r.id}`, {
+        headline: `${r.place.name} · nota ${r.overallRating}`,
+        body: r.reviewText || null,
+        author: r.user.username,
+      });
+    }
+    for (const l of lists) {
+      out.set(`list:${l.id}`, { headline: l.title, body: l.description || null, author: l.user.username });
+    }
+    for (const u of users) {
+      out.set(`user:${u.id}`, { headline: u.displayName, body: u.bio || null, author: u.username });
+    }
+    return out;
   }
 
   /**
@@ -244,6 +294,98 @@ export class ModerationService {
           : { id: reportId },
       data: { resolved: true, resolution: action, resolvedAt: new Date() },
     });
+    return { ok: true };
+  }
+
+  // --------------------------------------------------------------------------
+  // Sugestões de correção de lugar
+  // --------------------------------------------------------------------------
+
+  /** O app usa isto para mostrar (ou não) a entrada da moderação. Nunca dá 403. */
+  isAdmin(userId?: string): boolean {
+    return !!userId && this.adminIds.has(userId);
+  }
+
+  /**
+   * Sugestões de correção de lugar ainda abertas, as mais antigas primeiro, com
+   * o lugar e quem sugeriu. Vem junto quantas sugestões abertas o mesmo lugar
+   * já tem: três pessoas dizendo "fechou" pesam mais que uma.
+   */
+  async listPlaceReports() {
+    const reports = await this.prisma.placeReport.findMany({
+      where: { resolved: false },
+      orderBy: { createdAt: 'asc' },
+      take: 200,
+      include: {
+        place: {
+          select: {
+            id: true,
+            name: true,
+            address: true,
+            neighborhood: true,
+            city: true,
+            hiddenReason: true,
+            googlePlaceId: true,
+          },
+        },
+        user: { select: { id: true, username: true, displayName: true } },
+      },
+    });
+
+    const counts = await this.prisma.placeReport.groupBy({
+      by: ['placeId', 'type'],
+      where: { resolved: false, placeId: { in: reports.map((r) => r.placeId) } },
+      _count: { _all: true },
+    });
+    const openByPlace = new Map<string, Record<string, number>>();
+    for (const c of counts) {
+      const entry = openByPlace.get(c.placeId) ?? {};
+      entry[c.type] = c._count._all;
+      openByPlace.set(c.placeId, entry);
+    }
+
+    return reports.map((r) => ({
+      id: r.id,
+      type: r.type,
+      message: r.message,
+      createdAt: r.createdAt,
+      ageHours: Math.round((Date.now() - r.createdAt.getTime()) / 36e5),
+      place: r.place,
+      reporter: r.user,
+      openForPlace: openByPlace.get(r.placeId) ?? {},
+    }));
+  }
+
+  /**
+   * Resolve uma sugestão de lugar. `closed` esconde o lugar como fechado
+   * definitivamente (a mesma conclusão que a varredura grava, então some do
+   * mapa, da home e das buscas) e encerra as outras sugestões de "fechou" sobre
+   * ele. Nada é apagado: reverter é limpar o `hiddenReason`.
+   */
+  async resolvePlaceReport(reportId: string, action: 'dismissed' | 'fixed' | 'closed'): Promise<{ ok: true }> {
+    const report = await this.prisma.placeReport.findUnique({ where: { id: reportId } });
+    if (!report) throw new NotFoundException('Sugestão não encontrada');
+
+    if (action === 'closed') {
+      const place = await this.prisma.place.findUnique({
+        where: { id: report.placeId },
+        select: { hiddenReason: true },
+      });
+      // Um lugar que já foi escondido por outro motivo (duplicata, denúncia)
+      // não troca de motivo: aquela decisão é separada.
+      if (place && (place.hiddenReason === null || place.hiddenReason === 'closed_temporarily')) {
+        await this.prisma.place.update({
+          where: { id: report.placeId },
+          data: { hiddenReason: 'closed_permanently', hiddenAt: new Date() },
+        });
+      }
+      await this.prisma.placeReport.updateMany({
+        where: { placeId: report.placeId, resolved: false, OR: [{ id: reportId }, { type: 'closed' }] },
+        data: { resolved: true },
+      });
+    } else {
+      await this.prisma.placeReport.update({ where: { id: reportId }, data: { resolved: true } });
+    }
     return { ok: true };
   }
 

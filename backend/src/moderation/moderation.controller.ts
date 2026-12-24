@@ -2,7 +2,7 @@ import { Body, Controller, Delete, Get, Param, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { ModerationService } from './moderation.service';
-import { CreateContentReportDto, ResolveReportDto } from './dto/report.dto';
+import { CreateContentReportDto, ResolvePlaceReportDto, ResolveReportDto } from './dto/report.dto';
 
 @ApiTags('moderation')
 @ApiBearerAuth()
@@ -41,6 +41,30 @@ export class ModerationController {
   listReports(@CurrentUser('userId') userId: string) {
     this.moderation.assertAdmin(userId);
     return this.moderation.listReports();
+  }
+
+  @Get('admin/status')
+  @ApiOperation({ summary: 'Esta conta é de moderação? (nunca dá 403; o app decide se mostra a entrada)' })
+  adminStatus(@CurrentUser('userId') userId: string) {
+    return { isAdmin: this.moderation.isAdmin(userId) };
+  }
+
+  @Get('admin/place-reports')
+  @ApiOperation({ summary: 'Fila de sugestões de correção de lugar (admin)' })
+  listPlaceReports(@CurrentUser('userId') userId: string) {
+    this.moderation.assertAdmin(userId);
+    return this.moderation.listPlaceReports();
+  }
+
+  @Post('admin/place-reports/:id/resolve')
+  @ApiOperation({ summary: 'Resolve uma sugestão de lugar: dispensa, marca como corrigida ou fecha o lugar (admin)' })
+  resolvePlaceReport(
+    @CurrentUser('userId') userId: string,
+    @Param('id') id: string,
+    @Body() dto: ResolvePlaceReportDto,
+  ) {
+    this.moderation.assertAdmin(userId);
+    return this.moderation.resolvePlaceReport(id, dto.action);
   }
 
   @Post('admin/reports/:id/resolve')
