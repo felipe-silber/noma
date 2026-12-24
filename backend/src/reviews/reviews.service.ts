@@ -7,7 +7,6 @@ import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { mapReview } from '../common/serializers';
 import { recomputePlaceAggregates } from '../places/place-aggregates';
-import { PlaceImagesService } from '../places/place-images.service';
 import { AchievementsService } from '../achievements/achievements.service';
 import { UsersService } from '../users/users.service';
 import { buildPaginatedResult } from '../common/dto/pagination.dto';
@@ -21,7 +20,6 @@ export class ReviewsService {
     private readonly prisma: PrismaService,
     private readonly achievementsService: AchievementsService,
     private readonly usersService: UsersService,
-    private readonly placeImages: PlaceImagesService,
     private readonly moderation: ModerationService,
   ) {}
 
@@ -90,9 +88,6 @@ export class ReviewsService {
     });
 
     await recomputePlaceAggregates(this.prisma, dto.placeId);
-    // Foto de usuário tem prioridade sobre a do Google: um lugar que nasceu
-    // com imagem emprestada passa a mostrar a foto de quem esteve lá.
-    await this.placeImages.addUserPhotos(dto.placeId, dto.photos ?? []);
     await this.achievementsService.recompute(userId);
     return this.findOne(review.id, userId);
   }
@@ -141,7 +136,6 @@ export class ReviewsService {
     });
 
     await recomputePlaceAggregates(this.prisma, review.placeId);
-    await this.placeImages.addUserPhotos(review.placeId, dto.photos ?? []);
     return this.findOne(id, userId);
   }
 

@@ -55,29 +55,6 @@ export class PlaceImagesService {
   // Escrita
   // --------------------------------------------------------------------------
 
-  /**
-   * Fotos que vieram de uma review. Entram como `noma_user` e viram a capa na
-   * recomputação seguinte — é por aqui que o acervo próprio cresce e o lugar
-   * deixa de precisar do Google.
-   */
-  async addUserPhotos(placeId: string, urls: string[]): Promise<void> {
-    const clean = urls.map((u) => u.trim()).filter(Boolean);
-    if (clean.length === 0) return;
-
-    const existing = await this.prisma.placeImage.findMany({
-      where: { placeId, source: 'noma_user' },
-      select: { imageUrl: true },
-    });
-    const known = new Set(existing.map((i) => i.imageUrl));
-    const novel = clean.filter((url) => !known.has(url));
-    if (novel.length === 0) return;
-
-    await this.prisma.placeImage.createMany({
-      data: novel.map((url) => ({ placeId, source: 'noma_user' as const, imageUrl: url })),
-    });
-    await this.recomputeCover(placeId);
-  }
-
   /** Marca uma foto específica como capa (painel administrativo). */
   async setCover(placeId: string, imageId: string): Promise<void> {
     await this.prisma.$transaction([

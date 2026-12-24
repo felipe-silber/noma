@@ -47,7 +47,7 @@ export function ContributeSheet({ visible, onClose }: { visible: boolean; onClos
     {
       icon: 'camera',
       title: 'Mande fotos nas suas avaliações',
-      text: 'A foto vira a capa do lugar. Hoje quase nenhum lugar tem a sua.',
+      text: 'Suas fotos aparecem na página do lugar, junto das avaliações, e ajudam quem ainda não foi.',
       go: open('/review/search'),
     },
     {
