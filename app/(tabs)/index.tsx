@@ -10,6 +10,7 @@ import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PlaceImage } from '@/components/RestaurantImage';
 import { ScreenLoader } from '@/components/ScreenLoader';
+import { ContributeSheet } from '@/features/contribute/ContributeSheet';
 import {
   listsService,
   mapService,
@@ -21,7 +22,7 @@ import {
   type PlaceHighlight,
   type RecommendedList,
 } from '@/api';
-import { useApiData } from '@/api/useApiData';
+import { useApiData, useScreenReady } from '@/api/useApiData';
 import { registerPlaces, registerUsers } from '@/data/runtime';
 import { userStats as seedStats } from '@/data/stats';
 import { scorePlaces } from '@/features/recommendations/score';
@@ -40,6 +41,7 @@ import {
   Icon,
   ListCard,
   PlaceCard,
+  RoundButton,
   SectionHeader,
   Wordmark,
   greeting,
@@ -72,6 +74,7 @@ export default function HomeScreen() {
   const stats = useApiData(() => statsService.me(), seedStats);
 
   const [refreshing, setRefreshing] = useState(false);
+  const [contributeOpen, setContributeOpen] = useState(false);
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
     highlights.refetch();
@@ -111,7 +114,10 @@ export default function HomeScreen() {
     registerUsers(lists.data.map((l) => l.creator));
   }, [highlights.data, places.data, feed.data, lists.data]);
 
-  if (places.initialLoading && highlights.initialLoading) {
+  // A tela só abre com todas as seções prontas (destaques, lugares, feed,
+  // salvos de amigos, listas e números) — nada de seção aparecendo depois.
+  const ready = useScreenReady(highlights, places, feed, saves, lists, stats);
+  if (!ready) {
     return (
       <View style={[styles.screen, { paddingTop: insets.top }]}>
         <ScreenLoader />
@@ -136,6 +142,12 @@ export default function HomeScreen() {
           <View style={[styles.pad, styles.top]}>
             <Wordmark width={86} />
             <View style={styles.topRight}>
+              <RoundButton
+                icon="heart"
+                iconColor={colors.brand}
+                accessibilityLabel="Ajude a construir o noma"
+                onPress={() => setContributeOpen(true)}
+              />
               <Pressable
                 onPress={() => router.navigate('/(tabs)/profile')}
                 accessibilityRole="button"
@@ -314,6 +326,8 @@ export default function HomeScreen() {
           <HomeRankings />
         </View>
       </ScrollView>
+
+      <ContributeSheet visible={contributeOpen} onClose={() => setContributeOpen(false)} />
     </View>
   );
 }
