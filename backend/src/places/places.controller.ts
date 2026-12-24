@@ -14,6 +14,7 @@ import { PlacesService } from './places.service';
 import { PlaceSearchService } from './place-search.service';
 import { PlacesUnavailableError } from './google/places-provider';
 import { PlacesAdminService } from './places-admin.service';
+import { PlaceHighlightsService } from './place-highlights.service';
 import { NearbyPlacesDto, QueryPlacesDto, SearchPlacesDto } from './dto/query-places.dto';
 import {
   DiscoverPlacesDto,
@@ -33,6 +34,7 @@ export class PlacesController {
     private readonly placesService: PlacesService,
     private readonly placeSearch: PlaceSearchService,
     private readonly admin: PlacesAdminService,
+    private readonly highlightsService: PlaceHighlightsService,
   ) {}
 
   @Get()
@@ -55,6 +57,15 @@ export class PlacesController {
       .map((id) => id.trim())
       .filter((id) => /^[a-z0-9_-]{8,64}$/i.test(id));
     return this.placesService.googlePhotos(list);
+  }
+
+  // Antes de ':id', senão "highlights" seria lido como id.
+  @Get('highlights')
+  @Public()
+  @UseGuards(OptionalFirebaseAuthGuard)
+  @ApiOperation({ summary: 'Destaques da semana (mais avaliado, novidade, em alta)' })
+  highlights(@CurrentUser('userId') viewerId?: string) {
+    return this.highlightsService.highlights(viewerId);
   }
 
   @Get('search')

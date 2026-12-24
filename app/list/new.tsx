@@ -1,844 +1,390 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Image,
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Switch,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import {
-  PhotoScrim,
-  layout,
-  radius,
-  spacing,
-  styled,
-  theme,
-  typography,
-} from '@/design-system';
-import { Alert } from 'react-native';
-import * as ImagePicker from 'expo-image-picker';
-import { UploadError, uploadImage } from '@/firebase/storage';
-/*
- * ScrollView do gesture-handler, não o do React Native.
- *
- * `blocksExternalGesture` só enxerga componentes registrados no
- * gesture-handler. Com o ScrollView do RN o ref não resolve, a chamada vira
- * no-op, a rolagem continua ganhando a disputa e o arraste nunca ativa —
- * era por isso que arrastar não fazia nada.
+/**
+ * Criar-Lista (e edição): capa automática com os lugares (ou escolhida),
+ * nome sobre a capa, descrição, tipo Ranqueada / Sem ordem, lugares com
+ * arrastar para ordenar e dica por lugar, e "Lista pública".
+ * "Adicionar lugar" abre Lista-Adicionar-Lugar.
  */
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { GestureDetector, ScrollView } from 'react-native-gesture-handler';
-import {
-  NomaReorderableList,
-  theme as dsTheme,
-  type ReorderRenderArgs,
-} from '@/design-system';
-import { ListCover } from '@/components/ListCover';
-import {
-  CameraIcon,
-  CloseIcon,
-  CollectionIcon,
-  DotsVerticalIcon,
-  GlobeIcon,
-  StarIcon,
-  ListIcon,
-  PlusIcon,
-  SearchIcon,
-} from '@/components/icons/Icons';
-import { cuisineLabel } from '@/utils/format';
-import { useApp } from '@/store/AppContext';
-import { clearPickedPlaces, usePickedPlaces } from '@/store/placePicker';
-import { getPlaceById, places as seedPlaces } from '@/data/places';
-import { registerPlaces } from '@/data/runtime';
-import { Place } from '@/types';
-import { placesService } from '@/api';
-import { useApiData } from '@/api/useApiData';
+import { router, useLocalSearchParams } from 'expo-router';
+import * as ImagePicker from 'expo-image-picker';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PlaceImage } from '@/components/RestaurantImage';
+import { NomaReorderableList, type ReorderRenderArgs } from '@/design-system';
+import { UploadError, uploadImage } from '@/firebase/storage';
+import { listsService } from '@/api';
+import { getPlaceById } from '@/data/places';
+import { registerPlaces } from '@/data/runtime';
+import { AddPlacesSheet } from '@/features/lists/AddPlacesSheet';
+import { useApp } from '@/store/AppContext';
+import type { Place } from '@/types';
+import { useKeyboardInset } from '@/utils/useKeyboardInset';
+import { colors, fonts, radius, shadow } from '@/theme';
+import {
+  Field,
+  Glass,
+  Icon,
+  Label,
+  ListCollage,
+  PrimaryButton,
+  RoundButton,
+  Segmented,
+  Switch,
+  placeSubtitle,
+} from '@/ui';
 
-/** Limites dos campos de texto — os contadores do layout usam estes números. */
 const MAX_TITLE = 60;
 const MAX_DESCRIPTION = 300;
+const COVER = 260;
+const ROW = 94;
 
-/*
- * Altura da linha, em pontos.
- *
- * As linhas são posicionadas em absoluto, então `marginBottom` não cria
- * espaço entre elas — o respiro tem que sair da diferença entre a altura do
- * slot e a do cartão. E os dois números precisam bater com o layout real
- * (miniatura de 58 + 8 de respiro em cima e embaixo), senão as linhas se
- * sobrepõem ou ficam com buraco.
- */
-const ROW_CARD = 58 + 8 * 2;
-const ROW_GAP = 10;
-const ROW_HEIGHT = ROW_CARD + ROW_GAP;
-
-/** Alça de arraste: três filetes. Lê como "pegue aqui" melhor que um ícone. */
-function DragHandleIcon({ color }: { color: string }) {
-  return (
-    <View style={styles.handleIcon}>
-      {[0, 1, 2].map((i) => (
-        <View key={i} style={[styles.handleBar, { backgroundColor: color }]} />
-      ))}
-    </View>
-  );
-}
-
-export default function NewListScreen() {
-  const params = useLocalSearchParams<{ placeId?: string; listId?: string }>();
+export default function ListEditorScreen() {
+  const insets = useSafeAreaInsets();
+  const kb = useKeyboardInset();
+  const params = useLocalSearchParams<{ placeId?: string; listId?: string; step?: string }>();
   const { addList, updateList, lists } = useApp();
-  const { data: places } = useApiData(
-    () => placesService.list({ limit: 100 }).then((r) => r.data),
-    seedPlaces,
-  );
-  // O catálogo em memória é o que `getPlaceById` consulta para montar os cards.
-  useEffect(() => {
-    registerPlaces(places);
-  }, [places]);
-  const listId = params.listId as string | undefined;
-  const existingList = useMemo(
-    () => (listId ? lists.find((item) => item.id === listId) : undefined),
-    [listId, lists],
-  );
-  const [title, setTitle] = useState(existingList?.title ?? '');
-  const [description, setDescription] = useState(existingList?.description ?? '');
-  /** Vazio = sem foto escolhida; a capa vira a montagem com as fotos dos lugares. */
-  const [coverImage, setCoverImage] = useState(existingList?.coverImage ?? '');
-  const [isPublic, setIsPublic] = useState(existingList?.isPublic ?? true);
-  const [isRanked, setIsRanked] = useState(
-    existingList ? existingList.isRanked ?? existingList.rankedPlaces.length > 0 : true,
-  );
-  const [selected, setSelected] = useState<string[]>(
-    existingList?.placeIds ?? (params.placeId ? [params.placeId] : []),
-  );
-  // Lugares escolhidos na tela de busca (mode=picker) entram aqui.
-  const picked = usePickedPlaces();
-  useEffect(() => {
-    if (picked.length === 0) return;
-    setSelected((current) => [...current, ...picked.filter((id) => !current.includes(id))]);
-    clearPickedPlaces();
-  }, [picked]);
+  const listId = params.listId;
+  const existing = useMemo(() => (listId ? lists.find((l) => l.id === listId) : undefined), [listId, lists]);
 
-  // Limpa qualquer resíduo de uma sessão anterior ao abrir a tela.
-  useEffect(() => {
-    clearPickedPlaces();
-  }, []);
-
-  const selectedPlaces = useMemo(
-    () => selected.map(getPlaceById).filter((p): p is Place => !!p),
-    [selected, places],
-  );
-
-  const toggle = (id: string) =>
-    setSelected((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
-
-  const canSave = title.trim().length > 1 && selected.length > 0;
-
-  /*
-   * Como a foto de perfil, a capa guarda o URI local escolhido na galeria.
-   *
-   * Sem pedir permissão antes: `launchImageLibraryAsync` já pede sozinho
-   * quando precisa. O pedido separado consumia o primeiro toque mostrando o
-   * diálogo do sistema e voltava sem abrir a galeria — o usuário tocava de
-   * novo para abrir de fato.
-   *
-   * A trava evita que dois toques rápidos enfileirem duas galerias.
-   */
+  const [title, setTitle] = useState(existing?.title ?? '');
+  const [description, setDescription] = useState(existing?.description ?? '');
+  const [cover, setCover] = useState(existing?.coverImage ?? '');
+  const [isPublic, setIsPublic] = useState(existing?.isPublic ?? true);
+  const [ranked, setRanked] = useState(existing ? existing.isRanked ?? existing.rankedPlaces.length > 0 : true);
+  const [ids, setIds] = useState<string[]>(existing?.placeIds ?? (params.placeId ? [params.placeId] : []));
+  const [notes, setNotes] = useState<Record<string, string>>(existing?.notes ?? {});
+  const [extra, setExtra] = useState<Map<string, Place>>(new Map());
+  const [adding, setAdding] = useState(params.step === 'places');
+  const [saving, setSaving] = useState(false);
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
 
-  // Estável: o gesto do arraste lê os callbacks de refs, mas uma função
-  // nova a cada render ainda re-renderiza as linhas sem motivo.
-  const onReorder = useCallback(
-    (next: Place[]) => setSelected(next.map((p) => p.id)),
-    [],
+  const places = useMemo(
+    () => ids.map((id) => extra.get(id) ?? getPlaceById(id)).filter((p): p is Place => !!p),
+    [ids, extra],
   );
-  const picking = useRef(false);
+  const photos = places.map((p) => (p.coverImageSource !== 'fallback' ? p.coverImage : null));
+  const canSave = title.trim().length > 1;
+
+  const addPlaces = (ps: Place[]) => {
+    registerPlaces(ps);
+    setExtra((prev) => {
+      const next = new Map(prev);
+      ps.forEach((p) => next.set(p.id, p));
+      return next;
+    });
+    setIds((cur) => [...cur, ...ps.map((p) => p.id).filter((id) => !cur.includes(id))]);
+  };
+
+  const remove = useCallback((id: string) => setIds((cur) => cur.filter((x) => x !== id)), []);
+
   const pickCover = async () => {
-    if (picking.current) return;
-    picking.current = true;
     try {
       const res = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ['images'],
         allowsEditing: true,
-        aspect: [16, 9],
+        aspect: [16, 10],
         quality: 0.8,
       });
-      if (!res.canceled && res.assets[0]) setCoverImage(res.assets[0].uri);
+      if (!res.canceled && res.assets[0]) setCover(res.assets[0].uri);
     } catch {
       Alert.alert('Não foi possível abrir a galeria', 'Verifique a permissão de fotos nos ajustes.');
-    } finally {
-      picking.current = false;
     }
   };
 
-  const openPicker = () =>
-    router.push({ pathname: '/review/search', params: { mode: 'picker' } });
-
-  const [saving, setSaving] = useState(false);
+  const coverMenu = () => {
+    if (!cover) return pickCover();
+    Alert.alert('Capa da lista', undefined, [
+      { text: 'Escolher outra foto', onPress: pickCover },
+      { text: 'Usar capa automática', onPress: () => setCover('') },
+      { text: 'Cancelar', style: 'cancel' },
+    ]);
+  };
 
   const save = async () => {
     if (!canSave || saving) return;
     setSaving(true);
     try {
-      /*
-       * A capa sobe antes de a lista ser gravada — o caminho que o picker
-       * devolve só existe neste aparelho. `uploadImage` deixa passar o que já
-       * é `http(s)`, então editar uma lista sem trocar a capa não reenvia
-       * nada.
-       */
-      const cover = coverImage ? await uploadImage(coverImage, 'lists') : coverImage;
-
+      const uploaded = cover && !/^https?:/.test(cover) ? await uploadImage(cover, 'lists') : cover;
+      const cleanNotes = Object.fromEntries(ids.map((id) => [id, (notes[id] ?? '').trim()]));
       const payload = {
         title: title.trim(),
         description: description.trim() || undefined,
-        // Na edição, string vazia apaga a capa antiga e volta para a montagem.
-        coverImage: cover || (listId ? '' : undefined),
-        placeIds: selected,
-        rankedPlaces: isRanked ? selected : [],
-        isRanked,
+        coverImage: uploaded || (listId ? '' : undefined),
+        placeIds: ids,
+        rankedPlaces: ranked ? ids : [],
+        isRanked: ranked,
         isPublic,
+        notes: cleanNotes,
       };
-
       if (listId) {
         updateList(listId, payload);
-        router.replace(`/collection/${listId}`);
+        router.back();
         return;
       }
-
       const id = addList(payload);
-      router.replace(`/collection/${id}`);
-    } catch (error) {
-      Alert.alert(
-        'Não foi possível salvar',
-        error instanceof UploadError ? error.message : 'Tente de novo em instantes.',
-      );
+      router.replace({ pathname: '/collection/[id]', params: { id } });
+    } catch (e) {
+      Alert.alert('Não foi possível salvar', e instanceof UploadError ? e.message : 'Tente de novo em instantes.');
     } finally {
       setSaving(false);
     }
   };
 
-  /**
-   * Reordenar arrastando.
-   *
-   * A lista tinha duas setas por linha — subir e descer, um toque por
-   * posição. Mover um lugar do fim para o topo numa lista de dez custava
-   * nove toques. O `react-native-draggable-flatlist` já estava instalado e
-   * não era usado em lugar nenhum.
-   *
-   * O arraste começa no toque longo sobre a alça, não em qualquer ponto da
-   * linha: a linha inteira também é tocável (remover, abrir), e um arraste
-   * que dispara em qualquer lugar rouba esses toques.
-   */
-  const renderRanked = useCallback(
-    ({ item, index, isActive, drag }: ReorderRenderArgs<Place>) => {
-      const position = index + 1;
-      return (
-        <View style={[styles.rankRow, isActive && styles.rankRowActive]}>
-          <GestureDetector gesture={drag}>
-            <View
-              style={styles.dragHandle}
-              accessibilityLabel={`Arrastar ${item.name} para reordenar`}
-            >
-              <DragHandleIcon color={theme.text.muted} />
-            </View>
-          </GestureDetector>
+  // Fechar sem salvar pede confirmação quando já há algo escrito.
+  const close = () => {
+    const dirty = title.trim() || ids.length > 0 || description.trim();
+    if (!dirty || listId) return router.back();
+    Alert.alert('Descartar lista?', 'O que você preencheu será perdido.', [
+      { text: 'Continuar editando', style: 'cancel' },
+      { text: 'Descartar', style: 'destructive', onPress: () => router.back() },
+    ]);
+  };
 
-          {isRanked && <Text style={styles.rankNum}>{position}</Text>}
-          <PlaceImage place={item} style={styles.rankImg} borderRadius={10} />
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text style={styles.rankName} numberOfLines={1}>{item.name}</Text>
-            <Text style={styles.rankMeta} numberOfLines={1}>
-              {item.neighborhood}
-              {item.cuisine[0] ? ` • ${cuisineLabel(item.cuisine[0])}` : ''}
+  useEffect(() => {
+    if (params.step === 'places') setAdding(true);
+  }, [params.step]);
+
+  // Editando: carrega os lugares e as dicas do servidor (o catálogo local
+  // pode não ter todos os lugares da lista).
+  useEffect(() => {
+    if (!listId) return;
+    listsService
+      .detail(listId)
+      .then((d) => {
+        const ps = d.places ?? [];
+        registerPlaces(ps);
+        setExtra((prev) => {
+          const next = new Map(prev);
+          ps.forEach((p) => next.set(p.id, p));
+          return next;
+        });
+        setNotes((cur) => ({
+          ...Object.fromEntries(ps.filter((p) => p.note).map((p) => [p.id, p.note as string])),
+          ...cur,
+        }));
+      })
+      .catch(() => undefined);
+  }, [listId]);
+
+  const renderRow = useCallback(
+    ({ item, index, isActive, drag }: ReorderRenderArgs<Place>) => (
+      <View style={[styles.row, index > 0 && styles.divider, isActive && styles.rowActive]}>
+        {ranked ? <Text style={styles.rank}>{index + 1}</Text> : null}
+        <PlaceImage place={item} borderRadius={14} style={styles.thumb} />
+        <View style={styles.flex1}>
+          <View style={styles.rowTop}>
+            <Text style={styles.name} numberOfLines={1}>
+              {item.name}
             </Text>
+            <Pressable onPress={() => remove(item.id)} hitSlop={10} accessibilityRole="button" accessibilityLabel={`Remover ${item.name}`}>
+              <Icon name="close" size={14} color={colors.inkFaint} />
+            </Pressable>
           </View>
-          {item.reviewCount > 0 && (
-            <View style={styles.rankRating}>
-              <Text style={styles.rankRatingText}>{item.averageOverallRating.toFixed(1)}</Text>
-              <StarIcon size={12} color={theme.rating.fill} />
-            </View>
-          )}
-          <Pressable onPress={() => toggle(item.id)} hitSlop={8} style={styles.rankRemove}>
-            <CloseIcon size={15} color={theme.text.muted} />
-          </Pressable>
+          <Text style={styles.sub} numberOfLines={1}>
+            {placeSubtitle(item)}
+          </Text>
+          <TextInput
+            value={notes[item.id] ?? ''}
+            onChangeText={(t) => setNotes((n) => ({ ...n, [item.id]: t }))}
+            placeholder="+ Adicionar uma dica"
+            placeholderTextColor={colors.inkMuted}
+            selectionColor={colors.brand}
+            maxLength={280}
+            style={styles.note}
+            accessibilityLabel={`Dica sobre ${item.name}`}
+          />
         </View>
-      );
-    },
-    [isRanked, toggle],
-  );
-
-  const headerContent = (
-    <View>
-      {/* ---------------- capa ---------------- */}
-      <Pressable
-        onPress={pickCover}
-        style={({ pressed }) => [styles.cover, { opacity: pressed ? 0.92 : 1 }]}
-        accessibilityLabel={coverImage ? 'Trocar foto da capa' : 'Escolher foto da capa'}
-      >
-        <ListCover
-          coverImage={coverImage}
-          images={selected.map(
-            (id) => (places.find((p) => p.id === id) ?? getPlaceById(id))?.coverImage,
-          )}
-          style={styles.coverFill}
-        />
-          <PhotoScrim />
-        <View style={styles.coverBtn}>
-          <CameraIcon size={14} color={theme.text.primary} />
-          <Text style={styles.coverBtnText}>Trocar capa</Text>
-        </View>
-      </Pressable>
-
-      {/* ---------------- título ---------------- */}
-      <View style={styles.field}>
-        <View style={styles.fieldHead}>
-          <Text style={styles.label}>Título da Lista</Text>
-          <Text style={styles.counter}>{title.length} / {MAX_TITLE}</Text>
-        </View>
-        <TextInput
-          value={title}
-          onChangeText={(t) => setTitle(t.slice(0, MAX_TITLE))}
-          placeholder="Ex.: Os melhores wine bars de SP"
-          placeholderTextColor={theme.text.muted}
-          style={styles.input}
-        />
+        <GestureDetector gesture={drag}>
+          <View style={styles.grip} accessibilityLabel={`Arrastar ${item.name} para reordenar`}>
+            <Icon name="grip" size={18} color={colors.inkFaint} />
+          </View>
+        </GestureDetector>
       </View>
-
-      <View style={styles.field}>
-        <View style={styles.fieldHead}>
-          <Text style={styles.label}>Proposta & Notas de Curadoria</Text>
-          <Text style={styles.counter}>{description.length} / {MAX_DESCRIPTION}</Text>
-        </View>
-        <TextInput
-          value={description}
-          onChangeText={(t) => setDescription(t.slice(0, MAX_DESCRIPTION))}
-          placeholder="O que une os lugares desta lista?"
-          placeholderTextColor={theme.text.muted}
-          style={[styles.input, styles.textArea]}
-          multiline
-        />
-      </View>
-
-      {/* ---------------- lugares ---------------- */}
-      <View style={styles.sectionHead}>
-        <Text style={styles.sectionTitle}>Lugares Selecionados</Text>
-        <View style={styles.countChip}>
-          <Text style={styles.countChipText}>{selected.length}</Text>
-        </View>
-      </View>
-
-      <Pressable
-        onPress={openPicker}
-        style={({ pressed }) => [styles.searchTrigger, { opacity: pressed ? 0.8 : 1 }]}
-      >
-        <SearchIcon size={17} color={theme.text.muted} />
-        <Text style={styles.searchTriggerText}>Adicionar lugar</Text>
-      </Pressable>
-    </View>
+    ),
+    [ranked, notes, remove],
   );
-
-  const footerContent = (
-    <View>
-      <Pressable
-        onPress={openPicker}
-        style={({ pressed }) => [styles.addMore, { opacity: pressed ? 0.8 : 1 }]}
-      >
-        <PlusIcon size={16} color={theme.text.primary} />
-        <Text style={styles.addMoreText}>Adicionar outro estabelecimento</Text>
-      </Pressable>
-
-      {/* ---------------- configurações ---------------- */}
-      <Text style={[styles.sectionTitle, { marginTop: spacing.xl, marginBottom: spacing.md }]}>
-        Configurações da Coleção
-      </Text>
-
-      <SettingRow
-        icon={GlobeIcon}
-        title="Lista Pública"
-        description="Visível na aba de descobertas e no seu perfil"
-        value={isPublic}
-        onChange={setIsPublic}
-      />
-      <SettingRow
-        icon={ListIcon}
-        title="Lista Ranqueada"
-        description="Exibe numeração ordinal e ordem de preferência dos lugares"
-        value={isRanked}
-        onChange={setIsRanked}
-      />
-
-      <View style={{ height: spacing['4xl'] }} />
-    </View>
-  );
-
-  /*
-   * A identidade de header e footer precisa ser estável: mudando a cada render,
-   * o React remonta a subárvore e o teclado fecha a cada tecla digitada. Por
-   * isso o componente é fixo e o conteúdo vem de um ref atualizado no render.
-   */
-/*
-   * O cabeçalho e o rodapé vão como ELEMENTOS, direto.
-   *
-   * Antes eram componentes estáveis que liam `headerRef.current` durante o
-   * render. O ref muda a cada tecla digitada no título, e o React não tem
-   * como saber disso — o resultado era uma subárvore reconstruída fora do
-   * ciclo normal, que cancelava toques em andamento. Era por isso que o
-   * botão "Trocar capa" só respondia depois de várias tentativas.
-   */
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
-      {/* Fechar, não voltar: montar uma lista é uma tarefa que se abandona. */}
-      <View style={styles.topBar}>
-        <Pressable onPress={() => router.back()} hitSlop={10}>
-          <CloseIcon size={22} color={theme.text.primary} />
-        </Pressable>
-      </View>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={{ flex: 1 }}
+    <View style={styles.screen}>
+      <ScrollView
+        ref={scrollRef}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ paddingBottom: insets.bottom + 120 + kb }}
       >
-        {/*
-          * ScrollView comum, não lista virtualizada.
-          *
-          * Uma lista curada tem dezenas de itens, não milhares — virtualizar
-          * não compra nada aqui e custa a altura fixa de linha de que o
-          * arraste precisa.
-          */}
-        <ScrollView
-          ref={scrollRef}
-          style={{ flex: 1 }}
-          contentContainerStyle={styles.scroll}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          {headerContent}
+        {/* Capa + nome */}
+        <View style={{ height: COVER + insets.top * 0.3 }}>
+          <ListCollage photos={photos} cover={cover} height={COVER + insets.top * 0.3} radius={0} style={StyleSheet.absoluteFill} />
+          {!cover && photos.every((p) => !p) ? <View style={[StyleSheet.absoluteFill, styles.coverEmpty]} /> : null}
+          <View style={styles.coverBottom}>
+            {!cover ? (
+              <Glass variant="clear" radius={14} style={styles.autoPill}>
+                <Icon name="sparkle" size={12} color={colors.white} />
+                <Text style={styles.autoText}>Capa automática com os lugares</Text>
+              </Glass>
+            ) : null}
+            <Glass variant="clear" radius={26} style={styles.nameField}>
+              <TextInput
+                value={title}
+                onChangeText={setTitle}
+                placeholder="Nome da lista"
+                placeholderTextColor={colors.onPhotoFaint}
+                selectionColor={colors.white}
+                maxLength={MAX_TITLE}
+                style={styles.nameInput}
+                accessibilityLabel="Nome da lista"
+              />
+              <Icon name="edit" size={18} color={colors.white} />
+            </Glass>
+          </View>
+        </View>
 
-          <NomaReorderableList
-            data={selectedPlaces}
-            keyExtractor={(item) => item.id}
-            rowHeight={ROW_HEIGHT}
-            onReorder={onReorder}
-            renderItem={renderRanked}
-            scrollRef={scrollRef}
-            style={styles.reorderList}
+        <View style={styles.body}>
+          <Field
+            label="Descrição"
+            capsLabel
+            placeholder="Para quem é essa lista? Conte o clima dos lugares."
+            value={description}
+            onChangeText={setDescription}
+            maxLength={MAX_DESCRIPTION}
+            multilineHeight={86}
           />
 
-          {footerContent}
-        </ScrollView>
-
-        <View style={styles.bottomBar}>
-          <Pressable
-            onPress={save}
-            disabled={!canSave || saving}
-            style={({ pressed }) => [
-              styles.publishBtn,
-              { opacity: !canSave || saving ? 0.45 : pressed ? 0.88 : 1 },
-            ]}
-          >
-            <CollectionIcon size={18} color={theme.text.onAccent} />
-            <Text style={styles.publishText}>
-              {saving ? 'Salvando…' : listId ? 'Salvar alterações' : 'Publicar'}
+          <View style={styles.block}>
+            <Label>Tipo de lista</Label>
+            <Segmented
+              value={ranked ? 'ranked' : 'free'}
+              onChange={(k) => setRanked(k === 'ranked')}
+              segments={[
+                { key: 'ranked', label: 'Ranqueada', icon: 'listRanked' },
+                { key: 'free', label: 'Sem ordem', icon: 'grid' },
+              ]}
+            />
+            <Text style={styles.hint}>
+              {ranked
+                ? 'Os lugares aparecem numerados, do 1º ao último. Segure e arraste para mudar a ordem.'
+                : 'Os lugares aparecem sem numeração, na ordem em que você adicionou.'}
             </Text>
-          </Pressable>
-          <Text style={styles.bottomHint}>
-            Você poderá alterar ou reordenar os lugares a qualquer momento.
-          </Text>
-        </View>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
-  );
-}
+          </View>
 
-/** Uma chave de configuração da lista: ícone, explicação e o interruptor. */
-function SettingRow({
-  icon: Icon,
-  title,
-  description,
-  value,
-  onChange,
-}: {
-  icon: React.ComponentType<{ size?: number; color?: string }>;
-  title: string;
-  description: string;
-  value: boolean;
-  onChange: (v: boolean) => void;
-}) {
-  return (
-    <View style={styles.settingRow}>
-      <View style={styles.settingIcon}>
-        <Icon size={18} color={theme.accent.ink} />
+          <View style={styles.block}>
+            <View style={styles.rowBetween}>
+              <Label>Lugares · {places.length}</Label>
+              {places.length > 1 ? <Text style={styles.hintSmall}>Arraste para ordenar</Text> : null}
+            </View>
+            {places.length > 0 ? (
+              <View style={styles.card}>
+                <NomaReorderableList
+                  data={places}
+                  keyExtractor={(p) => p.id}
+                  rowHeight={ROW}
+                  onReorder={(next) => setIds(next.map((p) => p.id))}
+                  renderItem={renderRow}
+                  scrollRef={scrollRef}
+                />
+              </View>
+            ) : null}
+            <Pressable onPress={() => setAdding(true)} accessibilityRole="button" style={({ pressed }) => [styles.add, pressed && styles.pressed]}>
+              <Icon name="plus" size={18} color={colors.brand} strokeWidth={2.2} />
+              <Text style={styles.addText}>Adicionar lugar</Text>
+            </Pressable>
+          </View>
+
+          <View style={styles.block}>
+            <Label>Quem pode ver</Label>
+            <View style={styles.card}>
+              <View style={styles.toggle}>
+                <View style={styles.flex1}>
+                  <Text style={styles.toggleTitle}>Lista pública</Text>
+                  <Text style={styles.toggleSub}>Aparece no seu perfil e pode ser salva por outras pessoas.</Text>
+                </View>
+                <Switch value={isPublic} onValueChange={setIsPublic} accessibilityLabel="Lista pública" />
+              </View>
+            </View>
+          </View>
+        </View>
+      </ScrollView>
+
+      <View style={[styles.top, { paddingTop: insets.top + 12 }]} pointerEvents="box-none">
+        <RoundButton icon="close" variant="clear" accessibilityLabel="Fechar" onPress={close} />
+        <Glass variant="clear" radius={18} style={styles.titlePill}>
+          <Text style={styles.titlePillText}>{listId ? 'Editar lista' : 'Nova lista'}</Text>
+        </Glass>
+        <RoundButton icon="camera" variant="clear" accessibilityLabel="Escolher capa" onPress={coverMenu} />
       </View>
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={styles.settingTitle}>{title}</Text>
-        <Text style={styles.settingDesc}>{description}</Text>
-      </View>
-      <Switch
-        value={value}
-        onValueChange={onChange}
-        trackColor={{ false: theme.border.strong, true: theme.accent.ink }}
-        thumbColor={theme.text.onAccent}
-      />
+
+      <Glass variant="light" radius={32} style={[styles.bar, { bottom: Math.max(insets.bottom - 10, 14) + kb }]}>
+        <PrimaryButton
+          label={listId ? 'Salvar alterações' : 'Criar lista'}
+          height={52}
+          disabled={!canSave}
+          loading={saving}
+          onPress={save}
+        />
+      </Glass>
+
+      <AddPlacesSheet visible={adding} onClose={() => setAdding(false)} already={ids} onAdd={addPlaces} />
     </View>
   );
 }
 
-const styles = styled((t) => ({
-  topBar: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.cream },
+  flex1: { flex: 1 },
+  pressed: { opacity: 0.75 },
+  coverEmpty: { backgroundColor: colors.brandLight },
+  coverBottom: { position: 'absolute', left: 16, right: 16, bottom: 44, gap: 10 },
+  autoPill: { alignSelf: 'flex-start', height: 28, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  autoText: { fontFamily: fonts.bodySemi, fontSize: 12, color: colors.white },
+  nameField: { height: 62, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  nameInput: { flex: 1, fontFamily: fonts.heading, fontSize: 22, color: colors.white, paddingVertical: 0 },
+  body: {
+    marginTop: -28,
+    borderTopLeftRadius: radius.sheet,
+    borderTopRightRadius: radius.sheet,
+    backgroundColor: colors.cream,
+    paddingTop: 28,
+    paddingHorizontal: 20,
+    gap: 28,
   },
-  cover: {
-    width: '100%',
-    height: 172,
-    borderRadius: 16,
-    overflow: 'hidden',
-    justifyContent: 'flex-end',
-    padding: spacing.md,
-    marginBottom: spacing.xl,
-    backgroundColor: t.bg.surfaceAlt,
+  block: { gap: 10 },
+  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
+  hint: { fontFamily: fonts.body, fontSize: 13, lineHeight: 19, color: colors.inkSoft },
+  hintSmall: { fontFamily: fonts.body, fontSize: 12, color: colors.inkMuted },
+  card: {
+    borderRadius: 24,
+    backgroundColor: colors.white,
+    paddingHorizontal: 14,
+    ...shadow({ color: colors.ink, opacity: 0.08, radius: 22, y: 8 }, 2),
   },
-  coverBtn: {
-    position: 'absolute',
-    right: spacing.md,
-    bottom: spacing.md,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 999,
-    // Véu escuro fixo, não `text.primary`: no tema escuro aquele token é
-    // quase branco, e a etiqueta virava claro sobre claro.
-    backgroundColor: dsTheme.onPhoto.veil,
-  },
-  coverBtnText: {
-    ...typography.body,
-    color: dsTheme.onPhoto.text,
-  },
-  field: {
-    marginBottom: spacing.xl,
-  },
-  fieldHead: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    justifyContent: 'space-between',
-    marginBottom: spacing.sm,
-  },
-  counter: {
-    ...typography.caption,
-    color: t.text.muted,
-  },
-  sectionHead: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    marginBottom: spacing.md,
-  },
-  sectionTitle: {
-    ...typography.display,
-    fontSize: 22,
-    color: t.text.primary,
-  },
-  countChip: {
-    minWidth: 24,
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-    borderRadius: 999,
-    alignItems: 'center',
-    backgroundColor: t.bg.surfaceAlt,
-  },
-  countChipText: {
-    ...typography.caption,
-    color: t.text.secondary,
-  },
-  addMore: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
-    paddingVertical: 15,
-    borderRadius: 12,
-    marginTop: spacing.sm,
-    backgroundColor: t.bg.surfaceAlt,
-  },
-  addMoreText: {
-    ...typography.bodyLg,
-    color: t.text.primary,
-  },
-  settingRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    padding: spacing.md,
-    borderRadius: 14,
-    marginBottom: spacing.sm,
-    backgroundColor: t.bg.surface,
-  },
-  settingIcon: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: t.accent.subtle ?? t.bg.surfaceAlt,
-  },
-  settingTitle: {
-    ...typography.bodyLg,
-    fontSize: 16,
-    color: t.text.primary,
-  },
-  settingDesc: {
-    ...typography.body,
-    fontSize: 13,
-    lineHeight: 18,
-    color: t.text.secondary,
-    marginTop: 2,
-  },
-  bottomBar: {
-    paddingHorizontal: spacing.md,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.lg,
-    backgroundColor: t.bg.surface,
-    borderTopWidth: 0.5,
-    borderTopColor: t.border.subtle,
-  },
-  publishBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
-    paddingVertical: 16,
-    borderRadius: 14,
-    backgroundColor: t.accent.ink,
-  },
-  publishText: {
-    ...typography.bodyLg,
-    fontSize: 16,
-    color: t.text.onAccent,
-  },
-  bottomHint: {
-    ...typography.caption,
-    textAlign: 'center',
-    color: t.text.muted,
-    marginTop: spacing.sm,
-  },
-  coverPreview: {
-    width: '100%',
-    height: 160,
-    borderRadius: radius.lg,
-    overflow: 'hidden',
-  },
-  coverFill: {
-    width: '100%',
-    height: '100%',
-  },
-  coverBadge: {
-    position: 'absolute',
-    right: spacing.sm,
-    bottom: spacing.sm,
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: t.overlay.scrim,
-  },
-  coverRemove: {
-    position: 'absolute',
-    top: spacing.sm,
-    right: spacing.sm,
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: t.overlay.scrim,
-  },
-  container: {
-    flex: 1,
-    backgroundColor: t.bg.canvas,
-  },
-  scroll: {
-    paddingHorizontal: layout.screenPaddingH,
-    paddingTop: spacing.lg,
-  },
-  saveText: {
-    ...typography.body,
-    color: t.accent.ink,
-    fontWeight: '400',
-  },
-  section: {
-    marginTop: spacing.lg,
-  },
-  label: {
-    ...typography.micro,
-    color: t.text.muted,
-    marginBottom: spacing.sm,
-  },
-  hint: {
-    ...typography.body,
-    color: t.text.muted,
-  },
-  input: {
-    ...typography.body,
-    color: t.text.primary,
-    height: 48,
-    paddingHorizontal: spacing.md,
-    backgroundColor: t.bg.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: t.border.subtle,
-  },
-  textArea: {
-    height: 88,
-    paddingTop: spacing.md,
-    textAlignVertical: 'top',
-  },
-  privacyRow: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-  },
-  toggleWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: t.bg.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: t.border.subtle,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-  },
-  toggleLabel: {
-    ...typography.body,
-    color: t.text.primary,
-  },
-  handleIcon: {
-    gap: 3,
-    alignItems: 'center',
-  },
-  handleBar: {
-    width: 18,
-    height: 2,
-    borderRadius: 1,
-  },
-  dragHandle: {
-    width: 36,
-    height: ROW_CARD,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  rankRowActive: {
-    opacity: 0.95,
-  },
-  // A lista começava colada no campo de busca; o respiro separa "adicionar"
-  // de "organizar", que são duas tarefas diferentes.
-  reorderList: {
-    marginTop: spacing.xl,
-  },
-  rankRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    padding: spacing.sm,
-    height: ROW_CARD,
-    borderRadius: 14,
-    backgroundColor: t.bg.surface,
-  },
-  rankRating: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-  },
-  rankRatingText: {
-    ...typography.body,
-    color: t.accent.ink,
-  },
-  rankNum: {
-    ...typography.h3,
-    fontSize: 16,
-    color: t.accent.ink,
-    width: 20,
-    textAlign: 'center',
-  },
-  rankImg: {
-    width: 58,
-    height: 58,
-  },
-  rankName: {
-    ...typography.bodyLg,
-    fontSize: 16,
-    color: t.text.primary,
-  },
-  rankMeta: {
-    ...typography.body,
-    fontSize: 13,
-    color: t.text.secondary,
-    marginTop: 2,
-  },
-  rankRemove: {
-    width: 36,
-    height: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  searchWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.md,
-    height: 44,
-    backgroundColor: t.bg.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: t.border.subtle,
-  },
-  search: {
-    flex: 1,
-    ...typography.body,
-    color: t.text.primary,
-  },
-  searchTrigger: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    backgroundColor: t.bg.surface,
-    borderWidth: 1,
-    borderColor: t.border.subtle,
-    borderRadius: radius.pill,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-  },
-  searchTriggerText: {
-    ...typography.body,
-    color: t.text.muted,
-  },
-  placeRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    backgroundColor: t.bg.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: t.border.subtle,
-    padding: spacing.sm,
-  },
-  checkbox: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
+  row: { height: ROW, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.white },
+  rowActive: { ...shadow({ color: colors.ink, opacity: 0.18, radius: 18, y: 6 }, 8) },
+  divider: { borderTopWidth: 1, borderTopColor: colors.divider },
+  rank: { width: 18, fontFamily: fonts.heading, fontSize: 20, color: colors.brand, textAlign: 'center' },
+  thumb: { width: 60, height: 60 },
+  rowTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  name: { flex: 1, fontFamily: fonts.bodySemi, fontSize: 15, color: colors.ink },
+  sub: { fontFamily: fonts.body, fontSize: 12, color: colors.inkMuted },
+  note: { marginTop: 4, fontFamily: fonts.headingItalic, fontSize: 13, color: colors.inkSoft, paddingVertical: 0 },
+  grip: { width: 28, height: 44, alignItems: 'center', justifyContent: 'center' },
+  add: {
+    height: 52,
+    borderRadius: 18,
     borderWidth: 1.5,
-    borderColor: t.border.strong,
+    borderStyle: 'dashed',
+    borderColor: colors.dashed,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 8,
   },
-  checkboxActive: {
-    backgroundColor: t.accent.ink,
-    borderColor: t.accent.ink,
-  },
-}));
+  addText: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.brand },
+  toggle: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 },
+  toggleTitle: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.ink },
+  toggleSub: { marginTop: 2, fontFamily: fonts.body, fontSize: 12, lineHeight: 17, color: colors.inkMuted },
+  top: { position: 'absolute', left: 16, right: 16, top: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  titlePill: { height: 36, paddingHorizontal: 16, justifyContent: 'center' },
+  titlePillText: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.white },
+  bar: { position: 'absolute', left: 16, right: 16, height: 64, padding: 6, justifyContent: 'center' },
+});

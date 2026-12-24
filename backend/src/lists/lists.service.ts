@@ -15,7 +15,31 @@ import {
   UpdateListDto,
 } from './dto/list.dto';
 
-const listInclude = { places: true } as const;
+/**
+ * Tudo que `mapList` precisa: os itens (com a capa de cada lugar, para a
+ * colagem do card) e a contagem de quem salvou a lista.
+ */
+const listInclude = {
+  places: {
+    orderBy: { position: 'asc' },
+    include: { place: { select: { coverImageUrl: true, coverImageType: true } } },
+  },
+  _count: { select: { savedBy: true } },
+} as const;
+
+/** Tamanho máximo de uma dica de lugar na lista. */
+const NOTE_MAX = 280;
+
+/** Limpa as dicas recebidas: só texto, aparado, até NOTE_MAX; vazio vira null. */
+function cleanNotes(notes?: Record<string, unknown>): Map<string, string | null> {
+  const out = new Map<string, string | null>();
+  for (const [placeId, raw] of Object.entries(notes ?? {})) {
+    if (typeof raw !== 'string') continue;
+    const t = raw.trim().slice(0, NOTE_MAX);
+    out.set(placeId, t || null);
+  }
+  return out;
+}
 
 @Injectable()
 export class ListsService {
@@ -35,7 +59,11 @@ export class ListsService {
         isPublic: dto.isPublic ?? true,
         isRanked: dto.isRanked ?? false,
         places: {
-          create: (dto.placeIds ?? []).map((placeId, index) => ({ placeId, position: index })),
+          create: (dto.placeIds ?? []).map((placeId, index) => ({
+            placeId,
+            position: index,
+            note: cleanNotes(dto.notes).get(placeId) ?? null,
+          })),
         },
       },
       include: listInclude,
@@ -102,7 +130,11 @@ export class ListsService {
     const orderedPlaces = ordered
       .map((lp) => byId.get(lp.placeId))
       .filter((p): p is NonNullable<typeof p> => !!p);
-    const enriched = await this.placesService.enrich(orderedPlaces, viewerId);
+    const notes = new Map(ordered.map((lp) => [lp.placeId, lp.note]));
+    const enriched = (await this.placesService.enrich(orderedPlaces, viewerId)).map((p) => ({
+      ...p,
+      note: notes.get(p.id as string) ?? undefined,
+    }));
 
     const likedByMe = viewerId
       ? !!(await this.prisma.listLike.findUnique({
@@ -157,8 +189,18 @@ export class ListsService {
       include: listInclude,
     });
 
+    const notes = dto.notes ? cleanNotes(dto.notes) : null;
     if (dto.placeIds) {
-      await this.replacePlaces(id, dto.placeIds);
+      await this.replacePlaces(id, dto.placeIds, notes);
+      return this.findOne(id, userId);
+    }
+    if (notes && notes.size > 0) {
+      await this.prisma.$transaction(
+        [...notes.entries()].map(([placeId, note]) =>
+          this.prisma.listPlace.updateMany({ where: { listId: id, placeId }, data: { note } }),
+        ),
+      );
+      await this.touch(id);
       return this.findOne(id, userId);
     }
     return mapList(list);
@@ -234,10 +276,24 @@ export class ListsService {
     return buildPaginatedResult(data, total, pagination.page, pagination.limit);
   }
 
-  private async replacePlaces(listId: string, placeIds: string[]) {
+  /**
+   * Regrava os itens na ordem dada. As dicas que já existiam são mantidas
+   * (reordenar não pode apagá-las); `notes`, quando vem, sobrescreve.
+   */
+  private async replacePlaces(listId: string, placeIds: string[], notes?: Map<string, string | null> | null) {
+    const existing = await this.prisma.listPlace.findMany({
+      where: { listId },
+      select: { placeId: true, note: true },
+    });
+    const kept = new Map(existing.map((e) => [e.placeId, e.note]));
     await this.prisma.listPlace.deleteMany({ where: { listId } });
     await this.prisma.listPlace.createMany({
-      data: placeIds.map((placeId, index) => ({ listId, placeId, position: index })),
+      data: placeIds.map((placeId, index) => ({
+        listId,
+        placeId,
+        position: index,
+        note: notes?.has(placeId) ? notes.get(placeId) ?? null : kept.get(placeId) ?? null,
+      })),
       skipDuplicates: true,
     });
     await this.touch(listId);
@@ -278,6 +334,13 @@ export class ListsService {
         row.list.coverImageUrl ?? row.list.places[0]?.place.coverImageUrl ?? undefined,
       placeCount: row.list.places.length,
       authorName: row.list.user.displayName,
+      authorUsername: row.list.user.username,
+      isRanked: row.list.isRanked,
+      coverPhotos: row.list.places
+        .map((lp) => lp.place)
+        .filter((p) => !!p.coverImageUrl && p.coverImageType !== 'fallback')
+        .slice(0, 3)
+        .map((p) => p.coverImageUrl as string),
       savedAt: row.createdAt.toISOString().slice(0, 10),
     }));
   }

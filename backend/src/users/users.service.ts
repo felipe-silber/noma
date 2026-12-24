@@ -12,6 +12,12 @@ import { buildPaginatedResult } from '../common/dto/pagination.dto';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { ModerationService } from '../moderation/moderation.service';
 
+/** "@fulano" → "fulano"; vazio → null (apaga). */
+function handle(v: string): string | null {
+  const t = v.trim().replace(/^@/, '');
+  return t || null;
+}
+
 @Injectable()
 export class UsersService {
   constructor(
@@ -117,6 +123,11 @@ export class UsersService {
         bio: dto.bio,
         avatarUrl: dto.avatar,
         city: dto.city,
+        favoriteCuisines: dto.favoriteCuisines
+          ? [...new Set(dto.favoriteCuisines.map((c) => c.trim()).filter(Boolean))]
+          : undefined,
+        instagram: dto.instagram === undefined ? undefined : handle(dto.instagram),
+        tiktok: dto.tiktok === undefined ? undefined : handle(dto.tiktok),
       },
     });
     return this.buildUserResponse(userId);

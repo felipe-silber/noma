@@ -1,160 +1,126 @@
-import React from 'react';
-import { Pressable, Text, View } from 'react-native';
+/**
+ * Criar-Menu: o fundo desfoca, a tab bar continua embaixo com o "+" virado
+ * em "×", e dois cartões de vidro: Avaliar um lugar / Criar uma lista.
+ */
+import React, { useEffect, useRef } from 'react';
+import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
+import { BlurView } from 'expo-blur';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ChevronRightIcon, EditIcon, ListIcon } from '@/components/icons/Icons';
-import {
-  PressableScale,
-  layout,
-  radius,
-  spacing,
-  styled,
-  theme,
-  typography,
-} from '@/design-system';
+import { colors, fonts, glass, tabBar } from '@/theme';
+import { Glass, Icon, TabBar, tabBarBottom, type IconName } from '@/ui';
 
-interface Option {
-  key: string;
-  title: string;
-  description: string;
-  icon: (color: string, size: number) => React.ReactNode;
-  href: Parameters<typeof router.push>[0];
-}
+const TABS = [
+  { key: 'index', label: 'Início', icon: 'home' as IconName, path: '/(tabs)' as const },
+  { key: 'explore', label: 'Explorar', icon: 'compass' as IconName, path: '/(tabs)/explore' as const },
+  { key: 'saved', label: 'Salvos', icon: 'bookmark' as IconName, path: '/(tabs)/saved' as const },
+  { key: 'profile', label: 'Perfil', icon: 'user' as IconName, path: '/(tabs)/profile' as const },
+];
 
-const OPTIONS: Option[] = [
+const OPTIONS: { key: string; title: string; text: string; icon: IconName; tint: boolean; href: Parameters<typeof router.push>[0] }[] = [
   {
     key: 'review',
     title: 'Avaliar um lugar',
-    description: 'Conte como foi a sua visita',
-    icon: (c, s) => <EditIcon size={s} color={c} />,
+    text: 'Dê sua nota, conte como foi e marque quem estava com você.',
+    icon: 'star',
+    tint: true,
     href: { pathname: '/review/search', params: { mode: 'review' } },
   },
   {
     key: 'list',
     title: 'Criar uma lista',
-    description: 'Reúna lugares em uma coleção sua',
-    icon: (c, s) => <ListIcon size={s} color={c} />,
+    text: 'Junte lugares por tema, ranqueados ou não.',
+    icon: 'listRanked',
+    tint: false,
     href: '/list/new',
   },
 ];
 
-/**
- * As duas ações do botão "+".
- *
- * Eram dois cards fotográficos com imagens de banco do Unsplash sob um banho
- * bordô. Destoavam por duas razões: o §10 pede fotografia do lugar real e
- * desaconselha stock sem relação ("evitar stock sem relação com o lugar real
- * na produção"), e nenhuma das duas ações TEM um lugar — avaliar e criar
- * lista são verbos, não lugares. A foto decorava sem informar.
- *
- * Agora são duas linhas tipográficas, com o ícone da ação. Mais perto do
- * resto do app, e sem prometer uma imagem que não existe.
- */
-export default function CreateModal() {
+export default function CreateMenu() {
   const insets = useSafeAreaInsets();
-  const t = theme;
+  const anim = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.timing(anim, { toValue: 1, duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+  }, [anim]);
 
-  const go = (href: Option['href']) => {
+  const go = (href: Parameters<typeof router.push>[0]) => {
     router.back();
-    // A folha precisa terminar de sair antes do push, senão a tela nova
-    // entra por baixo dela.
-    setTimeout(() => router.push(href), 180);
+    setTimeout(() => router.push(href), 160);
   };
 
+  const bottom = tabBarBottom(insets.bottom);
+  const translateY = anim.interpolate({ inputRange: [0, 1], outputRange: [40, 0] });
+
   return (
-    <Pressable style={styles.backdrop} onPress={() => router.back()} accessibilityLabel="Fechar">
-      <Pressable
-        style={[styles.sheet, { paddingBottom: insets.bottom + spacing.xl }]}
-        onPress={(e) => e.stopPropagation()}
+    <View style={styles.root}>
+      <Animated.View style={[StyleSheet.absoluteFill, { opacity: anim }]}>
+        <BlurView intensity={40} tint="light" style={StyleSheet.absoluteFill} />
+        <View style={[StyleSheet.absoluteFill, styles.veil]} />
+        <Pressable style={StyleSheet.absoluteFill} onPress={() => router.back()} accessibilityLabel="Fechar" />
+      </Animated.View>
+
+      <Animated.View
+        style={[styles.content, { bottom: bottom + tabBar.height + 16, opacity: anim, transform: [{ translateY }] }]}
       >
-        <View style={styles.handle} />
+        <Text style={styles.title} accessibilityRole="header">
+          O que vamos fazer?
+        </Text>
+        {OPTIONS.map((o) => (
+          <Pressable key={o.key} onPress={() => go(o.href)} accessibilityRole="button" accessibilityLabel={`${o.title}. ${o.text}`}>
+            {({ pressed }) => (
+              <Glass variant="light" radius={28} style={[styles.card, pressed && styles.pressed]}>
+                <View style={[styles.iconBox, !o.tint && styles.iconBoxSoft]}>
+                  {o.tint ? (
+                    <LinearGradient colors={glass.tint.gradient} style={[StyleSheet.absoluteFill, styles.iconRadius]} />
+                  ) : null}
+                  <Icon
+                    name={o.icon}
+                    size={24}
+                    color={o.tint ? colors.cream : colors.brand}
+                    fill={o.tint ? colors.cream : 'none'}
+                  />
+                </View>
+                <View style={styles.flex1}>
+                  <Text style={styles.cardTitle}>{o.title}</Text>
+                  <Text style={styles.cardText}>{o.text}</Text>
+                </View>
+                <Icon name="chevronRight" size={18} color={colors.inkMuted} />
+              </Glass>
+            )}
+          </Pressable>
+        ))}
+      </Animated.View>
 
-        <Text style={styles.title}>O que você quer criar?</Text>
-
-        <View style={styles.options}>
-          {OPTIONS.map((option) => (
-            <PressableScale
-              key={option.key}
-              onPress={() => go(option.href)}
-              accessibilityRole="button"
-              accessibilityLabel={`${option.title}. ${option.description}`}
-              style={styles.option}
-            >
-              <View style={styles.iconRing}>{option.icon(t.accent.ink, 22)}</View>
-
-              <View style={styles.optionText}>
-                <Text style={styles.optionTitle}>{option.title}</Text>
-                <Text style={styles.optionDesc} numberOfLines={2}>
-                  {option.description}
-                </Text>
-              </View>
-
-              <ChevronRightIcon size={18} color={t.text.muted} />
-            </PressableScale>
-          ))}
-        </View>
-      </Pressable>
-    </Pressable>
+      {/* A barra continua; o "+" vira "×" e fecha. */}
+      <TabBar
+        fade={false}
+        fabIcon="close"
+        onCreate={() => router.back()}
+        items={TABS.map((t) => ({
+          ...t,
+          focused: false,
+          onPress: () => {
+            router.back();
+            router.navigate(t.path);
+          },
+        }))}
+      />
+    </View>
   );
 }
 
-const styles = styled((t) => ({
-  backdrop: {
-    flex: 1,
-    backgroundColor: t.overlay.scrim,
-    justifyContent: 'flex-end',
-  },
-  sheet: {
-    backgroundColor: t.bg.canvas,
-    borderTopLeftRadius: radius.sheet,
-    borderTopRightRadius: radius.sheet,
-    paddingHorizontal: layout.screenPaddingH,
-    paddingTop: spacing.md,
-    gap: spacing.lg,
-  },
-  handle: {
-    alignSelf: 'center',
-    width: 36,
-    height: 4,
-    borderRadius: radius.pill,
-    backgroundColor: t.border.strong,
-  },
-  title: {
-    ...typography.h3,
-    color: t.text.primary,
-  },
-  options: {
-    gap: spacing.md,
-  },
-  option: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.lg,
-    padding: spacing.lg,
-    borderRadius: radius.md,
-    backgroundColor: t.bg.surface,
-    borderWidth: 1,
-    borderColor: t.border.subtle,
-  },
-  iconRing: {
-    width: 48,
-    height: 48,
-    borderRadius: radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: t.accent.subtle,
-  },
-  optionText: {
-    flex: 1,
-    minWidth: 0,
-    gap: 1,
-  },
-  optionTitle: {
-    ...typography.cardTitle,
-    color: t.text.primary,
-  },
-  optionDesc: {
-    ...typography.caption,
-    color: t.text.secondary,
-  },
-}));
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  flex1: { flex: 1 },
+  veil: { backgroundColor: colors.scrim },
+  content: { position: 'absolute', left: 14, right: 14, gap: 12 },
+  title: { marginLeft: 6, marginBottom: 4, fontFamily: fonts.heading, fontSize: 26, color: colors.white },
+  card: { minHeight: 96, paddingHorizontal: 18, paddingVertical: 18, flexDirection: 'row', alignItems: 'center', gap: 16 },
+  pressed: { opacity: 0.85 },
+  iconBox: { width: 56, height: 56, borderRadius: 16, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  iconBoxSoft: { backgroundColor: colors.brandWash },
+  iconRadius: { borderRadius: 16 },
+  cardTitle: { fontFamily: fonts.heading, fontSize: 21, color: colors.ink },
+  cardText: { marginTop: 3, fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: colors.inkSoft },
+});

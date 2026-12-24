@@ -86,14 +86,21 @@ function RootNavigator() {
 
       <Stack.Protected guard={isAuthenticated}>
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="search" options={{ animation: 'fade' }} />
+        <Stack.Screen name="notifications" />
+        <Stack.Screen name="followers" />
+        <Stack.Screen name="welcome" options={{ animation: 'fade', gestureEnabled: false }} />
         {/* Telas de conteúdo: transição padrão da plataforma. */}
         <Stack.Screen name="place/[id]" />
+        <Stack.Screen name="place/[id]/reviews" />
         <Stack.Screen name="user/[id]" />
         <Stack.Screen name="review/[id]" />
         <Stack.Screen name="review/search" options={{ animation: 'slide_from_bottom' }} />
         <Stack.Screen
           name="review/new"
-          options={{ presentation: 'modal', animation: 'slide_from_bottom' }}
+          // Tela cheia, não folha: a capa do lugar vai até o topo e o × e a
+          // pílula ficam logo abaixo da barra de status, como no design.
+          options={{ animation: 'slide_from_bottom', gestureEnabled: false }}
         />
         <Stack.Screen
           name="create"
@@ -103,7 +110,6 @@ function RootNavigator() {
         <Stack.Screen name="collection/[id]" />
         <Stack.Screen name="category/[id]" />
         <Stack.Screen name="categories" />
-        <Stack.Screen name="stats" />
         <Stack.Screen name="ranking" />
         <Stack.Screen name="location-search" />
         <Stack.Screen name="filter-options" options={{ animation: 'slide_from_bottom' }} />
@@ -176,6 +182,8 @@ export default function RootLayout() {
         await Font.loadAsync({
           Fraunces: require('../assets/fonts/Fraunces-Regular.ttf'),
           'Fraunces-SemiBold': require('../assets/fonts/Fraunces-SemiBold.ttf'),
+          'Fraunces-Medium': require('../assets/fonts/Fraunces-Medium.ttf'),
+          'Fraunces-MediumItalic': require('../assets/fonts/Fraunces-MediumItalic.ttf'),
           'Fraunces-Bold': require('../assets/fonts/Fraunces-Bold.ttf'),
           Inter: require('../assets/fonts/Inter-Regular.ttf'),
           'Inter-Medium': require('../assets/fonts/Inter-Medium.ttf'),

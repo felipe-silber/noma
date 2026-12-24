@@ -1,261 +1,118 @@
-import React, { useCallback, useMemo, useState } from 'react';
-import {
-  Dimensions,
-  FlatList,
-  RefreshControl,
-  Text,
-  View,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
-} from 'react-native';
-import Animated, {
-  useAnimatedScrollHandler,
-  useAnimatedStyle,
-  useSharedValue,
-} from 'react-native-reanimated';
+/**
+ * Home: wordmark + sino + avatar, saudação, busca (→ Busca), Destaques da
+ * semana, Recomendados para você, Atividade dos amigos, Listas em alta e
+ * Rankings.
+ * Sem lista de categorias abaixo da busca (regra do produto).
+ */
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { MapPinIcon, UsersIcon } from '@/components/icons/Icons';
+import { PlaceImage } from '@/components/RestaurantImage';
 import { ScreenLoader } from '@/components/ScreenLoader';
-import {
-  GlassSurface,
-  GoogleAttribution,
-  NomaEmptyState,
-  NomaFriendActivityCard,
-  NomaHighlightCard,
-  NomaRankingRow,
-  NomaSearchTrigger,
-  NomaSectionHeader,
-  NomaTrendingListCard,
-  NomaVenueListCard,
-  layout,
-  radius,
-  spacing,
-  styled,
-  theme,
-  typography,
-  useReducedMotion,
-} from '@/design-system';
 import {
   listsService,
   mapService,
   placesService,
   reviewsService,
+  savedService,
   statsService,
+  type FriendSave,
+  type PlaceHighlight,
   type RecommendedList,
 } from '@/api';
 import { useApiData } from '@/api/useApiData';
-import { collections as seedCollections } from '@/data/collections';
-import { places as seedPlaces } from '@/data/places';
-import { registerUsers } from '@/data/runtime';
-import { friends } from '@/data/users';
-import { scorePlaces } from '@/features/recommendations/score';
+import { registerPlaces, registerUsers } from '@/data/runtime';
 import { userStats as seedStats } from '@/data/stats';
-import { cuisineLabel } from '@/utils/format';
+import { scorePlaces } from '@/features/recommendations/score';
 import { useApp } from '@/store/AppContext';
-import { useDistanceKm, useUserLocation } from '@/store/location';
-import type { Collection, Place } from '@/types';
-import { haversineKm } from '@/utils/geo';
+import { useUserLocation } from '@/store/location';
+import type { Place, Review } from '@/types';
+import { cuisineLabel } from '@/utils/format';
+import { listMeta, listPhotos } from '@/features/lists/listMeta';
+import { HomeRankings } from '@/features/ranking/HomeRankings';
+import { colors, fonts, space } from '@/theme';
+import {
+  ActivityRow,
+  Avatar,
+  Glass,
+  HighlightCard,
+  Icon,
+  ListCard,
+  PlaceCard,
+  RoundButton,
+  SectionHeader,
+  Wordmark,
+  greeting,
+  tabBarClearance,
+  timeAgo,
+} from '@/ui';
 
-const SCREEN_WIDTH = Dimensions.get('window').width;
-const HERO_WIDTH = SCREEN_WIDTH - layout.screenPaddingH * 2;
-const HERO_GAP = spacing.md;
+type Activity =
+  | { kind: 'review'; at: string; review: Review }
+  | { kind: 'tagged'; at: string; review: Review }
+  | { kind: 'save'; at: string; save: FriendSave };
 
-/** Altura do cabeçalho de vidro, sem a safe area. */
-const HEADER_HEIGHT = 56;
-
-function toCollection(list: RecommendedList): Collection {
-  if (list.creator) registerUsers([list.creator]);
-  return {
-    id: list.id,
-    title: list.title,
-    description: list.description,
-    coverImage: list.coverImage ?? '',
-    creatorId: list.creator?.id ?? list.userId,
-    placeIds: list.placeIds,
-    isRanked: false,
-    likes: list.likes ?? 0,
-  };
-}
-
-/** "Bom dia" / "Boa tarde" / "Boa noite", pela hora do aparelho. */
-function timeGreeting(): string {
-  const h = new Date().getHours();
-  if (h < 12) return 'Bom dia';
-  if (h < 18) return 'Boa tarde';
-  return 'Boa noite';
-}
-
-/**
- * Início.
- *
- * ──────────────────────────────────────────────────────────────────────────
- * A ORDEM DAS SEÇÕES É A DO §9.1, E NÃO É ARBITRÁRIA:
- *
- *   1. Destaques da semana      editorial, fotografia grande
- *   2. Atividade dos amigos     o que o Letterboxd ensina — a espinha dorsal
- *   3. Próximos a você          a pergunta prática
- *   4. Lugares mais visitados   o que a cidade está fazendo
- *   5. Listas em alta           curadoria
- *
- * SEM STORIES. O §8 e o §14 dizem duas vezes: "Stories no estilo Instagram:
- * não implementar na Home."
- * ──────────────────────────────────────────────────────────────────────────
- *
- * A atividade dos amigos sobe para a segunda posição e ganha o card cheio
- * (foto, nota individual, curtir e salvar). Antes era a terceira seção com
- * uma linha compacta — era o conteúdo mais social do app tratado como
- * rodapé.
- */
 export default function HomeScreen() {
-  const { reviews, user, refreshProfile, saved } = useApp();
   const insets = useSafeAreaInsets();
-  const userLocation = useUserLocation();
+  const { user, reviews, saved, refreshProfile } = useApp();
+  const location = useUserLocation();
 
-  const scrollY = useSharedValue(0);
-  const onScroll = useAnimatedScrollHandler((e) => {
-    scrollY.value = e.contentOffset.y;
-  });
-
-  // O cabeçalho só vira vidro depois que algo passa por baixo dele. Parado
-  // no topo, vidro sobre o canvas é um retângulo levemente diferente sem
-  // motivo — o material precisa de conteúdo atrás para fazer sentido.
-  //
-  // Com Reduce Motion o vidro fica sempre ligado: a transição é que incomoda,
-  // não o material. Esconder o cabeçalho seria tirar função, não movimento.
-  const reduced = useReducedMotion();
-  const headerStyle = useAnimatedStyle(() => ({
-    opacity: reduced ? 1 : Math.min(1, Math.max(0, scrollY.value / 40)),
-  }));
-
-  const seedFeed = useMemo(() => {
-    const friendIds = friends.map((f) => f.id);
-    return reviews
-      .filter((r) => friendIds.includes(r.userId))
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-  }, [reviews]);
-
-  const {
-    data: allPlaces,
-    refetch: refetchPlaces,
-    initialLoading: placesLoading,
-  } = useApiData(
+  const highlights = useApiData<PlaceHighlight[]>(() => placesService.highlights(), []);
+  const places = useApiData<Place[]>(
     () =>
-      userLocation
-        ? mapService.places({ ...userLocation, radius: 8, limit: 100 })
+      location
+        ? mapService.places({ ...location, radius: 8, limit: 100 })
         : placesService.list({ limit: 100, withPhotos: true }).then((r) => r.data),
-    seedPlaces,
-    [userLocation?.latitude, userLocation?.longitude],
+    [],
+    [location?.latitude, location?.longitude],
   );
-
-  const {
-    data: feed,
-    refetch: refetchFeed,
-    initialLoading: feedLoading,
-  } = useApiData(() => reviewsService.feed(1, 10).then((r) => r.data), seedFeed);
-
-  const {
-    data: collections,
-    refetch: refetchCollections,
-    initialLoading: collectionsLoading,
-  } = useApiData(
-    () => listsService.recommended(1, 12).then((r) => r.data.map(toCollection)),
-    seedCollections,
-  );
-
-  // Usado pela recomendação: não se sugere o que a pessoa já guardou.
-  const savedIds = useMemo(() => new Set(saved.map((s) => s.placeId)), [saved]);
+  const feed = useApiData<Review[]>(() => reviewsService.feed(1, 10).then((r) => r.data), []);
+  const saves = useApiData<FriendSave[]>(() => savedService.friendsFeed(1, 10).then((r) => r.data), []);
+  const lists = useApiData<RecommendedList[]>(() => listsService.recommended(1, 10).then((r) => r.data), []);
+  const stats = useApiData(() => statsService.me(), seedStats);
 
   const [refreshing, setRefreshing] = useState(false);
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
-    refetchPlaces();
-    refetchFeed();
-    refetchCollections();
+    highlights.refetch();
+    places.refetch();
+    feed.refetch();
+    saves.refetch();
+    lists.refetch();
     await refreshProfile();
     setRefreshing(false);
-  }, [refetchPlaces, refetchFeed, refetchCollections, refreshProfile]);
+  }, [highlights, places, feed, saves, lists, refreshProfile]);
 
-  /*
-   * Recomendações.
-   *
-   * Roda no cliente sobre os lugares que a tela já carregou. O módulo é
-   * puro e não sabe que está no app — quando o catálogo crescer, a mesma
-   * função vira uma consulta ordenada no backend e esta chamada some.
-   */
-  const { data: myStats } = useApiData(() => statsService.me(), seedStats);
+  const recommended = useMemo(() => {
+    const reviewed = new Set(reviews.filter((r) => r.userId === user.id).map((r) => r.placeId));
+    const savedIds = new Set(saved.map((s) => s.placeId));
+    return scorePlaces(
+      places.data,
+      { stats: stats.data, location, reviewedPlaceIds: reviewed, savedPlaceIds: savedIds },
+      cuisineLabel,
+    ).slice(0, 8);
+  }, [places.data, stats.data, location, reviews, saved, user.id]);
 
-  const reviewedPlaceIds = useMemo(
-    () => new Set(reviews.filter((r) => r.userId === user.id).map((r) => r.placeId)),
-    [reviews, user.id],
-  );
+  const activity = useMemo<Activity[]>(() => {
+    const items: Activity[] = [];
+    for (const r of feed.data) {
+      const tagged = r.companions?.some((c) => c.id === user.id);
+      items.push({ kind: tagged ? 'tagged' : 'review', at: r.createdAt, review: r });
+    }
+    for (const s of saves.data) if (s.place) items.push({ kind: 'save', at: s.createdAt, save: s });
+    return items.sort((a, b) => b.at.localeCompare(a.at)).slice(0, 5);
+  }, [feed.data, saves.data, user.id]);
 
-  const recommended = useMemo(
-    () =>
-      scorePlaces(
-        allPlaces,
-        {
-          stats: myStats,
-          location: userLocation,
-          reviewedPlaceIds,
-          savedPlaceIds: savedIds,
-        },
-        cuisineLabel,
-      ).slice(0, 5),
-    [allPlaces, myStats, userLocation, reviewedPlaceIds, savedIds],
-  );
+  // Registra no catálogo local para as telas de detalhe abrirem sem esperar.
+  useEffect(() => {
+    registerPlaces(highlights.data.map((h) => h.place));
+    registerPlaces(places.data);
+    registerUsers(feed.data.map((r) => r.user));
+    registerUsers(lists.data.map((l) => l.creator));
+  }, [highlights.data, places.data, feed.data, lists.data]);
 
-  /** Destaques: as melhores notas da base, com volume de reviews no empate. */
-  const highlights = useMemo(
-    () =>
-      [...allPlaces]
-        .filter((p) => p.reviewCount > 0)
-        .sort(
-          (a, b) =>
-            b.averageOverallRating - a.averageOverallRating || b.reviewCount - a.reviewCount,
-        )
-        .slice(0, 8),
-    [allPlaces],
-  );
-
-  /** Mais visitados. Ver a nota sobre `countUnit` no JSX. */
-  const mostVisited = useMemo(
-    () =>
-      [...allPlaces]
-        .filter((p) => p.reviewCount > 0)
-        .sort((a, b) => b.totalVisits - a.totalVisits)
-        .slice(0, 5),
-    [allPlaces],
-  );
-
-  const nearby = useMemo(() => {
-    // Mesma regra da vitrine do backend (places/showcase.ts) — vale também
-    // quando a home cai na listagem geral, que não aplica o filtro.
-    const candidates = allPlaces.filter(
-      (p) =>
-        (p.category === 'restaurant' || p.category === 'bar') &&
-        (p.reviewCount > 0 || (p.sourceConfidence ?? 1) >= 0.8),
-    );
-    const sorted = userLocation
-      ? [...candidates].sort(
-          (a, b) =>
-            haversineKm(userLocation, a.coordinates) - haversineKm(userLocation, b.coordinates),
-        )
-      : [...candidates].sort((a, b) => b.averageOverallRating - a.averageOverallRating);
-    return sorted.slice(0, 4);
-  }, [allPlaces, userLocation]);
-
-  const nearbyAreas = useMemo(
-    () => [...new Set(nearby.map((p) => p.neighborhood).filter(Boolean))].slice(0, 2).join(' & '),
-    [nearby],
-  );
-
-  const [heroIndex, setHeroIndex] = useState(0);
-  const onHeroScrollEnd = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    setHeroIndex(Math.round(e.nativeEvent.contentOffset.x / (HERO_WIDTH + HERO_GAP)));
-  };
-
-  if (placesLoading || feedLoading || collectionsLoading) {
+  if (places.initialLoading && highlights.initialLoading) {
     return (
       <View style={[styles.screen, { paddingTop: insets.top }]}>
         <ScreenLoader />
@@ -263,347 +120,219 @@ export default function HomeScreen() {
     );
   }
 
+  const firstName = user.name?.split(' ')[0] || user.username;
+  const openPlace = (id: string) => router.push({ pathname: '/place/[id]', params: { id } });
+
   return (
     <View style={styles.screen}>
-      <Animated.ScrollView
-        onScroll={onScroll}
-        scrollEventThrottle={16}
+      <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={[
-          styles.scroll,
-          {
-            paddingTop: insets.top + HEADER_HEIGHT + spacing.md,
-            paddingBottom: layout.navBarHeight + insets.bottom + spacing['4xl'],
-          },
-        ]}
+        contentContainerStyle={{ paddingTop: insets.top + 16, paddingBottom: tabBarClearance(insets.bottom) }}
         refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-            /*
-             * Sem isto o indicador nativo nasce no topo absoluto da
-             * ScrollView — bem onde o cabeçalho de vidro fica, sobreposto
-             * por cima dela. O cabeçalho é um `View` irmão, posicionado
-             * depois no JSX, então pinta por cima: o spinner girava
-             * escondido atrás dele, e quem arrastava via só a tela parada.
-             *
-             * O deslocamento empurra o indicador para a folga logo abaixo
-             * do cabeçalho — o mesmo respiro que já existe antes do
-             * primeiro conteúdo (`spacing.md` do `paddingTop` abaixo).
-             */
-            progressViewOffset={insets.top + HEADER_HEIGHT}
-            tintColor={theme.accent.ink}
-            colors={[theme.accent.ink]}
-          />
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.brand} colors={[colors.brand]} />
         }
       >
-        <View style={styles.greeting}>
-          <Text style={styles.greetingTitle} numberOfLines={2}>
-            {timeGreeting()}, {user.name.split(' ')[0]}
-          </Text>
-          <Text style={styles.greetingSub}>Onde vamos comer hoje?</Text>
-        </View>
-
-        <NomaSearchTrigger
-          onPress={() => router.push('/review/search')}
-          label="Buscar restaurantes, bares, listas"
-          style={styles.search}
-        />
-
-        {/* 1 — Destaques da semana */}
-        {highlights.length > 0 && (
-          <View style={styles.section}>
-            <NomaSectionHeader
-              title="Destaques da semana"
-              subtitle="As melhores notas da comunidade"
-            />
-            <FlatList
-              horizontal
-              data={highlights}
-              keyExtractor={(p) => p.id}
-              showsHorizontalScrollIndicator={false}
-              snapToInterval={HERO_WIDTH + HERO_GAP}
-              decelerationRate="fast"
-              onMomentumScrollEnd={onHeroScrollEnd}
-              contentContainerStyle={styles.carousel}
-              ItemSeparatorComponent={() => <View style={{ width: HERO_GAP }} />}
-              renderItem={({ item, index }) => (
-                <NomaHighlightCard
-                  place={item}
-                  width={HERO_WIDTH}
-                  eyebrow={index === 0 ? 'Destaque da semana' : undefined}
-                  onPress={() => router.push(`/place/${item.id}`)}
-                />
-              )}
-            />
-            <View style={styles.dots}>
-              {highlights.map((p, i) => (
-                <View key={p.id} style={[styles.dot, i === heroIndex && styles.dotActive]} />
-              ))}
+        <View style={styles.stack}>
+          {/* Topo */}
+          <View style={[styles.pad, styles.top]}>
+            <Wordmark width={86} />
+            <View style={styles.topRight}>
+              <RoundButton icon="bell" accessibilityLabel="Notificações" onPress={() => router.push('/notifications')} />
+              <Pressable
+                onPress={() => router.navigate('/(tabs)/profile')}
+                accessibilityRole="button"
+                accessibilityLabel="Seu perfil"
+              >
+                <Avatar uri={user.avatar} name={user.name} size={44} />
+              </Pressable>
             </View>
           </View>
-        )}
 
-        {/* Para você — recomendação com o motivo à mostra */}
-        {recommended.length > 0 && (
-          <View style={styles.section}>
-            <NomaSectionHeader
-              title="Para você"
-              subtitle="Pelo que seus amigos foram e pelo que você avalia"
-            />
-            <View style={styles.stack}>
-              {recommended.map(({ item, reasons }) => (
-                <RecommendedRow key={item.id} place={item} reason={reasons[0]?.label} />
-              ))}
+          {/* Saudação e busca */}
+          <View style={[styles.pad, styles.hello]}>
+            <View style={styles.helloText}>
+              <Text style={styles.greet}>
+                {greeting()}, {firstName}
+              </Text>
+              <Text style={styles.display} accessibilityRole="header">
+                Onde vamos comer hoje?
+              </Text>
             </View>
+            <Pressable
+              onPress={() => router.push('/search')}
+              accessibilityRole="search"
+              accessibilityLabel="Buscar restaurante, prato, bairro"
+            >
+              <Glass variant="light" radius={26} style={styles.search}>
+                <Icon name="search" size={20} color={colors.inkMuted} />
+                <Text style={styles.searchText}>Restaurante, prato, bairro…</Text>
+              </Glass>
+            </Pressable>
           </View>
-        )}
 
-        {/* 2 — Atividade dos amigos */}
-        <View style={styles.section}>
-          <NomaSectionHeader
-            title="Seus amigos"
-            subtitle="O que eles avaliaram"
-            actionLabel="Ver tudo"
-            onActionPress={() => router.push('/friends-reviews')}
-          />
-          {feed.length === 0 ? (
-            <NomaEmptyState
-              compact
-              icon={(c, s) => <UsersIcon size={s} color={c} />}
-              title="Sem avaliações de amigos"
-              text="Siga outras pessoas para acompanhar o que elas estão descobrindo."
-            />
-          ) : (
-            <View style={styles.stack}>
-              {feed.slice(0, 4).map((r) => (
-                <NomaFriendActivityCard
-                  key={r.id}
-                  review={r}
-                  onPress={() => router.push(`/review/${r.id}`)}
-                  onPressUser={() => r.user && router.push(`/user/${r.user.id}`)}
-                  onPressPlace={() => r.place && router.push(`/place/${r.place.id}`)}
-                />
-              ))}
+          {/* Destaques da semana */}
+          {highlights.data.length > 0 ? (
+            <View style={styles.section}>
+              <SectionHeader
+                title="Destaques da semana"
+                style={styles.pad}
+                onAction={() => router.push({ pathname: '/search', params: { sort: 'rating' } })}
+              />
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.row}
+                snapToInterval={312}
+                decelerationRate="fast"
+              >
+                {highlights.data.map((h) => (
+                  <HighlightCard
+                    key={h.place.id}
+                    place={h.place}
+                    badge={h.badgeLabel}
+                    onPress={() => openPlace(h.place.id)}
+                  />
+                ))}
+              </ScrollView>
             </View>
-          )}
+          ) : null}
+
+          {/* Recomendados para você */}
+          {recommended.length > 0 ? (
+            <View style={styles.section}>
+              <SectionHeader
+                title="Recomendados para você"
+                style={styles.pad}
+                onAction={() => router.push('/(tabs)/explore')}
+              />
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+                {recommended.map(({ item, reasons }) => (
+                  <PlaceCard
+                    key={item.id}
+                    place={item}
+                    caption={reasons[0]?.label}
+                    onPress={() => openPlace(item.id)}
+                  />
+                ))}
+              </ScrollView>
+            </View>
+          ) : null}
+
+          {/* Atividade dos amigos */}
+          {activity.length > 0 ? (
+            <View style={styles.sectionTight}>
+              <SectionHeader
+                title="Atividade dos amigos"
+                style={styles.pad}
+                onAction={() => router.push('/friends-reviews')}
+              />
+              <View style={styles.pad}>
+                {activity.map((a, i) => {
+                  const last = i === activity.length - 1;
+                  if (a.kind === 'save') {
+                    const p = a.save.place!;
+                    return (
+                      <ActivityRow
+                        key={`s-${a.save.id}`}
+                        avatarUri={a.save.user.avatar}
+                        avatarName={a.save.user.name}
+                        parts={[
+                          [a.save.user.name || a.save.user.username, true],
+                          [' salvou ', false],
+                          [p.name, true],
+                        ]}
+                        time={timeAgo(a.at)}
+                        thumb={<PlaceImage place={p} borderRadius={12} style={StyleSheet.absoluteFill} />}
+                        onPress={() => openPlace(p.id)}
+                        onAvatarPress={() => router.push({ pathname: '/user/[id]', params: { id: a.save.user.id } })}
+                        last={last}
+                      />
+                    );
+                  }
+                  const r = a.review;
+                  const name = r.user?.name || r.user?.username || 'Alguém';
+                  const placeName = r.place?.name ?? '';
+                  return (
+                    <ActivityRow
+                      key={`r-${r.id}`}
+                      avatarUri={r.user?.avatar}
+                      avatarName={name}
+                      parts={
+                        a.kind === 'tagged'
+                          ? [
+                              [name, true],
+                              [' marcou você em ', false],
+                              [placeName, true],
+                            ]
+                          : [
+                              [name, true],
+                              [' avaliou ', false],
+                              [placeName, true],
+                            ]
+                      }
+                      time={timeAgo(a.at)}
+                      score={a.kind === 'review' ? r.overallRating : undefined}
+                      thumb={
+                        a.kind === 'tagged' && r.place ? (
+                          <PlaceImage place={r.place} borderRadius={12} style={StyleSheet.absoluteFill} />
+                        ) : undefined
+                      }
+                      onPress={() => router.push({ pathname: '/review/[id]', params: { id: r.id } })}
+                      onAvatarPress={
+                        r.user ? () => router.push({ pathname: '/user/[id]', params: { id: r.user!.id } }) : undefined
+                      }
+                      last={last}
+                    />
+                  );
+                })}
+              </View>
+            </View>
+          ) : null}
+
+          {/* Listas em alta */}
+          {lists.data.length > 0 ? (
+            <View style={styles.section}>
+              <SectionHeader
+                title="Listas em alta"
+                style={styles.pad}
+                onAction={() => router.push({ pathname: '/search', params: { tab: 'lists' } })}
+              />
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+                {lists.data.map((l) => (
+                  <ListCard
+                    key={l.id}
+                    title={l.title}
+                    meta={listMeta(l)}
+                    photos={listPhotos(l)}
+                    cover={l.coverImage}
+                    onPress={() => router.push({ pathname: '/collection/[id]', params: { id: l.id } })}
+                  />
+                ))}
+              </ScrollView>
+            </View>
+          ) : null}
+
+          {/* Rankings — última seção da rolagem. */}
+          <HomeRankings />
         </View>
-
-        {/* 3 — Próximos a você */}
-        <View style={styles.section}>
-          <NomaSectionHeader
-            title="Próximos a você"
-            subtitle={nearbyAreas || undefined}
-            actionLabel="Mapa"
-            onActionPress={() => router.push('/explore')}
-          />
-          {nearby.length === 0 ? (
-            <NomaEmptyState
-              compact
-              icon={(c, s) => <MapPinIcon size={s} color={c} />}
-              title="Nada por perto ainda"
-              text="Assim que houver lugares na sua região, eles aparecem aqui."
-            />
-          ) : (
-            <View style={styles.stack}>
-              {nearby.map((p) => (
-                <NearbyRow key={p.id} place={p} />
-              ))}
-            </View>
-          )}
-
-          {/* Só quando há foto do Google de fato na tela. Creditar o Google
-              numa lista que só mostra foto própria seria afirmar algo falso —
-              e omitir quando há é descumprir as políticas da Places API. */}
-          {nearby.some((p) => p.googlePhoto) && <GoogleAttribution />}
-        </View>
-
-        {/* 4 — Lugares mais visitados */}
-        {mostVisited.length > 0 && (
-          <View style={styles.section}>
-            <NomaSectionHeader
-              title="Mais visitados"
-              subtitle="O que a cidade está frequentando"
-              actionLabel="Ranking"
-              onActionPress={() => router.push('/ranking')}
-            />
-            <View style={styles.card}>
-              {mostVisited.map((p, i) => (
-                <NomaRankingRow
-                  key={p.id}
-                  place={p}
-                  position={i + 1}
-                  visitorCount={p.totalVisits}
-                  // `totalVisits` agora é gente distinta, como o §9 pede —
-                  // `recomputePlaceAggregates` conta `userId` único. Antes a
-                  // coluna nunca era escrita e valia zero em todo o catálogo.
-                  countUnit="people"
-                  scope="community"
-                  onPress={() => router.push(`/place/${p.id}`)}
-                />
-              ))}
-            </View>
-          </View>
-        )}
-
-        {/* 5 — Listas em alta */}
-        {collections.length > 0 && (
-          <View style={styles.section}>
-            <NomaSectionHeader
-              title="Listas em alta"
-              subtitle="Curadoria da comunidade"
-              actionLabel="Criar lista"
-              onActionPress={() => router.push('/list/new')}
-            />
-            <View style={styles.stack}>
-              {collections.slice(0, 4).map((c) => (
-                <NomaTrendingListCard
-                  key={c.id}
-                  title={c.title}
-                  coverImage={c.coverImage || undefined}
-                  placeCount={c.placeIds.length}
-                  savedCount={c.likes}
-                  onPress={() => router.push(`/collection/${c.id}`)}
-                />
-              ))}
-            </View>
-          </View>
-        )}
-      </Animated.ScrollView>
-
-      {/* Cabeçalho de vidro: a marca fica sempre visível, e o material só
-          aparece quando há conteúdo passando por baixo. */}
-      <View style={[styles.header, { height: insets.top + HEADER_HEIGHT }]} pointerEvents="box-none">
-        <Animated.View style={[styles.headerGlass, headerStyle]} pointerEvents="none">
-          <GlassSurface radius={0} highlight={false} border={false} style={styles.headerFill} />
-        </Animated.View>
-        <View style={[styles.headerRow, { paddingTop: insets.top }]}>
-          <Text style={styles.brand}>noma</Text>
-        </View>
-      </View>
+      </ScrollView>
     </View>
   );
 }
 
-/** Linha recomendada: igual à de "Próximos", com o motivo em cima. */
-function RecommendedRow({ place, reason }: { place: Place; reason?: string }) {
-  const distanceKm = useDistanceKm(place.coordinates);
-  return (
-    <NomaVenueListCard
-      place={place}
-      distanceKm={distanceKm}
-      reason={reason}
-      onPress={() => router.push(`/place/${place.id}`)}
-    />
-  );
-}
-
-/**
- * Linha de "Próximos a você". Existe para poder chamar `useDistanceKm`.
- *
- * Sem marcador de salvar: a Home é para percorrer, e um botão por card
- * convidava a decidir antes de abrir o lugar. Salvar mora na página do
- * lugar e nos Salvos.
- */
-function NearbyRow({ place }: { place: Place }) {
-  const distanceKm = useDistanceKm(place.coordinates);
-  return (
-    <NomaVenueListCard
-      place={place}
-      distanceKm={distanceKm}
-      onPress={() => router.push(`/place/${place.id}`)}
-    />
-  );
-}
-
-const styles = styled((t) => ({
-  screen: {
-    flex: 1,
-    backgroundColor: t.bg.canvas,
-  },
-  scroll: {
-    paddingHorizontal: layout.screenPaddingH,
-  },
-
-  header: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-  },
-  headerGlass: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-  },
-  headerFill: {
-    flex: 1,
-  },
-  headerRow: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: layout.screenPaddingH,
-  },
-  brand: {
-    ...typography.h2,
-    // A marca é em caixa baixa (§2). Fraunces 600 no tamanho de seção.
-    color: t.accent.ink,
-  },
-
-  greeting: {
-    marginBottom: spacing.lg,
-  },
-  greetingTitle: {
-    ...typography.h1,
-    color: t.text.primary,
-  },
-  greetingSub: {
-    ...typography.bodyLg,
-    color: t.text.secondary,
-    marginTop: 2,
-  },
-  search: {
-    marginBottom: spacing['3xl'],
-  },
-
-  section: {
-    marginBottom: spacing['3xl'],
-  },
-  stack: {
-    gap: spacing.md,
-  },
-  card: {
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    borderRadius: radius.md,
-    backgroundColor: t.bg.surface,
-    borderWidth: 1,
-    borderColor: t.border.subtle,
-  },
-
-  carousel: {
-    // O último card precisa de respiro à direita, senão encosta na borda do
-    // scroll quando o carrossel chega ao fim.
-    paddingRight: spacing.xs,
-  },
-  dots: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: 5,
-    marginTop: spacing.md,
-  },
-  dot: {
-    width: 5,
-    height: 5,
-    borderRadius: 3,
-    backgroundColor: t.border.strong,
-  },
-  dotActive: {
-    backgroundColor: t.accent.ink,
-    width: 16,
-  },
-}));
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.cream },
+  stack: { gap: space.section },
+  pad: { paddingHorizontal: space.screenX },
+  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  topRight: { flexDirection: 'row', gap: 8 },
+  hello: { gap: 16 },
+  helloText: { gap: 4 },
+  greet: { fontFamily: fonts.body, fontSize: 14, color: colors.inkMuted },
+  display: { fontFamily: fonts.heading, fontSize: 32, lineHeight: 35, letterSpacing: -0.32, color: colors.ink },
+  search: { height: 52, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  searchText: { fontFamily: fonts.body, fontSize: 15, color: colors.inkMuted },
+  section: { gap: 14 },
+  sectionTight: { gap: 4 },
+  row: { paddingHorizontal: space.screenX, gap: 12 },
+});

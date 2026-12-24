@@ -1,777 +1,622 @@
+/**
+ * Explorar.
+ *
+ *  - Lista (Explorar): cabeçalho bordô com busca e toggle lista/mapa,
+ *    categorias, listas para você, pessoas para seguir e "em alta perto de você".
+ *  - Mapa (Explorar-Mapa): mapa real com pins de nota, busca + toggle, chips
+ *    (Filtros, Amigos foram, Aberto agora), localizar e o card do lugar
+ *    escolhido. Sem resultado → Vazio-Mapa.
+ *
+ * Visão de mapa (não é do Google): foto do Google desligada (§14.2). A
+ * visão de lista não tem mapa e mostra as fotos normalmente.
+ */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ScrollView, Text, View } from 'react-native';
-import { router, useFocusEffect } from 'expo-router';
-import BottomSheet, { BottomSheetFlatList } from '@gorhom/bottom-sheet';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import {
-  FilterIcon,
-  ListIcon,
-  MapPinIcon,
-  NavigationIcon,
-  UsersIcon,
-} from '@/components/icons/Icons';
-import { ScreenLoader } from '@/components/ScreenLoader';
-import { priceSliderBounds } from '@/components/RangeSlider';
-import {
-  categoriesService,
-  listsService,
-  mapService,
-  profileService,
-  statsService,
-  type ApiCategory,
-} from '@/api';
+import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { router, useLocalSearchParams } from 'expo-router';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { PlaceImage } from '@/components/RestaurantImage';
+import { listsService, mapService, profileService, type RecommendedList } from '@/api';
 import { useApiData } from '@/api/useApiData';
-import { exploreCategories } from '@/data/categories';
-import { getPlaceById, places as seedPlaces } from '@/data/places';
-import { userStats as seedStats } from '@/data/stats';
-import { scoreLists } from '@/features/recommendations/score';
-import { cuisineLabel } from '@/utils/format';
-import { friends as seedFriends } from '@/data/users';
-import {
-  NomaCategoryCard,
-  NomaEmptyState,
-  NomaFilterChip,
-  NomaIconButton,
-  NomaPersonCard,
-  NomaSearchTrigger,
-  NomaSectionHeader,
-  NomaSegmentedControl,
-  NomaSelectedVenueSheet,
-  NomaTrendingListCard,
-  NomaVenueListCard,
-  layout,
-  radius,
-  sheetDetents,
-  spacing,
-  styled,
-  typography,
-  type NomaBottomSheetRef,
-} from '@/design-system';
-import { ExploreFilterSheet } from '@/features/explore/ExploreFilterSheet';
+import { registerPlaces, registerUsers, runtimeFriends, runtimeUser } from '@/data/runtime';
+import { places as seedPlaces } from '@/data/places';
+import { listPhotos } from '@/features/lists/listMeta';
+import { categoryByKey, EXPLORE_GRID } from '@/features/explore/designCategories';
+import { CategoryTile } from '@/features/explore/CategoryTile';
 import { ExploreMap, type ExploreMapHandle } from '@/features/explore/ExploreMap';
 import {
   CITYWIDE_RADIUS_KM,
-  type MapRegion,
   MAP_PLACE_LIMIT,
   NEARBY_DELTA,
   NEARBY_RADIUS_KM,
   regionRadiusKm,
+  type MapRegion,
 } from '@/features/explore/clustering';
-import {
-  CATEGORY_KEY,
-  useExploreFilters,
-  useFilteredPlaces,
-} from '@/features/explore/useExploreFilters';
-import { useApp } from '@/store/AppContext';
-import {
-  getUserLocation,
-  requestUserLocation,
-  useDistanceKm,
-  useUserLocation,
-} from '@/store/location';
-import type { Place } from '@/types';
+import { MapFiltersSheet } from '@/features/explore/MapFiltersSheet';
+import { DEFAULT_FILTERS, activeCount, applyMapFilters, type MapFilters } from '@/features/explore/mapFilters';
 import { GooglePhotoPolicy } from '@/features/googlePhotos/googlePhotos';
+import { useApp } from '@/store/AppContext';
+import { getUserLocation, requestUserLocation, useUserLocation } from '@/store/location';
+import type { Place, User } from '@/types';
+import { cuisineLabel, formatDistance } from '@/utils/format';
+import { haversineKm } from '@/utils/geo';
+import { resolvePlaceHours } from '@/utils/placeHours';
+import { categoryColors, colors, fonts, gloss, shadow, space, tabBar } from '@/theme';
+import {
+  Avatar,
+  AvatarStack,
+  Chip,
+  CornerMark,
+  Glass,
+  Icon,
+  ListCollage,
+  PrimaryButton,
+  RoundButton,
+  SectionHeader,
+  formatScore,
+  tabBarBottom,
+  tabBarClearance,
+} from '@/ui';
 
-const seedCategories = exploreCategories as unknown as ApiCategory[];
+type Mode = 'list' | 'map';
 
-/** Modo de visualização. Não chamar de `View`: colide com o do RN. */
-type ExploreView = 'list' | 'map';
 
-/**
- * Explorar.
- *
- * ──────────────────────────────────────────────────────────────────────────
- * ARQUITETURA: o mapa é a tela, não um componente dentro dela.
- *
- * Tudo que não é mapa flutua por cima em vidro — busca, toggle, filtros,
- * controles — e o conteúdo mora numa folha com detents ancorada no rodapé.
- * É o modelo do Apple Maps, e é o que a regra do redesign pede: conteúdo
- * opaco, chrome de vidro.
- *
- * A tela anterior tinha 1.729 linhas com a matemática de clustering, o
- * estado dos filtros, um bottom sheet feito à mão com PanResponder e um
- * modal de filtros no mesmo arquivo. Agora:
- *
- *   features/explore/clustering.ts        a matemática, pura e testável
- *   features/explore/useExploreFilters.ts estado e aplicação dos filtros
- *   features/explore/ExploreMap.tsx       mapa, pins e enquadramento
- *   features/explore/ExploreFilterSheet   a folha de filtros do §8
- *   este arquivo                          composição e navegação
- * ──────────────────────────────────────────────────────────────────────────
- */
 export default function ExploreScreen() {
-  const { toggleSaved, saved, savedLists, user } = useApp();
+  return <ExploreBody />;
+}
+
+function ExploreBody() {
   const insets = useSafeAreaInsets();
-  const userLocation = useUserLocation();
-
-  const [view, setView] = useState<ExploreView>('map');
+  const params = useLocalSearchParams<{ view?: Mode; saved?: string; category?: string }>();
+  const { user, saved } = useApp();
+  const location = useUserLocation();
+  const [mode, setMode] = useState<Mode>(params.view === 'map' ? 'map' : 'list');
   const [selected, setSelected] = useState<Place | null>(null);
-
+  const [filters, setFilters] = useState<MapFilters>(DEFAULT_FILTERS);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [savedOnly, setSavedOnly] = useState(params.saved === '1');
   const mapRef = useRef<ExploreMapHandle>(null);
-  const listSheetRef = useRef<BottomSheet>(null);
-  const filterSheetRef = useRef<NomaBottomSheetRef>(null);
 
-  // /map/places não é paginado e devolve o lugar completo: o mapa precisa de
-  // todos os pins da área de uma vez, não de uma página.
-  /*
-   * A busca segue a área visível, não a localização da pessoa.
-   *
-   * Antes o mapa buscava uma vez, num raio de 8 km em volta de onde o usuário
-   * estava, limitado a 500 pins ordenados por distância. Em bairro denso os
-   * 500 se esgotavam a poucos quarteirões: arrastar para o lado levava a um
-   * mapa vazio, e não havia nada que o trouxesse de volta.
-   *
-   * `region` vem represado pelo próprio mapa — o mesmo critério que decide
-   * reagrupar os pins decide refazer a busca, então arrastar não vira uma
-   * requisição por quadro.
-   */
+  // Vindo de outra tela com intenção (Salvos → mapa; categoria → mapa filtrado).
+  useEffect(() => {
+    if (params.view === 'map') setMode('map');
+    setSavedOnly(params.saved === '1');
+    if (params.category) setFilters({ ...DEFAULT_FILTERS, categories: [params.category as never] });
+  }, [params.view, params.saved, params.category]);
+
+  // Busca pela área visível do mapa (ou perto da pessoa, na lista).
   const [region, setRegion] = useState<MapRegion | null>(null);
-
   const area = useMemo(() => {
-    if (!region) {
-      // Primeira carga, antes de o mapa reportar: usa a localização quando ela
-      // já chegou, senão deixa o backend devolver os melhores da cidade.
-      return userLocation ? { ...userLocation, radius: NEARBY_RADIUS_KM } : null;
-    }
+    if (!region) return location ? { ...location, radius: NEARBY_RADIUS_KM } : null;
     const radius = regionRadiusKm(region);
     if (radius > CITYWIDE_RADIUS_KM) return null;
     return { latitude: region.latitude, longitude: region.longitude, radius };
-  }, [region, userLocation?.latitude, userLocation?.longitude]);
+  }, [region, location?.latitude, location?.longitude]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const { data: places, initialLoading: placesLoading } = useApiData(
+  const { data: places } = useApiData<Place[]>(
     () => mapService.places({ limit: MAP_PLACE_LIMIT, ...(area ?? {}) }),
     seedPlaces,
-    // Arredondado para a busca não se repetir por micromovimento que o
-    // represamento do mapa deixou passar.
-    [
-      area ? Math.round(area.latitude * 1000) : null,
-      area ? Math.round(area.longitude * 1000) : null,
-      area ? Math.round(area.radius) : null,
-    ],
+    [area ? Math.round(area.latitude * 1000) : null, area ? Math.round(area.longitude * 1000) : null, area ? Math.round(area.radius) : null],
   );
+  useEffect(() => registerPlaces(places), [places]);
 
-  const { data: categories, initialLoading: categoriesLoading } = useApiData(
-    () => categoriesService.list(),
-    seedCategories,
-  );
-
-  // Listas e pessoas alimentam a aba de descoberta.
-  const { data: rawLists } = useApiData(
-    () => listsService.recommended(1, 20).then((r) => r.data),
-    [],
-  );
-  const { data: myStats } = useApiData(() => statsService.me(), seedStats);
-
-  // Quem a pessoa segue — é o sinal que mais pesa na ordem das listas.
-  const { data: following } = useApiData(
-    () => profileService.following(user.id).then((r) => r.data),
-    seedFriends,
-    [user.id],
-  );
-
-  /*
-   * Listas ordenadas por AUTORIA, não por gosto.
-   *
-   * A melhor recomendação de lista é "de alguém que você segue" — curadoria
-   * vale pelo curador. O peso disso sozinho supera qualquer combinação de
-   * afinidade de cozinha, por isso uma lista de quem você segue sempre
-   * aparece antes de uma popular de um desconhecido.
-   */
-  const lists = useMemo(() => {
-    const followingIds = new Set<string>(following.map((u) => u.id));
-    const savedListIds = new Set<string>(savedLists.map((l) => l.id));
-
-    const scored = scoreLists(
-      rawLists.map((l) => ({
-        id: l.id,
-        title: l.title,
-        creatorId: l.creator?.id ?? l.userId,
-        creatorName: l.creator?.name,
-        coverImage: l.coverImage,
-        placeIds: l.placeIds,
-        likes: l.likes ?? undefined,
-      })),
-      getPlaceById,
-      { followingIds, savedListIds, viewerId: user.id, stats: myStats },
-      cuisineLabel,
-    );
-
-    // Sem sinal nenhum (ninguém seguido, sem estatísticas), a pontuação não
-    // separa nada — então cai na ordem que a API devolveu, que já é a
-    // recomendação do backend.
-    return scored.length > 0
-      ? scored
-      : rawLists.map((l) => ({
-          item: {
-            id: l.id,
-            title: l.title,
-            creatorName: l.creator?.name,
-            coverImage: l.coverImage,
-            placeIds: l.placeIds,
-            likes: l.likes ?? undefined,
-          },
-          score: 0,
-          reasons: [],
-        }));
-  }, [rawLists, following, savedLists, user.id, myStats]);
-
-  /*
-   * Pessoas — de quem o usuário segue, e só.
-   *
-   * A primeira versão desta seção mostrava `communityUsers`, que é SEED:
-   * gente inventada com foto de pravatar, renderizada sem passar pelo
-   * portão do `USE_MOCKS`. Era conteúdo fictício exibido como real, que é
-   * exatamente o que o app evita em todo o resto.
-   *
-   * Não existe endpoint de sugestão de perfis. Então a seção usa o que é
-   * verdadeiro e já está em mãos — quem a pessoa segue, ordenado por volume
-   * de avaliações — e o título diz isso. Vira descoberta de verdade no dia
-   * em que houver `/users/suggested`; aqui muda a fonte, nada mais.
-   */
-  const people = useMemo(
-    () => [...following].sort((a, b) => b.reviewCount - a.reviewCount).slice(0, 8),
-    [following],
-  );
-
-  const filters = useExploreFilters();
-  const filtered = useFilteredPlaces(places, categories, filters);
-
-  const priceBounds = useMemo(
-    () => priceSliderBounds(places.map((p) => p.averagePricePerPerson)),
-    [places],
-  );
-
-  /** Quantos lugares da área têm pelo menos um amigo que já foi. */
-  const friendsCount = useMemo(
-    () => places.filter((p) => (p.friendsVisitedIds?.length ?? 0) > 0).length,
-    [places],
-  );
+  const { data: lists } = useApiData<RecommendedList[]>(() => listsService.recommended(1, 12).then((r) => r.data), []);
+  useEffect(() => registerUsers(lists.map((l) => l.creator)), [lists]);
 
   const savedIds = useMemo(() => new Set(saved.map((s) => s.placeId)), [saved]);
+  const filtered = useMemo(() => {
+    const base = savedOnly ? places.filter((p) => savedIds.has(p.id)) : places;
+    return applyMapFilters(base, filters);
+  }, [places, filters, savedOnly, savedIds]);
 
-  // A navbar flutua por cima da folha, então o estado recolhido precisa
-  // começar acima dela para a alça ficar alcançável.
-  const collapsedHeight = COLLAPSED_PEEK + layout.navBarHeight + insets.bottom;
-
-  // Distância até o lugar selecionado. Chamado no topo e não dentro do JSX
-  // condicional, porque é hook — com `undefined` ele devolve null sozinho.
-  const selectedDistanceKm = useDistanceKm(selected?.coordinates);
-
-  // ── Câmera ────────────────────────────────────────────────────────────
+  const count = activeCount(filters) + (savedOnly ? 1 : 0);
 
   const centerOnUser = useCallback(async () => {
     const coords = getUserLocation() ?? (await requestUserLocation());
     if (coords) mapRef.current?.focus(coords, NEARBY_DELTA);
   }, []);
 
-  /*
-   * Entrar no mapa é entrar onde você está. Sem isso o mapa reabre no último
-   * lugar que a pessoa arrastou. Sem permissão de localização nada acontece
-   * e o mapa segue em São Paulo.
-   */
-  useFocusEffect(
-    useCallback(() => {
-      if (view !== 'map') return;
-      void centerOnUser();
-    }, [view, centerOnUser]),
-  );
-
-  // A posição costuma chegar depois de o mapa abrir.
   const centered = useRef(false);
   useEffect(() => {
-    if (view !== 'map' || !userLocation || centered.current) return;
+    if (mode !== 'map' || !location || centered.current) return;
     centered.current = true;
-    mapRef.current?.focus(userLocation, NEARBY_DELTA);
-  }, [view, userLocation]);
+    mapRef.current?.focus(location, NEARBY_DELTA);
+  }, [mode, location]);
 
-  // ── Seleção ───────────────────────────────────────────────────────────
-
-  const selectPlace = useCallback((place: Place) => {
-    setSelected(place);
-    // A folha de resultados recolhe para o card do lugar ter o rodapé só
-    // para ele — os dois disputariam a mesma borda.
-    listSheetRef.current?.snapToIndex(0);
-    mapRef.current?.panTo(place.coordinates);
-  }, []);
-
-  const clearSelection = useCallback(() => setSelected(null), []);
-
-  /*
-   * Escolher culinária abre uma tela empilhada, e uma tela empilhada cobre
-   * a folha. Então a folha fecha na ida e volta sozinha quando a tela
-   * recupera o foco — sem isso, voltar da seleção deixaria o usuário no
-   * mapa, sem o filtro que ele estava montando.
-   */
-  const reopenFilters = useRef(false);
-  const openCuisinePicker = useCallback(() => {
-    reopenFilters.current = true;
-    filterSheetRef.current?.dismiss();
-    router.push({
-      pathname: '/filter-options',
-      params: { key: CATEGORY_KEY, type: 'categories', title: 'Culinária' },
-    });
-  }, []);
-
-  useFocusEffect(
-    useCallback(() => {
-      if (!reopenFilters.current) return;
-      reopenFilters.current = false;
-      filterSheetRef.current?.present();
-    }, []),
+  const toggle = (
+    <Glass variant={mode === 'list' ? 'clear' : 'light'} radius={26} style={styles.toggle}>
+      {(['list', 'map'] as const).map((m) => {
+        const on = mode === m;
+        return (
+          <Pressable
+            key={m}
+            onPress={() => {
+              setMode(m);
+              setSelected(null);
+            }}
+            accessibilityRole="button"
+            accessibilityState={{ selected: on }}
+            accessibilityLabel={m === 'list' ? 'Ver em lista' : 'Ver no mapa'}
+            style={[
+              styles.toggleItem,
+              on && (mode === 'list' ? styles.toggleOnLight : styles.toggleOnBrand),
+            ]}
+          >
+            <Icon
+              name={m === 'list' ? 'list' : 'map'}
+              size={20}
+              color={mode === 'list' ? (on ? colors.brand : colors.onBrand) : on ? colors.cream : colors.ink}
+            />
+          </Pressable>
+        );
+      })}
+    </Glass>
   );
 
-  // ── Chrome ────────────────────────────────────────────────────────────
-
-  const topChrome = (
-    <View style={[styles.top, { paddingTop: insets.top + spacing.sm }]} pointerEvents="box-none">
-      {/* Busca e toggle na mesma linha: o toggle só com ícones, que é o que
-          permite os dois caberem sem espremer o campo. */}
-      <View style={styles.topRow}>
-        <NomaSearchTrigger
-          glass={view === 'map'}
-          onPress={() => router.push('/review/search')}
-          label="Buscar culinária, prato ou lugar"
-          style={styles.search}
-        />
-        <NomaSegmentedControl
-          segments={[
-            { value: 'list', label: 'Lista', icon: (c, s) => <ListIcon size={s} color={c} /> },
-            { value: 'map', label: 'Mapa', icon: (c, s) => <MapPinIcon size={s} color={c} /> },
-          ]}
-          value={view}
-          onChange={(v) => {
-            setView(v);
-            clearSelection();
-          }}
-          fullWidth={false}
-          iconOnly
-          accessibilityLabel="Alternar entre lista e mapa"
-        />
-      </View>
-
-      {view === 'map' && (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.chipRow}
-          keyboardShouldPersistTaps="handled"
-        >
-          <NomaFilterChip
-            label="Filtros"
-            selected={filters.activeCount > 0}
-            count={filters.activeCount || undefined}
-            onPress={() => filterSheetRef.current?.present()}
-            icon={(c, s) => <FilterIcon size={s} color={c} />}
-          />
-          <NomaFilterChip
-            label="Amigos foram"
-            count={friendsCount || undefined}
-            selected={filters.friendsOnly}
-            onPress={() => filters.setFriendsOnly(!filters.friendsOnly)}
-            icon={(c, s) => <UsersIcon size={s} color={c} />}
-          />
-          <NomaFilterChip
-            label="Abertos agora"
-            selected={filters.openNow}
-            onPress={() => filters.setOpenNow(!filters.openNow)}
-          />
-        </ScrollView>
-      )}
-    </View>
-  );
-
-  // ── Carregando ────────────────────────────────────────────────────────
-
-  if (placesLoading || categoriesLoading) {
+  if (mode === 'list') {
     return (
-      <SafeAreaView style={styles.screen} edges={['top']}>
-        <ScreenLoader />
-      </SafeAreaView>
+      <ExploreList
+        insetsTop={insets.top}
+        insetsBottom={insets.bottom}
+        toggle={toggle}
+        places={places}
+        lists={lists}
+        me={user}
+        location={location}
+        onCategory={(k) => router.push({ pathname: '/category/[id]', params: { id: k } })}
+        onShowMap={() => {
+          setFilters(DEFAULT_FILTERS);
+          setMode('map');
+        }}
+      />
     );
   }
 
-  // ── Lista: descoberta ────────────────────────────────────────────────
+  const cardBottom = tabBarBottom(insets.bottom) + tabBar.height + 12;
 
-  /*
-   * A aba deixou de ser só a grade de categorias.
-   *
-   * Categoria responde "quero japonês"; listas e pessoas respondem "não sei
-   * o que quero, me mostra algo". A grade completa continua existindo em
-   * /categories — aqui entra só uma prévia, porque ela é o caminho mais
-   * estreito dos três.
-   */
-  if (view === 'list') {
-    return (
-      <View style={styles.screen}>
-        <ScrollView
-          contentContainerStyle={[
-            styles.listContent,
-            { paddingTop: insets.top + 84, paddingBottom: layout.navBarHeight + spacing['4xl'] },
-          ]}
-          showsVerticalScrollIndicator={false}
-        >
-          {/* ── Listas ─────────────────────────────────────────────── */}
-          <View style={styles.section}>
-            <NomaSectionHeader
-              title="Listas para explorar"
-              subtitle="Curadoria de quem usa o noma"
-            />
-            {lists.length === 0 ? (
-              <NomaEmptyState
-                compact
-                icon={(c, s) => <ListIcon size={s} color={c} />}
-                title="Nenhuma lista ainda"
-                text="As listas publicadas pela comunidade aparecem aqui."
-              />
-            ) : (
-              <View style={styles.stack}>
-                {lists.slice(0, 5).map(({ item, reasons }) => (
-                  <NomaTrendingListCard
-                    key={item.id}
-                    title={item.title}
-                    authorName={item.creatorName}
-                    coverImage={item.coverImage ?? undefined}
-                    placeCount={item.placeIds.length}
-                    savedCount={item.likes}
-                    reason={reasons[0]?.label}
-                    onPress={() => router.push(`/collection/${item.id}`)}
-                  />
-                ))}
-              </View>
-            )}
-          </View>
-
-          {/* ── Pessoas ────────────────────────────────────────────── */}
-          {people.length > 0 && (
-            <View style={styles.section}>
-              <NomaSectionHeader
-                title="Quem você segue"
-                subtitle="Ordenado por quem mais avalia"
-                actionLabel="Ver perfil"
-                onActionPress={() => router.push('/profile')}
-              />
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.peopleRow}
-              >
-                {people.map((u) => (
-                  <NomaPersonCard
-                    key={u.id}
-                    user={u}
-                    onPress={() => router.push(`/user/${u.id}`)}
-                  />
-                ))}
-              </ScrollView>
-            </View>
-          )}
-
-          {/* ── Categorias (prévia) ────────────────────────────────── */}
-          <View style={styles.section}>
-            <NomaSectionHeader
-              title="Por cozinha"
-              actionLabel="Ver todas"
-              onActionPress={() => router.push('/categories')}
-            />
-            {categories.length === 0 ? (
-              <NomaEmptyState
-                compact
-                icon={(c, s) => <MapPinIcon size={s} color={c} />}
-                title="Nenhuma categoria disponível"
-                text="Volte em instantes — estamos carregando as cozinhas."
-              />
-            ) : (
-              <View style={styles.grid}>
-                {categories.slice(0, 4).map((c) => (
-                  <NomaCategoryCard
-                    key={c.id}
-                    title={c.label}
-                    image={c.image}
-                    onPress={() => router.push(`/category/${c.id}`)}
-                    style={styles.gridItem}
-                  />
-                ))}
-              </View>
-            )}
-          </View>
-        </ScrollView>
-
-        {topChrome}
-      </View>
-    );
-  }
-
-  // ── Mapa ──────────────────────────────────────────────────────────────
-
-  /*
-   * Sem foto do Google em nada que apareça junto do mapa.
-   *
-   * O §14.2 dos Termos do Google Maps proíbe exibir conteúdo da Places API
-   * ao lado de um mapa que não seja do Google, e este é o mapa da Apple. A
-   * trava vale para a folha de lugares e o card do pino; os cards caem na
-   * foto própria ou na marca d'água. Na aba de descoberta, que não desenha
-   * mapa, as fotos aparecem normalmente.
-   */
+  // Só a visão de mapa desliga a foto do Google (§14.2): a lista não tem mapa.
   return (
     <GooglePhotoPolicy allowed={false}>
-      <View style={styles.screen}>
-        <ExploreMap
-          ref={mapRef}
-          places={filtered}
-          selectedId={selected?.id ?? null}
-          initialCenter={userLocation}
-          showUser={userLocation !== null}
-          onSelect={selectPlace}
-          onPressEmpty={clearSelection}
-          onRegionSettled={setRegion}
-        />
+    <View style={styles.screen}>
+      <ExploreMap
+        ref={mapRef}
+        places={filtered}
+        selectedId={selected?.id ?? null}
+        initialCenter={location}
+        showUser
+        onSelect={(p) => {
+          setSelected(p);
+          mapRef.current?.panTo(p.coordinates);
+        }}
+        onPressEmpty={() => setSelected(null)}
+        onRegionSettled={setRegion}
+      />
 
-        {topChrome}
-
-        {/* Cluster de controles à direita, no estilo Apple Maps. Fica acima da
-            folha recolhida para não ser coberto por ela. */}
-        <View
-          style={[styles.sideControls, { bottom: collapsedHeight + spacing.lg }]}
-          pointerEvents="box-none"
-        >
-          <NomaIconButton
-            variant="glass"
-            size="lg"
-            icon={(c, s) => <NavigationIcon size={s} color={c} />}
-            onPress={centerOnUser}
-            accessibilityLabel="Centralizar na minha localização"
-          />
+      {/* Topo */}
+      <View style={[styles.mapTop, { paddingTop: insets.top + 16 }]} pointerEvents="box-none">
+        <View style={styles.searchRow}>
+          <Pressable onPress={() => router.push('/search')} style={styles.flex1} accessibilityRole="search">
+            <Glass variant="light" radius={26} style={styles.mapSearch}>
+              <Icon name="search" size={20} color={colors.inkMuted} />
+              <Text style={styles.mapSearchText}>Buscar no noma</Text>
+            </Glass>
+          </Pressable>
+          {toggle}
         </View>
-
-        {selected ? (
-          <View style={[styles.selectedWrap, { paddingBottom: insets.bottom + layout.navBarHeight }]}>
-            <NomaSelectedVenueSheet
-              place={selected}
-              distanceKm={selectedDistanceKm}
-              onPressDetails={() => router.push(`/place/${selected.id}`)}
-            />
-          </View>
-        ) : (
-          <BottomSheet
-            ref={listSheetRef}
-            index={0}
-            snapPoints={[
-              collapsedHeight,
-              `${Math.round(sheetDetents.medium * 100)}%`,
-              `${Math.round(sheetDetents.expanded * 100)}%`,
-            ]}
-            // A folha é permanente sobre o mapa: não fecha, só recolhe.
-            enablePanDownToClose={false}
-            /*
-             * `enableDynamicSizing` vem LIGADO por padrão no gorhom v5, e
-             * acrescenta um ponto de parada na altura do conteúdo. Com uma
-             * lista de centenas de lugares esse ponto é a tela inteira — era
-             * por isso que arrastar para cima passava dos 70% e ia até o topo,
-             * ignorando os snapPoints declarados aqui.
-             */
-            enableDynamicSizing={false}
-            handleIndicatorStyle={styles.handle}
-            backgroundStyle={styles.sheetBg}
-            style={styles.sheet}
-          >
-            <View style={styles.sheetHead}>
-              <Text style={styles.sheetTitle}>
-                {filtered.length} {filtered.length === 1 ? 'lugar' : 'lugares'}
-              </Text>
-              {filters.activeCount > 0 && (
-                <Text style={styles.sheetSub}>
-                  {filters.activeCount}{' '}
-                  {filters.activeCount === 1 ? 'filtro aplicado' : 'filtros aplicados'}
-                </Text>
-              )}
-            </View>
-
-            <BottomSheetFlatList
-              data={filtered}
-              keyExtractor={(p) => p.id}
-              contentContainerStyle={[
-                styles.sheetList,
-                { paddingBottom: insets.bottom + layout.navBarHeight + spacing.xl },
-              ]}
-              showsVerticalScrollIndicator={false}
-              initialNumToRender={8}
-              windowSize={7}
-              removeClippedSubviews
-              ItemSeparatorComponent={() => <View style={{ height: spacing.md }} />}
-              ListEmptyComponent={
-                <NomaEmptyState
-                  compact
-                  icon={(c, s) => <MapPinIcon size={s} color={c} />}
-                  title="Nenhum lugar por aqui"
-                  text="Ajuste os filtros ou mova o mapa para outra região."
-                  actionLabel={filters.activeCount > 0 ? 'Limpar filtros' : undefined}
-                  onAction={filters.activeCount > 0 ? filters.clearAll : undefined}
-                />
-              }
-              renderItem={({ item }) => (
-                <VenueRow
-                  place={item}
-                  saved={savedIds.has(item.id)}
-                  onPress={() => selectPlace(item)}
-                  onToggleSave={() => toggleSaved(item.id)}
-                />
-              )}
-            />
-          </BottomSheet>
-        )}
-
-        <ExploreFilterSheet
-          ref={filterSheetRef}
-          filters={filters}
-          categories={categories}
-          resultCount={filtered.length}
-          priceBounds={priceBounds}
-          onApply={() => filterSheetRef.current?.dismiss()}
-          onOpenCuisines={openCuisinePicker}
-        />
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+          <Pressable onPress={() => setFiltersOpen(true)} accessibilityRole="button" accessibilityLabel={`Filtros${count ? `, ${count} ativos` : ''}`}>
+            <Glass variant="light" radius={20} style={styles.filterChip}>
+              <Icon name="sliders" size={16} color={colors.ink} />
+              <Text style={styles.filterText}>Filtros</Text>
+              {count > 0 ? (
+                <View style={styles.badge}>
+                  <Text style={styles.badgeText}>{count}</Text>
+                </View>
+              ) : null}
+            </Glass>
+          </Pressable>
+          <Chip
+            label="Amigos foram"
+            icon="friends"
+            selected={filters.friendsOnly}
+            onPress={() => setFilters((f) => ({ ...f, friendsOnly: !f.friendsOnly }))}
+          />
+          <Chip
+            label="Aberto agora"
+            selected={filters.openNow}
+            onPress={() => setFilters((f) => ({ ...f, openNow: !f.openNow }))}
+          />
+          {savedOnly ? <Chip label="Salvos" icon="bookmark" selected onPress={() => setSavedOnly(false)} /> : null}
+        </ScrollView>
       </View>
+
+      <RoundButton
+        icon="locate"
+        accessibilityLabel="Minha localização"
+        onPress={centerOnUser}
+        iconColor={colors.ink}
+        style={[styles.locate, { bottom: cardBottom + (selected || filtered.length === 0 ? 132 : 0) }]}
+      />
+
+      {selected ? (
+        <SelectedCard place={selected} bottom={cardBottom} location={location} />
+      ) : filtered.length === 0 ? (
+        <Glass variant="light" radius={28} style={[styles.emptyCard, { bottom: cardBottom }]}>
+          <View style={styles.emptyIcon}>
+            <Icon name="pin" size={22} color={colors.brand} />
+          </View>
+          <View style={styles.flex1}>
+            <Text style={styles.emptyTitle}>Nenhum lugar por aqui</Text>
+            <Text style={styles.emptyText}>
+              Com esses filtros não achamos nada nessa área. Afaste o mapa ou limpe os filtros.
+            </Text>
+            {count > 0 ? (
+              <Text
+                style={styles.emptyLink}
+                onPress={() => {
+                  setFilters(DEFAULT_FILTERS);
+                  setSavedOnly(false);
+                }}
+                accessibilityRole="button"
+              >
+                Limpar filtros
+              </Text>
+            ) : null}
+          </View>
+        </Glass>
+      ) : null}
+
+      <MapFiltersSheet
+        visible={filtersOpen}
+        onClose={() => setFiltersOpen(false)}
+        places={savedOnly ? places.filter((p) => savedIds.has(p.id)) : places}
+        value={filters}
+        onApply={setFilters}
+      />
+    </View>
     </GooglePhotoPolicy>
   );
 }
 
-/**
- * Uma linha da folha.
- *
- * Existe só para chamar `useDistanceKm`, que é um hook e portanto não pode
- * rodar dentro do `renderItem`.
- */
-function VenueRow({
+function placeLine(p: Place, location: { latitude: number; longitude: number } | null) {
+  return [
+    p.cuisine?.[0] ? cuisineLabel(p.cuisine[0]) : null,
+    location ? formatDistance(haversineKm(location, p.coordinates)) : p.neighborhood || null,
+    p.averagePricePerPerson > 0 ? `R$ ${Math.round(p.averagePricePerPerson)}` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+function SelectedCard({
   place,
-  saved,
-  onPress,
-  onToggleSave,
+  bottom,
+  location,
 }: {
   place: Place;
-  saved: boolean;
-  onPress: () => void;
-  onToggleSave: () => void;
+  bottom: number;
+  location: { latitude: number; longitude: number } | null;
 }) {
-  const distanceKm = useDistanceKm(place.coordinates);
+  const friends = (place.friendsVisitedIds ?? []).map((id) => runtimeUser(id)).filter((u): u is User => !!u);
+  const rating = place.averageOverallRating || place.rating;
   return (
-    <NomaVenueListCard
-      place={place}
-      distanceKm={distanceKm}
-      saved={saved}
-      onPress={onPress}
-      onToggleSave={onToggleSave}
-    />
+    <Pressable
+      onPress={() => router.push({ pathname: '/place/[id]', params: { id: place.id } })}
+      accessibilityRole="button"
+      accessibilityLabel={`${place.name}. Abrir`}
+      style={[styles.selected, { bottom }]}
+    >
+      <Glass variant="light" radius={28} style={styles.selectedInner}>
+        <PlaceImage place={place} borderRadius={18} style={styles.selectedThumb} />
+        <View style={styles.flex1}>
+          <View style={styles.selectedTop}>
+            <Text style={styles.selectedName} numberOfLines={1}>
+              {place.name}
+            </Text>
+            {rating > 0 ? <Text style={styles.selectedScore}>{formatScore(rating)}</Text> : null}
+          </View>
+          <Text style={styles.selectedSub} numberOfLines={1}>
+            {placeLine(place, location)}
+          </Text>
+          {friends.length > 0 ? (
+            <View style={styles.selectedFriends}>
+              <AvatarStack people={friends.map((f) => ({ id: f.id, avatarUrl: f.avatar, name: f.name }))} size={20} max={2} />
+              <Text style={styles.selectedFriendsText} numberOfLines={1}>
+                {friends[0].name.split(' ')[0]}
+                {friends.length > 1 ? ` e mais ${friends.length - 1} ${friends.length === 2 ? 'amigo' : 'amigos'} foram` : ' foi'}
+              </Text>
+            </View>
+          ) : null}
+        </View>
+      </Glass>
+    </Pressable>
   );
 }
 
-/**
- * Altura da folha recolhida.
- *
- * Em pontos, não em fração da tela. O detent de 14% dava ~120pt, e a navbar
- * flutuante ocupa quase isso — a folha recolhida ficava inteira atrás dela,
- * sem alça visível para arrastar.
- *
- * Agora é a altura da navbar mais o que o cabeçalho da folha precisa: alça,
- * contagem de lugares e a primeira linha espiando, que é o que convida a
- * puxar.
- */
-const COLLAPSED_PEEK = 148;
+/* ── Visão lista ──────────────────────────────────────────────────────── */
 
-const styles = styled((t) => ({
-  screen: {
-    flex: 1,
-    backgroundColor: t.bg.canvas,
-  },
+function ExploreList({
+  insetsTop,
+  insetsBottom,
+  toggle,
+  places,
+  lists,
+  me,
+  location,
+  onCategory,
+  onShowMap,
+}: {
+  insetsTop: number;
+  insetsBottom: number;
+  toggle: React.ReactNode;
+  places: Place[];
+  lists: RecommendedList[];
+  me: User;
+  location: { latitude: number; longitude: number } | null;
+  onCategory: (key: string) => void;
+  onShowMap: () => void;
+}) {
+  const { width } = useWindowDimensions();
+  const tile = Math.floor((width - space.screenX * 2 - 36) / 4);
 
-  // ── Chrome superior ──────────────────────────────────────────────────
-  top: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    gap: spacing.sm,
-  },
-  topRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingHorizontal: layout.screenPaddingH,
-  },
-  search: {
-    flex: 1,
-  },
-  chipRow: {
-    gap: spacing.sm,
-    paddingHorizontal: layout.screenPaddingH,
-    paddingVertical: spacing.xs,
-  },
+  // Pessoas para seguir: autores de listas em alta que a pessoa ainda não segue.
+  const following = useMemo(() => new Set((runtimeFriends() ?? []).map((f) => f.id)), []);
+  const people = useMemo(() => {
+    const seen = new Set<string>();
+    const out: { user: User; reason: string }[] = [];
+    for (const l of lists) {
+      const u = l.creator;
+      if (!u || u.id === me.id || following.has(u.id) || seen.has(u.id)) continue;
+      seen.add(u.id);
+      out.push({ user: u, reason: `Criou “${l.title}”` });
+    }
+    return out.slice(0, 8);
+  }, [lists, me.id, following]);
 
-  sideControls: {
-    position: 'absolute',
-    right: layout.screenPaddingH,
-    gap: spacing.sm,
-  },
+  const trending = useMemo(() => {
+    const scored = places
+      .filter((p) => p.reviewCount > 0)
+      .map((p) => ({
+        p,
+        s:
+          (p.friendsVisitedIds?.length ?? 0) * 3 +
+          p.totalVisits * 0.2 +
+          (p.averageOverallRating || 0) -
+          (location ? haversineKm(location, p.coordinates) * 0.4 : 0),
+      }))
+      .sort((a, b) => b.s - a.s)
+      .slice(0, 5)
+      .map((x) => x.p);
+    return scored;
+  }, [places, location]);
 
-  // ── Folha de resultados ──────────────────────────────────────────────
-  sheet: {
-    ...t.elevation.floating,
-  },
-  sheetBg: {
-    backgroundColor: t.bg.surface,
-    borderTopLeftRadius: radius.sheet,
-    borderTopRightRadius: radius.sheet,
-  },
-  handle: {
-    backgroundColor: t.border.strong,
-    width: 36,
-    height: 4,
-  },
-  sheetHead: {
-    paddingHorizontal: layout.screenPaddingH,
-    paddingBottom: spacing.md,
-  },
-  sheetTitle: {
-    ...typography.h3,
-    color: t.text.primary,
-  },
-  sheetSub: {
-    ...typography.caption,
-    color: t.accent.ink,
-    marginTop: 1,
-  },
-  sheetList: {
-    paddingHorizontal: layout.screenPaddingH,
-  },
+  const reason = (p: Place): string | null => {
+    const friends = (p.friendsVisitedIds ?? []).map((id) => runtimeUser(id)).filter((u): u is User => !!u);
+    if (friends.length) {
+      const first = friends[0].name.split(' ')[0];
+      return friends.length > 1 ? `${first} e mais ${friends.length - 1} foram` : `${first} foi`;
+    }
+    const h = resolvePlaceHours(p);
+    if (h?.isOpenNow) return 'Aberto agora';
+    if (p.totalVisits > 10) return `${p.totalVisits} visitas no noma`;
+    return null;
+  };
 
-  selectedWrap: {
-    position: 'absolute',
-    left: layout.screenPaddingH,
-    right: layout.screenPaddingH,
-    bottom: 0,
-  },
+  return (
+    <View style={styles.screen}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: tabBarClearance(insetsBottom) }}>
+        {/* Cabeçalho bordô */}
+        <View style={[styles.header, { paddingTop: insetsTop + 16 }]}>
+          <CornerMark size={300} right={-100} top={-90} color={colors.brandLight} />
+          <Text style={styles.headerTitle} accessibilityRole="header">
+            Explorar
+          </Text>
+          <View style={styles.searchRow}>
+            <Pressable onPress={() => router.push('/search')} style={styles.flex1} accessibilityRole="search">
+              <Glass variant="clear" radius={26} style={styles.mapSearch}>
+                <Icon name="search" size={20} color={colors.onPhotoMuted} />
+                <Text style={styles.headerSearchText}>Buscar no noma</Text>
+              </Glass>
+            </Pressable>
+            {toggle}
+          </View>
+        </View>
 
-  // ── Lista de categorias ──────────────────────────────────────────────
-  listContent: {
-    paddingHorizontal: layout.screenPaddingH,
+        <View style={styles.sections}>
+          {/* Categorias */}
+          <View style={styles.section}>
+            <SectionHeader title="Categorias" action="Ver todas ›" style={styles.pad} onAction={() => router.push('/categories')} />
+            <View style={[styles.pad, styles.grid]}>
+              {EXPLORE_GRID.map((k) => (
+                <CategoryTile key={k} category={categoryByKey(k)!} size={tile} onPress={() => onCategory(k)} />
+              ))}
+            </View>
+          </View>
+
+          {/* Listas para você */}
+          {lists.length > 0 ? (
+            <View style={styles.section}>
+              <SectionHeader
+                title="Listas para você"
+                style={styles.pad}
+                onAction={() => router.push({ pathname: '/search', params: { tab: 'lists' } })}
+              />
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+                {lists.map((l) => (
+                  <Pressable
+                    key={l.id}
+                    onPress={() => router.push({ pathname: '/collection/[id]', params: { id: l.id } })}
+                    accessibilityRole="button"
+                    accessibilityLabel={l.title}
+                    style={styles.listCard}
+                  >
+                    <View>
+                      <ListCollage photos={listPhotos(l)} cover={l.coverImage} width={220} height={130} />
+                      <Glass variant="clear" radius={13} style={styles.listSaves}>
+                        <Icon name="bookmark" size={12} color={colors.white} strokeWidth={2.2} />
+                        <Text style={styles.listSavesText}>{l.savesCount ?? 0} salvos</Text>
+                      </Glass>
+                    </View>
+                    <Text style={styles.listTitle} numberOfLines={1}>
+                      {l.title}
+                    </Text>
+                    <Text style={styles.listMeta} numberOfLines={1}>
+                      {l.creator ? `por @${l.creator.username} · ` : ''}
+                      {l.placeIds.length} {l.placeIds.length === 1 ? 'lugar' : 'lugares'}
+                    </Text>
+                  </Pressable>
+                ))}
+              </ScrollView>
+            </View>
+          ) : null}
+
+          {/* Pessoas para seguir */}
+          {people.length > 0 ? (
+            <View style={styles.section}>
+              <SectionHeader
+                title="Pessoas para seguir"
+                style={styles.pad}
+                onAction={() => router.push({ pathname: '/search', params: { tab: 'people' } })}
+              />
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+                {people.map(({ user, reason: r }) => (
+                  <PersonCard key={user.id} user={user} reason={r} />
+                ))}
+              </ScrollView>
+            </View>
+          ) : null}
+
+          {/* Em alta perto de você */}
+          {trending.length > 0 ? (
+            <View style={styles.section}>
+              <SectionHeader title="Em alta perto de você" action="Ver no mapa ›" style={styles.pad} onAction={onShowMap} />
+              <View style={styles.pad}>
+                <Glass variant="light" radius={28} style={styles.trendCard}>
+                  {trending.map((p, i) => (
+                    <Pressable
+                      key={p.id}
+                      onPress={() => router.push({ pathname: '/place/[id]', params: { id: p.id } })}
+                      accessibilityRole="button"
+                      style={({ pressed }) => [styles.trendRow, i > 0 && styles.trendDivider, pressed && styles.pressed]}
+                    >
+                      <PlaceImage place={p} borderRadius={16} style={styles.trendThumb} />
+                      <View style={styles.flex1}>
+                        <Text style={styles.trendName} numberOfLines={1}>
+                          {p.name}
+                        </Text>
+                        <Text style={styles.trendSub} numberOfLines={1}>
+                          {placeLine(p, location)}
+                        </Text>
+                        {reason(p) ? <Text style={styles.trendReason}>{reason(p)}</Text> : null}
+                      </View>
+                      <Text style={styles.trendScore}>{formatScore(p.averageOverallRating || p.rating)}</Text>
+                    </Pressable>
+                  ))}
+                </Glass>
+              </View>
+            </View>
+          ) : null}
+        </View>
+      </ScrollView>
+    </View>
+  );
+}
+
+function PersonCard({ user, reason }: { user: User; reason: string }) {
+  const [following, setFollowing] = useState(false);
+  const toggle = () => {
+    const next = !following;
+    setFollowing(next);
+    (next ? profileService.follow(user.id) : profileService.unfollow(user.id)).catch(() => setFollowing(!next));
+  };
+  return (
+    <Pressable
+      onPress={() => router.push({ pathname: '/user/[id]', params: { id: user.id } })}
+      accessibilityRole="button"
+      accessibilityLabel={user.name}
+    >
+      <Glass variant="light" radius={24} style={styles.person}>
+        <Avatar uri={user.avatar} name={user.name} size={64} />
+        <Text style={styles.personName} numberOfLines={1}>
+          {user.name.split(' ')[0]}
+        </Text>
+        <Text style={styles.personReason} numberOfLines={1}>
+          {reason}
+        </Text>
+        {following ? (
+          <PrimaryButton label="Seguindo" height={34} fontSize={13} compact onPress={toggle} haptic={false} style={styles.personBtnOff} />
+        ) : (
+          <PrimaryButton label="Seguir" height={34} fontSize={14} compact onPress={toggle} />
+        )}
+      </Glass>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.cream },
+  flex1: { flex: 1 },
+  pad: { paddingHorizontal: space.screenX },
+  pressed: { opacity: 0.75 },
+  header: {
+    backgroundColor: colors.brand,
+    borderBottomLeftRadius: 32,
+    borderBottomRightRadius: 32,
+    paddingHorizontal: space.screenX,
+    paddingBottom: 26,
+    gap: 18,
+    overflow: 'hidden',
   },
-  section: {
-    marginBottom: spacing['3xl'],
-  },
-  stack: {
-    gap: spacing.md,
-  },
-  peopleRow: {
-    gap: spacing.md,
-    paddingRight: layout.screenPaddingH,
-  },
-  grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.md,
-  },
-  gridItem: {
-    // Duas colunas (§5). `48%` em vez de `50%` abre o respiro do gap sem
-    // depender de medir a largura da tela.
-    width: '48%',
-    flexGrow: 1,
-  },
-}));
+  headerTitle: { fontFamily: fonts.heading, fontSize: 32, color: colors.onBrand, letterSpacing: -0.32 },
+  headerSearchText: { fontFamily: fonts.body, fontSize: 15, color: colors.onPhotoMuted },
+  searchRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  mapSearch: { height: 52, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  mapSearchText: { fontFamily: fonts.body, fontSize: 15, color: colors.inkMuted },
+  toggle: { height: 52, padding: 4, flexDirection: 'row', gap: 2 },
+  toggleItem: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  toggleOnLight: { backgroundColor: colors.onBrand },
+  toggleOnBrand: { backgroundColor: colors.brand },
+  sections: { gap: 30, marginTop: 28 },
+  section: { gap: 14 },
+  row: { paddingHorizontal: space.screenX, gap: 12 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 16 },
+  listCard: { width: 220, gap: 8 },
+  listSaves: { position: 'absolute', left: 10, bottom: 10, height: 26, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 5 },
+  listSavesText: { fontFamily: fonts.bodySemi, fontSize: 12, color: colors.white },
+  listTitle: { marginTop: 4, fontFamily: fonts.heading, fontSize: 17, color: colors.ink },
+  listMeta: { fontFamily: fonts.body, fontSize: 12, color: colors.inkMuted },
+  person: { width: 150, paddingVertical: 18, paddingHorizontal: 12, alignItems: 'center', gap: 4 },
+  personName: { marginTop: 8, fontFamily: fonts.bodySemi, fontSize: 15, color: colors.ink },
+  personReason: { fontFamily: fonts.body, fontSize: 12, color: colors.inkMuted, marginBottom: 10 },
+  personBtnOff: { opacity: 0.7 },
+  trendCard: { paddingHorizontal: 14 },
+  trendRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14 },
+  trendDivider: { borderTopWidth: 1, borderTopColor: colors.divider },
+  trendThumb: { width: 72, height: 72 },
+  trendName: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.ink },
+  trendSub: { marginTop: 2, fontFamily: fonts.body, fontSize: 12, color: colors.inkMuted },
+  trendReason: { marginTop: 3, fontFamily: fonts.body, fontSize: 12, color: colors.inkSoft },
+  trendScore: { fontFamily: fonts.heading, fontSize: 17, color: colors.brand },
+  // Mapa
+  mapTop: { position: 'absolute', left: 0, right: 0, top: 0, gap: 12 },
+  chips: { paddingHorizontal: 16, gap: 8 },
+  filterChip: { height: 40, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  filterText: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.ink },
+  badge: { minWidth: 18, height: 18, paddingHorizontal: 5, borderRadius: 9, backgroundColor: colors.brand, alignItems: 'center', justifyContent: 'center' },
+  badgeText: { fontFamily: fonts.bodySemi, fontSize: 11, color: colors.cream },
+  locate: { position: 'absolute', right: 16 },
+  selected: { position: 'absolute', left: 16, right: 16 },
+  selectedInner: { padding: 12, flexDirection: 'row', alignItems: 'center', gap: 14 },
+  selectedThumb: { width: 84, height: 84 },
+  selectedTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  selectedName: { flex: 1, fontFamily: fonts.heading, fontSize: 18, color: colors.ink },
+  selectedScore: { fontFamily: fonts.heading, fontSize: 17, color: colors.brand },
+  selectedSub: { marginTop: 3, fontFamily: fonts.body, fontSize: 12, color: colors.inkMuted },
+  selectedFriends: { marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  selectedFriendsText: { flex: 1, fontFamily: fonts.body, fontSize: 12, color: colors.inkSoft },
+  emptyCard: { position: 'absolute', left: 16, right: 16, padding: 18, flexDirection: 'row', gap: 14 },
+  emptyIcon: { width: 52, height: 52, borderRadius: 16, backgroundColor: colors.brandWash, alignItems: 'center', justifyContent: 'center' },
+  emptyTitle: { fontFamily: fonts.heading, fontSize: 18, color: colors.ink },
+  emptyText: { marginTop: 4, fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: colors.inkSoft },
+  emptyLink: { marginTop: 10, fontFamily: fonts.bodySemi, fontSize: 14, color: colors.brand },
+});

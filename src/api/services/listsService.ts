@@ -8,13 +8,15 @@ export interface CreateListInput {
   isPublic?: boolean;
   isRanked?: boolean;
   placeIds?: string[];
+  /** Dica por lugar; texto vazio apaga. */
+  notes?: Record<string, string>;
 }
 
 export type UpdateListInput = Partial<CreateListInput>;
 
 export type ListDetail = PlaceList & {
   creator?: User;
-  places?: Place[];
+  places?: (Place & { note?: string })[];
   likes?: number;
   likedByMe?: boolean;
 };

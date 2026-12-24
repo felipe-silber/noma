@@ -1,522 +1,261 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import {
-  ActivityIndicator,
-  Image,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+/**
+ * Criar-Buscar-Lugar: "Onde você foi?". Busca, atalho "Você está em …?",
+ * lugares perto de você e da lista Quero ir. "Sugerir um lugar" busca fora
+ * do noma para cadastrar.
+ *
+ * `mode=select` (vindo do "Trocar" de Criar-Avaliacao): devolve o lugar
+ * escolhido para o formulário em vez de abrir um novo.
+ */
+import React, { useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import {
-  GoogleAttribution,
-  layout,
-  radius,
-  spacing,
-  styled,
-  theme,
-  typography,
-} from '@/design-system';
-import { ScreenHeader } from '@/components/ScreenHeader';
-import { FriendsVisited } from '@/components/FriendsVisited';
-import { EmptyState } from '@/components/EmptyState';
-import {
-  ChevronRightIcon,
-  ListIcon,
-  MapPinIcon,
-  SearchIcon,
-  StarIcon,
-  UserIcon,
-} from '@/components/icons/Icons';
-import { Avatar } from '@/components/Avatar';
-import SearchBar from '@/components/SearchBar';
-import { places as seedPlaces } from '@/data/places';
-import { categoryLabel, formatDistance } from '@/utils/format';
-import { getUserLocation, useUserLocation } from '@/store/location';
-import { haversineKm } from '@/utils/geo';
-import { listsService, placesService, usePlaceSearch } from '@/api';
-import type { ExternalSuggestion } from '@/api';
-import { RestaurantImage } from '@/components/RestaurantImage';
-import type { RecommendedList } from '@/api/services/listsService';
-import { profileService } from '@/api/services/profileService';
-import { listCoverImage } from '@/data/lists';
-import { User } from '@/types';
-import { pushPickedPlace } from '@/store/placePicker';
-import { useToast } from '@/store/ToastContext';
-import { useApiData } from '@/api/useApiData';
-import { ScreenLoader } from '@/components/ScreenLoader';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PlaceImage } from '@/components/RestaurantImage';
-import { PlaceRow } from '@/components/PlaceRow';
+import { placesService, usePlaceSearch } from '@/api';
+import { useApiData } from '@/api/useApiData';
+import { getPlaceById } from '@/data/places';
+import { registerPlace, registerPlaces } from '@/data/runtime';
+import { useApp } from '@/store/AppContext';
+import { useUserLocation } from '@/store/location';
+import { pushPickedPlace } from '@/store/placePicker';
+import type { Place } from '@/types';
+import { formatDistance } from '@/utils/format';
+import { haversineKm } from '@/utils/geo';
+import { colors, fonts, space } from '@/theme';
+import { Glass, Icon, Label, TopBar, placeSubtitle } from '@/ui';
 
-type SearchTab = 'places' | 'users' | 'lists';
+/** Até onde "você está em" vale (km). */
+const HERE_KM = 0.12;
 
-const SEARCH_TABS: { id: SearchTab; label: string }[] = [
-  { id: 'places', label: 'Lugares' },
-  { id: 'users', label: 'Usuários' },
-  { id: 'lists', label: 'Listas' },
-];
-
-export default function ReviewSearchScreen() {
-  /**
-   * `mode=review` — vem do "+" → "Avaliar lugar": abre direto o formulário.
-   * `mode=picker` — vem de "Criar lista": cada toque adiciona o lugar à lista
-   * em construção e volta para a tela anterior.
-   */
+export default function PickPlaceScreen() {
+  const insets = useSafeAreaInsets();
   const { mode } = useLocalSearchParams<{ mode?: string }>();
-  const reviewMode = mode === 'review';
-  const pickerMode = mode === 'picker';
-  const [query, setQuery] = useState('');
-  const [tab, setTab] = useState<SearchTab>('places');
-  const userLocation = useUserLocation();
-  const toast = useToast();
-  /*
-   * Busca de lugares em duas camadas (veja `usePlaceSearch`):
-   *  - o catálogo da noma responde a cada tecla, de graça;
-   *  - o Google completa a MESMA lista, e só quando o catálogo trouxe pouco.
-   *
-   * Antes havia um botão "Ver mais lugares" que separava as duas camadas em
-   * blocos. Ele existia como trava de custo, e a trava continua existindo —
-   * só mudou de lugar: agora é `suggestExternal`, que o backend liga quando
-   * não há resultado local suficiente. Quem busca vê uma lista só; quem paga
-   * a conta continua protegido de uma chamada por tecla digitada.
-   *
-   * Com a busca vazia a tela mostra uma vitrine do próprio catálogo, que é
-   * também o que o produto quer mostrar: lugares que já têm vida aqui dentro.
-   */
-  const { data: showcase, initialLoading: placesLoading } = useApiData(
-    () => placesService.list({ limit: 40, withPhotos: true }).then((r) => r.data),
-    seedPlaces,
+  const selectMode = mode === 'select';
+  const location = useUserLocation();
+  const { saved } = useApp();
+  const [q, setQ] = useState('');
+  const query = q.trim();
+  const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+
+  const search = usePlaceSearch(query, { latitude: location?.latitude, longitude: location?.longitude, limit: 30 });
+
+  const { data: nearby, initialLoading } = useApiData<(Place & { distanceKm?: number })[]>(
+    () =>
+      location
+        ? placesService.nearby(location.latitude, location.longitude, 2, { limit: 12 }).then((r) => r.data)
+        : placesService.list({ limit: 12 }).then((r) => r.data),
+    [],
+    [location?.latitude, location?.longitude],
   );
-  const search = usePlaceSearch(query, {
-    latitude: userLocation?.latitude,
-    longitude: userLocation?.longitude,
-  });
 
-  const searching = query.trim().length >= 2;
-  const results = searching ? search.places : showcase;
+  const near = useMemo(() => {
+    registerPlaces(nearby);
+    const withKm = nearby.map((p) => ({
+      p,
+      km: p.distanceKm ?? (location ? haversineKm(location, p.coordinates) : null),
+    }));
+    return withKm.sort((a, b) => (a.km ?? 99) - (b.km ?? 99));
+  }, [nearby, location]);
 
-  /*
-   * O Google entra sozinho — mas só quando o catálogo não deu conta.
-   *
-   * `suggestExternal` vem do backend (`hasEnoughLocalResults`), então a
-   * decisão de gastar não mora na tela. O mínimo de três caracteres é o
-   * mesmo que o hook já impõe; repetido aqui para a chamada nem ser
-   * agendada numa busca de duas letras.
-   */
-  useEffect(() => {
-    if (!searching || query.trim().length < 3) return;
-    if (!search.suggestExternal || !search.externalAvailable) return;
-    if (search.externalRequested) return;
-    search.requestExternal();
-  }, [
-    searching,
-    query,
-    search.suggestExternal,
-    search.externalAvailable,
-    search.externalRequested,
-    search.requestExternal,
-  ]);
+  const here = near[0] && near[0].km != null && near[0].km <= HERE_KM ? near[0].p : null;
 
-  // As abas só existem na busca geral (a da home). Nos modos de avaliar e de
-  // montar lista a tela continua sendo só de lugares.
-  const showTabs = !reviewMode && !pickerMode;
-
-  // Usuários e listas vêm do backend, com debounce para não disparar a cada tecla.
-  const [remote, setRemote] = useState<{ users: User[]; lists: RecommendedList[]; loading: boolean }>(
-    { users: [], lists: [], loading: false },
+  const wantToGo = useMemo(
+    () =>
+      saved
+        .filter((s) => s.listType === 'want_to_go')
+        .map((s) => getPlaceById(s.placeId))
+        .filter((p): p is Place => !!p)
+        .slice(0, 6),
+    [saved],
   );
-  useEffect(() => {
-    if (tab === 'places') return;
-    const q = query.trim();
-    if (!q) {
-      setRemote({ users: [], lists: [], loading: false });
-      return;
-    }
-    setRemote((r) => ({ ...r, loading: true }));
-    let active = true;
-    const timer = setTimeout(() => {
-      const request =
-        tab === 'users'
-          ? profileService.search(q).then((res) => ({ users: res.data, lists: [] as RecommendedList[] }))
-          : listsService.search(q).then((res) => ({ users: [] as User[], lists: res.data }));
-      request
-        .then((next) => {
-          if (active) setRemote({ ...next, loading: false });
-        })
-        .catch(() => {
-          if (active) setRemote({ users: [], lists: [], loading: false });
-        });
-    }, 250);
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
-  }, [tab, query]);
 
-  const select = (placeId: string) => {
-    if (pickerMode) {
-      pushPickedPlace(placeId);
-      toast.showSuccess('Lugar adicionado à lista');
+  const choose = (p: Place) => {
+    registerPlace(p);
+    Keyboard.dismiss();
+    if (selectMode) {
+      pushPickedPlace(p.id);
       router.back();
       return;
     }
-    if (reviewMode) {
-      router.push({ pathname: '/review/new', params: { placeId } });
-      return;
-    }
-    router.push({ pathname: '/place/[id]', params: { id: placeId } });
+    router.replace({ pathname: '/review/new', params: { placeId: p.id } });
   };
 
-  /**
-   * Escolher um lugar do Google: o backend cria (ou reaproveita) o lugar na
-   * noma e a tela segue o fluxo normal. A pessoa nunca digita endereço nem
-   * coordenada — e na próxima busca esse lugar já vem do catálogo.
-   */
-  const selectExternal = async (suggestion: ExternalSuggestion) => {
-    if (suggestion.placeId) {
-      select(suggestion.placeId);
-      return;
-    }
-    const place = await search.selectExternal(suggestion);
-    if (place) select(place.id);
-    else toast.showError('Não foi possível adicionar esse lugar. Tente de novo.');
-  };
-
-  return (
-    <SafeAreaView style={styles.container} edges={['top']}>
-      <ScreenHeader
-        showBack
-        title={pickerMode ? 'Adicionar lugar' : reviewMode ? 'Avaliar lugar' : 'Buscar'}
-      />
-
-      <View style={styles.searchWrap}>
-        <SearchBar
-          value={query}
-          onChangeText={setQuery}
-          placeholder={
-            tab === 'users'
-              ? 'Buscar por @ ou nome'
-              : tab === 'lists'
-                ? 'Buscar listas'
-                : 'Buscar bar ou restaurante'
-          }
-          autoFocus
-          onClear={() => setQuery('')}
-        />
-      </View>
-
-      {showTabs && (
-        <View style={styles.tabs}>
-          {SEARCH_TABS.map((t) => (
-            <Pressable
-              key={t.id}
-              onPress={() => setTab(t.id)}
-              style={[styles.tab, tab === t.id && styles.tabActive]}
-            >
-              <Text style={[styles.tabLabel, tab === t.id && styles.tabLabelActive]}>{t.label}</Text>
-            </Pressable>
-          ))}
-        </View>
-      )}
-
-      <ScrollView
-        contentContainerStyle={styles.scroll}
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-      >
-        {tab === 'places' && (placesLoading || (searching && search.loading && results.length === 0) ? (
-          <ScreenLoader style={styles.inlineLoader} />
-        ) : results.length === 0 && search.external.length === 0 && !search.externalLoading ? (
-          <EmptyState
-            icon={<SearchIcon size={26} color={theme.text.muted} />}
-            title="Nenhum lugar encontrado"
-            text="Tente outro nome, bairro ou endereço."
-          />
-        ) : (
-        <>
-        {results.length > 0 && (
-          <Text style={styles.count}>
-            {results.length} {results.length === 1 ? 'lugar' : 'lugares'}
-          </Text>
-        )}
-        {/* Uma lista só: o que já está na noma primeiro, o que o Google
-            conhece em seguida, sem corte visível entre os dois. A linha
-            externa diz "ainda sem avaliações na noma", que é a diferença que
-            importa para quem escolhe. */}
-        <View style={{ gap: spacing.sm }}>
-          {results.map((p) => (
-            <PlaceRow key={p.id} place={p} onPress={() => select(p.id)} showFriends />
-          ))}
-
-          {search.external.map((suggestion) => (
-            <ExternalRow
-              key={suggestion.externalId}
-              suggestion={suggestion}
-              resolvingId={search.resolvingId}
-              onSelect={selectExternal}
-            />
-          ))}
-        </View>
-
-        {searching && search.externalLoading && search.external.length === 0 && (
-          <ScreenLoader style={styles.inlineLoader} />
-        )}
-
-        {/* Exigido pelas políticas da Places API quando conteúdo do Google é
-            exibido fora de um mapa do Google. Condicional de propósito: sem
-            conteúdo do Google na tela, não há o que creditar. */}
-        {(results.some((p) => p.googlePhoto) || search.external.length > 0) && (
-          <GoogleAttribution label="Alguns resultados e fotos" />
-        )}
-        </>
-        ))}
-
-        {tab === 'users' &&
-          (remote.loading ? (
-            <ScreenLoader style={styles.inlineLoader} />
-          ) : remote.users.length === 0 ? (
-            <EmptyState
-              icon={<UserIcon size={26} color={theme.text.muted} />}
-              title={query.trim() ? 'Nenhum usuário encontrado' : 'Buscar usuários'}
-              text={query.trim() ? 'Confira o @ e tente de novo.' : 'Digite o @ ou o nome de alguém.'}
-            />
-          ) : (
-            <View style={{ gap: spacing.sm }}>
-              {remote.users.map((u) => (
-                <Pressable
-                  key={u.id}
-                  onPress={() => router.push(`/user/${u.id}`)}
-                  style={({ pressed }) => [styles.resultRow, { opacity: pressed ? 0.85 : 1 }]}
-                >
-                  <Avatar uri={u.avatar} size={44} bordered />
-                  <View style={styles.body}>
-                    <Text style={styles.name} numberOfLines={1}>@{u.username}</Text>
-                    {!!u.city && <Text style={styles.meta} numberOfLines={1}>{u.city}</Text>}
-                  </View>
-                  <ChevronRightIcon size={16} color={theme.text.muted} />
-                </Pressable>
-              ))}
-            </View>
-          ))}
-
-        {tab === 'lists' &&
-          (remote.loading ? (
-            <ScreenLoader style={styles.inlineLoader} />
-          ) : remote.lists.length === 0 ? (
-            <EmptyState
-              icon={<ListIcon size={26} color={theme.text.muted} />}
-              title={query.trim() ? 'Nenhuma lista encontrada' : 'Buscar listas'}
-              text={query.trim() ? 'Tente outro título.' : 'Digite o nome de uma lista.'}
-            />
-          ) : (
-            <View style={{ gap: spacing.sm }}>
-              {remote.lists.map((l) => (
-                <Pressable
-                  key={l.id}
-                  onPress={() => router.push(`/collection/${l.id}`)}
-                  style={({ pressed }) => [styles.resultRow, { opacity: pressed ? 0.85 : 1 }]}
-                >
-                  <Image source={{ uri: listCoverImage(l) }} style={styles.listCover} />
-                  <View style={styles.body}>
-                    <Text style={styles.name} numberOfLines={1}>{l.title}</Text>
-                    <Text style={styles.meta} numberOfLines={1}>
-                      {l.placeIds.length} {l.placeIds.length === 1 ? 'lugar' : 'lugares'}
-                      {l.creator ? ` · por @${l.creator.username}` : ''}
-                    </Text>
-                  </View>
-                  <ChevronRightIcon size={16} color={theme.text.muted} />
-                </Pressable>
-              ))}
-            </View>
-          ))}
-
-        <View style={{ height: spacing['4xl'] }} />
-      </ScrollView>
-    </SafeAreaView>
-  );
-}
-
-/**
- * Um candidato que ainda não existe na noma.
- *
- * Mora na mesma lista dos lugares já cadastrados, com a mesma anatomia de
- * linha — o que muda é a legenda, que diz o que a pessoa precisa saber para
- * escolher: aqui ainda não há avaliação nenhuma.
- *
- * Sem nota do Google, de propósito: nota, nesta tela, é sempre nota da noma.
- */
-function ExternalRow({
-  suggestion,
-  resolvingId,
-  onSelect,
-}: {
-  suggestion: ExternalSuggestion;
-  resolvingId: string | null;
-  onSelect: (suggestion: ExternalSuggestion) => void;
-}) {
-  return (
+  const row = (p: Place, sub: string, last: boolean) => (
     <Pressable
-      onPress={() => onSelect(suggestion)}
-      disabled={resolvingId !== null}
-      style={({ pressed }) => [styles.row, { opacity: pressed ? 0.85 : 1 }]}
+      key={p.id}
+      onPress={() => choose(p)}
       accessibilityRole="button"
-      accessibilityLabel={`${suggestion.name}. Ainda sem avaliações na noma`}
+      accessibilityLabel={`${p.name}. ${sub}`}
+      style={({ pressed }) => [styles.row, !last && styles.divider, pressed && styles.pressed]}
     >
-      <RestaurantImage
-        uri={suggestion.coverImage}
-        name={suggestion.name}
-        style={styles.image}
-      />
-      <View style={styles.body}>
-        <Text style={styles.name} numberOfLines={1}>{suggestion.name}</Text>
-        {!!suggestion.secondaryText && (
-          <Text style={styles.meta} numberOfLines={1}>{suggestion.secondaryText}</Text>
-        )}
-        <Text style={styles.externalHint}>Ainda sem avaliações na noma</Text>
+      <PlaceImage place={p} borderRadius={14} style={styles.thumb} />
+      <View style={styles.flex1}>
+        <Text style={styles.name} numberOfLines={1}>
+          {p.name}
+        </Text>
+        <Text style={styles.sub} numberOfLines={1}>
+          {sub}
+        </Text>
       </View>
-      {resolvingId === suggestion.externalId ? (
-        <ActivityIndicator size="small" color={theme.text.muted} />
-      ) : (
-        <ChevronRightIcon size={16} color={theme.text.muted} />
-      )}
+      <Icon name="chevronRight" size={18} color={colors.inkFaint} />
     </Pressable>
   );
+
+  return (
+    <View style={styles.screen}>
+      <TopBar title={selectMode ? 'Trocar lugar' : 'Avaliar lugar'} left="close" />
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        onScrollBeginDrag={Keyboard.dismiss}
+        contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 40 }]}
+      >
+        <View style={styles.head}>
+          <Text style={styles.title} accessibilityRole="header">
+            Onde você foi?
+          </Text>
+          <Text style={styles.subtitle}>Busque pelo nome ou escolha um lugar abaixo.</Text>
+        </View>
+
+        <Glass variant="light" radius={26} style={styles.search}>
+          <Icon name="search" size={20} color={colors.inkMuted} />
+          <TextInput
+            ref={inputRef}
+            value={q}
+            onChangeText={setQ}
+            placeholder="Restaurante, bar ou café"
+            placeholderTextColor={colors.inkMuted}
+            selectionColor={colors.brand}
+            autoCorrect={false}
+            returnKeyType="search"
+            style={styles.input}
+            accessibilityLabel="Buscar lugar"
+          />
+          {q ? (
+            <Pressable onPress={() => setQ('')} hitSlop={10} accessibilityLabel="Limpar">
+              <Icon name="close" size={14} color={colors.inkMuted} />
+            </Pressable>
+          ) : null}
+        </Glass>
+
+        {query.length >= 2 ? (
+          <View style={styles.block}>
+            {search.loading ? <ActivityIndicator color={colors.brand} style={styles.spinner} /> : null}
+            {search.places.map((p, i) =>
+              row(
+                p,
+                placeSubtitle(p, location ? formatDistance(haversineKm(location, p.coordinates)) : undefined),
+                i === search.places.length - 1,
+              ),
+            )}
+            {search.externalRequested ? (
+              <View style={styles.external}>
+                <Label>Fora do noma</Label>
+                {search.externalLoading ? <ActivityIndicator color={colors.brand} style={styles.spinner} /> : null}
+                {search.external.map((s, i) => (
+                  <Pressable
+                    key={s.externalId}
+                    onPress={async () => {
+                      const p = await search.selectExternal(s);
+                      if (p) choose(p);
+                    }}
+                    style={({ pressed }) => [styles.row, i < search.external.length - 1 && styles.divider, pressed && styles.pressed]}
+                  >
+                    <View style={[styles.thumb, styles.pinThumb]}>
+                      {search.resolvingId === s.externalId ? (
+                        <ActivityIndicator color={colors.brand} />
+                      ) : (
+                        <Icon name="pin" size={20} color={colors.brand} />
+                      )}
+                    </View>
+                    <View style={styles.flex1}>
+                      <Text style={styles.name} numberOfLines={1}>
+                        {s.name}
+                      </Text>
+                      <Text style={styles.sub} numberOfLines={1}>
+                        {s.secondaryText}
+                      </Text>
+                    </View>
+                  </Pressable>
+                ))}
+                {search.external.length > 0 ? <Text style={styles.attr}>Resultados do Google</Text> : null}
+              </View>
+            ) : !search.loading ? (
+              <Suggest onPress={search.externalAvailable ? search.requestExternal : undefined} />
+            ) : null}
+          </View>
+        ) : (
+          <>
+            {here ? (
+              <Pressable onPress={() => choose(here)} accessibilityRole="button">
+                <Glass variant="light" radius={22} style={styles.here}>
+                  <Icon name="pin" size={18} color={colors.brand} />
+                  <Text style={styles.hereText} numberOfLines={1}>
+                    Você está em <Text style={styles.hereName}>{here.name}</Text>?
+                  </Text>
+                  <Text style={styles.hereAction}>Avaliar ›</Text>
+                </Glass>
+              </Pressable>
+            ) : null}
+
+            <View style={styles.block}>
+              <Label>Perto de você</Label>
+              {initialLoading ? <ActivityIndicator color={colors.brand} style={styles.spinner} /> : null}
+              {near.slice(0, 5).map(({ p, km }, i, arr) =>
+                row(p, placeSubtitle(p, km != null ? formatDistance(km) : undefined), i === arr.length - 1),
+              )}
+            </View>
+
+            {wantToGo.length > 0 ? (
+              <View style={styles.block}>
+                <Label>Da sua lista Quero ir</Label>
+                {wantToGo.map((p, i) => row(p, `Salvo em Quero ir · ${p.neighborhood}`, i === wantToGo.length - 1))}
+              </View>
+            ) : null}
+
+            <Suggest onPress={() => inputRef.current?.focus()} hintOnly />
+          </>
+        )}
+      </ScrollView>
+    </View>
+  );
 }
 
-const styles = styled((t) => ({
-  externalHint: {
-    ...typography.caption,
-    fontSize: 11,
-    color: t.text.muted,
-    marginTop: 2,
-  },
-  container: {
-    flex: 1,
-    backgroundColor: t.bg.canvas,
-  },
-  // Breathing room around the search field — same rhythm as the Explore tab.
-  searchWrap: {
-    marginHorizontal: layout.screenPaddingH,
-    marginTop: spacing.md,
-    marginBottom: spacing.md,
-  },
-  scroll: {
-    paddingHorizontal: layout.screenPaddingH,
-    paddingTop: spacing.sm,
-  },
-  // Mesmo segmented control da tela de Salvos.
-  tabs: {
-    flexDirection: 'row',
-    gap: 4,
-    marginHorizontal: layout.screenPaddingH,
-    marginBottom: spacing.md,
-    padding: 4,
-    borderRadius: radius.pill,
-    backgroundColor: t.bg.surfaceAlt,
-  },
-  tab: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: spacing.sm + 2,
-    borderRadius: radius.pill,
-  },
-  tabActive: {
-    backgroundColor: t.accent.ink,
-  },
-  tabLabel: {
-    ...typography.body,
-    color: t.text.secondary,
-    fontWeight: '400',
-  },
-  tabLabelActive: {
-    color: t.text.onAccent,
-  },
-  resultRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    backgroundColor: t.bg.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: t.border.subtle,
-    padding: spacing.sm,
-  },
-  listCover: {
-    width: 52,
-    height: 52,
-    borderRadius: radius.sm,
-    backgroundColor: t.bg.surfaceAlt,
-  },
-  // Dentro do ScrollView não há altura para centralizar com flex.
-  inlineLoader: {
-    minHeight: 320,
-  },
-  count: {
-    ...typography.micro,
-    color: t.text.muted,
-    marginBottom: spacing.sm,
-  },
-  row: {
-    flexDirection: 'row',
-    gap: spacing.md,
-    backgroundColor: t.bg.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: t.border.subtle,
-    padding: spacing.sm,
-  },
-  image: {
-    width: 72,
-    height: 72,
-    borderRadius: radius.sm,
-    backgroundColor: t.bg.surfaceAlt,
-  },
-  body: {
-    flex: 1,
-    gap: 2,
-    minWidth: 0,
-  },
-  friendsSpacing: {
-    marginTop: 4,
-  },
-  name: {
-    ...typography.h3,
-    fontSize: 15,
-    color: t.text.primary,
-  },
-  meta: {
-    ...typography.caption,
-    color: t.text.secondary,
-  },
-  footer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    marginTop: 2,
-  },
-  rating: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-  },
-  // Same treatment as the rating in "Seus reviews" (CompactReviewCard).
-  ratingText: {
-    ...typography.caption,
-    color: t.text.primary || t.text.primary,
-    fontSize: 12,
-  },
-  distance: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 3,
-  },
-  distanceText: {
-    ...typography.caption,
-    color: t.text.muted,
-    flex: 1,
-  },
-}));
+function Suggest({ onPress, hintOnly }: { onPress?: () => void; hintOnly?: boolean }) {
+  if (!onPress) return null;
+  return (
+    <Text style={styles.suggest}>
+      Não encontrou?{' '}
+      <Text style={styles.suggestLink} onPress={onPress} accessibilityRole="link">
+        {hintOnly ? 'Busque pelo nome' : 'Sugerir um lugar'}
+      </Text>
+    </Text>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.cream },
+  flex1: { flex: 1 },
+  pressed: { opacity: 0.7 },
+  scroll: { paddingHorizontal: space.screenX, gap: 20 },
+  head: { gap: 6, marginTop: 12 },
+  title: { fontFamily: fonts.heading, fontSize: 30, lineHeight: 34, color: colors.ink },
+  subtitle: { fontFamily: fonts.body, fontSize: 15, color: colors.inkSoft },
+  search: { height: 52, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  input: { flex: 1, fontFamily: fonts.body, fontSize: 16, color: colors.ink, paddingVertical: 0 },
+  here: { height: 52, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  hereText: { flex: 1, fontFamily: fonts.bodySemi, fontSize: 14, color: colors.ink },
+  hereName: { color: colors.brand },
+  hereAction: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.brand },
+  block: { gap: 4 },
+  spinner: { marginVertical: 12 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
+  divider: { borderBottomWidth: 1, borderBottomColor: colors.divider },
+  thumb: { width: 56, height: 56 },
+  pinThumb: { borderRadius: 14, backgroundColor: colors.brandTint, alignItems: 'center', justifyContent: 'center' },
+  name: { fontFamily: fonts.bodySemi, fontSize: 16, color: colors.ink },
+  sub: { marginTop: 2, fontFamily: fonts.body, fontSize: 12, color: colors.inkMuted },
+  external: { marginTop: 16, gap: 4 },
+  attr: { marginTop: 6, fontFamily: fonts.body, fontSize: 11, color: colors.inkMuted },
+  suggest: { marginTop: 8, textAlign: 'center', fontFamily: fonts.body, fontSize: 15, color: colors.inkSoft },
+  suggestLink: { fontFamily: fonts.bodySemi, color: colors.brand, textDecorationLine: 'underline' },
+});

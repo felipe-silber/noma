@@ -273,10 +273,34 @@ export class PlacesService {
     return places.map((p) => (found.has(p.id) ? { ...p, googlePlaceId: found.get(p.id)! } : p));
   }
 
+  /**
+   * Quem a pessoa segue e tem o lugar em Salvos ("quero ir" ou favoritos —
+   * listas não contam). Mais recentes primeiro; bloqueios nos dois sentidos.
+   */
+  private async friendsWhoSaved(placeId: string, viewerId?: string): Promise<string[]> {
+    if (!viewerId) return [];
+    const [follows, hidden] = await Promise.all([
+      this.prisma.userFollow.findMany({ where: { followerId: viewerId }, select: { followingId: true } }),
+      this.moderation.hiddenUserIds(viewerId),
+    ]);
+    const hiddenSet = new Set(hidden);
+    const ids = follows.map((f) => f.followingId).filter((u) => !hiddenSet.has(u));
+    if (ids.length === 0) return [];
+    const rows = await this.prisma.savedPlace.findMany({
+      where: { placeId, userId: { in: ids }, listType: { in: ['want_to_go', 'favorites'] } },
+      orderBy: { createdAt: 'desc' },
+      select: { userId: true },
+    });
+    return rows.map((r) => r.userId);
+  }
+
   async findOne(id: string, viewerId?: string) {
     const place = await this.prisma.place.findUnique({ where: { id } });
     if (!place) throw new NotFoundException('Lugar não encontrado');
-    const friends = await this.buildFriendAggregates([id], viewerId);
+    const [friends, friendsSavedIds] = await Promise.all([
+      this.buildFriendAggregates([id], viewerId),
+      this.friendsWhoSaved(id, viewerId),
+    ]);
 
     /*
      * Esta é a única tela do app que pode exibir foto do Google, e por duas
@@ -306,6 +330,8 @@ export class PlacesService {
 
     return {
       ...mapPlace(place, friends.get(id)),
+      // Amigos que têm o lugar em Salvos (card "Já foram / Salvaram").
+      friendsSavedIds,
       /*
        * A foto do Google entra num campo separado, nunca sobrescrevendo
        * `coverImage`. O app precisa saber de onde veio cada imagem: a do

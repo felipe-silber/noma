@@ -1,18 +1,8 @@
-import {
-  border,
-  cream,
-  glass,
-  ink,
-  neutral,
-  overlay,
-  star,
-  status,
-  white,
-  wine,
-} from '../tokens/palette';
+import { colors } from '../../theme/colors';
+import { border, cream, glass, ink, neutral, overlay, star, status, white, wine } from '../tokens/palette';
 import type { Theme } from './types';
 
-/** Tema claro — Design System v1, §4.1, coluna Light. */
+/** Tema do app (único) — paleta do handoff de design. */
 export const lightTheme: Theme = {
   scheme: 'light',
 
@@ -26,12 +16,9 @@ export const lightTheme: Theme = {
     primary: ink[700],
     secondary: neutral[600],
     muted: neutral[500],
-    onAccent: white,
+    onAccent: colors.cream,
   },
 
-  // No claro o mesmo bordô serve de preenchimento e de tinta: branco sobre ele
-  // dá 13,3:1 e ele sobre creme dá 12,3:1. A divisão só passa a importar no
-  // tema escuro — ver `themes/dark.ts`.
   accent: {
     fill: wine[800],
     ink: wine[800],
@@ -51,25 +38,21 @@ export const lightTheme: Theme = {
 
   overlay: {
     scrim: overlay.scrimLight,
-    // Gradiente localizado no rodapé (§10): a parada do meio em 15% mantém os
-    // dois terços de cima da foto quase intactos.
-    photoGradient: ['transparent', 'rgba(20,13,15,0.15)', 'rgba(20,13,15,0.88)'],
+    photoGradient: ['transparent', 'rgba(42,10,18,0.15)', 'rgba(42,10,18,0.85)'],
   },
 
   onPhoto: {
     text: white,
-    // 0,88 e não 0,95: sobre o véu do claro, o apoio precisa recuar do
-    // título para a hierarquia existir.
-    textMuted: 'rgba(255,255,255,0.88)',
-    veil: 'rgba(20,13,15,0.55)',
-    viewer: 'rgba(8,5,6,0.96)',
+    textMuted: colors.onPhotoMuted,
+    veil: 'rgba(42,10,18,0.5)',
+    viewer: 'rgba(20,4,8,0.96)',
     dimBase: ink[950],
   },
 
   glass: {
     base: glass.baseLight,
-    border: 'rgba(255,255,255,0.55)',
-    intensity: 32,
+    border: 'rgba(255,255,255,0.96)',
+    intensity: 26,
     tint: 'light',
   },
 

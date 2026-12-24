@@ -1,13 +1,23 @@
 import { User } from '@/types';
 import { apiClient, Paginated } from '../client';
 
+export type ProfileUpdate = Partial<
+  Pick<User, 'name' | 'username' | 'bio' | 'avatar' | 'city' | 'preferredCuisines' | 'instagram' | 'tiktok'>
+>;
+
 export const profileService = {
   getMe(): Promise<User> {
     return apiClient.get<User>('/users/me');
   },
 
-  updateMe(data: Partial<Pick<User, 'name' | 'username' | 'bio' | 'avatar' | 'city'>>): Promise<User> {
-    return apiClient.patch<User>('/users/me', data);
+  updateMe(data: ProfileUpdate): Promise<User> {
+    // No servidor as escolhidas se chamam `favoriteCuisines`; no app,
+    // `favoriteCuisines` é a lista calculada pelas avaliações.
+    const { preferredCuisines, ...rest } = data;
+    return apiClient.patch<User>('/users/me', {
+      ...rest,
+      ...(preferredCuisines ? { favoriteCuisines: preferredCuisines } : {}),
+    });
   },
 
   updateAvatar(avatar: string): Promise<User> {

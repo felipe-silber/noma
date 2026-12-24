@@ -1,5 +1,5 @@
-import { Place, SavedListType } from '@/types';
-import { apiClient } from '../client';
+import { Place, SavedListType, User } from '@/types';
+import { apiClient, Paginated } from '../client';
 
 export interface SavedPlaceWithPlace {
   placeId: string;
@@ -8,7 +8,20 @@ export interface SavedPlaceWithPlace {
   place?: Place;
 }
 
+/** "[Amigo] salvou [Lugar]" — item do feed de salvos de quem a pessoa segue. */
+export interface FriendSave {
+  id: string;
+  user: User;
+  place?: Place;
+  listType: SavedListType;
+  createdAt: string;
+}
+
 export const savedService = {
+  friendsFeed(page = 1, limit = 10): Promise<Paginated<FriendSave>> {
+    return apiClient.get('/saved-places/friends-feed', { page, limit });
+  },
+
   list(listType?: SavedListType): Promise<SavedPlaceWithPlace[]> {
     return apiClient.get('/saved-places', listType ? { listType } : undefined);
   },

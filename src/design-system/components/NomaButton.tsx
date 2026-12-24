@@ -1,4 +1,7 @@
 import React from 'react';
+import { StyleSheet } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { glass as handoffGlass } from '@/theme';
 import { ActivityIndicator, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { styled, theme } from '../runtime';
 import { layout, radius, spacing } from '../tokens/layout';
@@ -60,6 +63,7 @@ export function NomaButton({
         : variant === 'secondary'
           ? t.bg.surface
           : 'transparent';
+  // Secundário: branco com borda suave, como os botões de vidro do handoff.
 
   const foreground =
     variant === 'primary' || variant === 'destructive' ? t.text.onAccent : t.accent.ink;
@@ -93,6 +97,15 @@ export function NomaButton({
         style,
       ]}
     >
+      {variant === 'primary' && !inactive ? (
+        <LinearGradient
+          colors={handoffGlass.tint.gradient}
+          locations={[0, 0.72]}
+          start={{ x: 0.3, y: 0 }}
+          end={{ x: 0.7, y: 1 }}
+          style={[StyleSheet.absoluteFill, styles.pill]}
+        />
+      ) : null}
       {loading ? (
         // Mesma altura do rótulo, para o botão não pular de tamanho ao carregar.
         <ActivityIndicator color={foreground} size="small" />
@@ -116,9 +129,11 @@ const styles = styled((t) => ({
   base: {
     alignItems: 'center',
     justifyContent: 'center',
-    borderRadius: radius.sm,
+    borderRadius: radius.pill,
     paddingHorizontal: spacing.xl,
+    overflow: 'hidden',
   },
+  pill: { borderRadius: radius.pill },
   regular: {
     height: layout.buttonHeight,
   },

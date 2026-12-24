@@ -44,6 +44,10 @@ export function mapUser(user: User, counts?: {
     placesVisited: counts?.placesVisited ?? 0,
     averageRating: counts?.averageRating ?? 0,
     favoriteCuisines: counts?.favoriteCuisines ?? [],
+    // Escolhidas em Editar perfil (chaves das categorias do app).
+    preferredCuisines: user.favoriteCuisines ?? [],
+    instagram: user.instagram ?? undefined,
+    tiktok: user.tiktok ?? undefined,
     favoritePlaces: counts?.favoritePlaces ?? [],
     joinedAt: user.createdAt.toISOString().slice(0, 10),
   };
@@ -124,7 +128,15 @@ export function mapReview(review: ReviewWithRelations): Record<string, unknown> 
   };
 }
 
-type ListWithPlaces = List & { places?: ListPlace[] };
+type ListWithPlaces = List & {
+  places?: (ListPlace & {
+    place?: { coverImageUrl: string | null; coverImageType: string } | null;
+  })[];
+  _count?: { savedBy?: number };
+};
+
+/** Quantas capas a colagem do card de lista usa. */
+const COLLAGE_SIZE = 3;
 
 export function mapList(
   list: ListWithPlaces,
@@ -146,6 +158,17 @@ export function mapList(
     coverImage: list.coverImageUrl ?? undefined,
     likes: list.likesCount,
     likedByMe: likedByMe ?? false,
+    // Dica de cada lugar ("Peça a mesa da varanda."), por placeId.
+    notes: Object.fromEntries(ordered.filter((lp) => !!lp.note).map((lp) => [lp.placeId, lp.note as string])),
+    // Quantas pessoas salvaram a lista ("[n] salvos" nos cards).
+    savesCount: list._count?.savedBy ?? 0,
+    // Capas próprias dos primeiros lugares, para a colagem do card. Só capa
+    // da noma (nunca fallback): foto de terceiro não vai para card de lista.
+    coverPhotos: ordered
+      .map((lp) => lp.place)
+      .filter((p): p is NonNullable<typeof p> => !!p?.coverImageUrl && p.coverImageType !== 'fallback')
+      .slice(0, COLLAGE_SIZE)
+      .map((p) => p.coverImageUrl as string),
     createdAt: list.createdAt.toISOString().slice(0, 10),
     updatedAt: list.updatedAt.toISOString().slice(0, 10),
   };

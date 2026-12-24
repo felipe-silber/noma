@@ -57,7 +57,18 @@ export interface ExternalSuggestion {
   placeId?: string;
 }
 
+/** Card de "Destaques da semana". */
+export interface PlaceHighlight {
+  badge: 'top_week' | 'new' | 'trending';
+  badgeLabel: string;
+  place: Place;
+}
+
 export const placesService = {
+  highlights(): Promise<PlaceHighlight[]> {
+    return apiClient.get('/places/highlights');
+  },
+
   list(query: PlaceListQuery = {}): Promise<Paginated<Place>> {
     return apiClient.get('/places', query as Record<string, string | number | boolean>);
   },

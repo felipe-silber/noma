@@ -1,112 +1,105 @@
+/**
+ * Criar-Avaliacao: lugar (Trocar → Criar-Buscar-Lugar), nota geral e notas
+ * de Comida / Serviço / Ambiente por estrelas (toque), quando foi, preço por
+ * pessoa, com quem foi (→ Criar-Marcar-Amigos), fotos, texto e link do
+ * TikTok. Não existe rascunho: fechar descarta.
+ */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  Alert,
-  Image,
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
-import { UploadError, uploadImages } from '@/firebase/storage';
-import { useToast } from '@/store/ToastContext';
 import { router, useLocalSearchParams } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import {
-  layout,
-  radius,
-  spacing,
-  styled,
-  theme,
-  typography,
-} from '@/design-system';
-import { Avatar } from '@/components/Avatar';
-import { CompanionPicker } from '@/components/CompanionPicker';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DateWheelPicker, formatVisitDate } from '@/components/DateWheelPicker';
-import { NomaIconButton } from '@/design-system';
-import { RatingInput } from '@/components/RatingInput';
-import { useApp } from '@/store/AppContext';
-import { getPlaceById, places as seedPlaces } from '@/data/places';
-import { getReviewById } from '@/data/reviews';
-import { AmenityId, Companion } from '@/types';
-import { amenities as amenityCatalog } from '@/data/amenities';
+import { PlaceImage } from '@/components/RestaurantImage';
 import { placesService, reviewsService } from '@/api';
 import { useApiData } from '@/api/useApiData';
+import { getPlaceById } from '@/data/places';
+import { getReviewById } from '@/data/reviews';
+import { UploadError, uploadImages } from '@/firebase/storage';
+import { TagFriendsSheet } from '@/features/review/TagFriendsSheet';
+import { useApp } from '@/store/AppContext';
+import { clearPickedPlaces, usePickedPlaces } from '@/store/placePicker';
+import { useToast } from '@/store/ToastContext';
+import type { Companion, Place } from '@/types';
+import { cuisineLabel } from '@/utils/format';
+import { useKeyboardInset } from '@/utils/useKeyboardInset';
+import { colors, fonts, radius, shadow } from '@/theme';
 import {
-  CalendarIcon,
-  CameraIcon,
-  CloseIcon,
-  ClocheIcon,
-  EditIcon,
-  ForkKnifeIcon,
-  SofaIcon,
-} from '@/components/icons/Icons';
-import { PlaceImage } from '@/components/RestaurantImage';
-import { bandForValue, categoryLabel, cuisineLabel } from '@/utils/format';
+  Avatar,
+  Field,
+  Glass,
+  Icon,
+  Label,
+  PrimaryButton,
+  RoundButton,
+  Sheet,
+  StarInput,
+  formatScore,
+} from '@/ui';
 
-/** Teto do texto da review — o contador do topo do card usa o mesmo número. */
-/** Mesma regra do backend: lista de permissão, não de bloqueio. */
 const TIKTOK_URL = /^https:\/\/([a-z0-9-]+\.)?(tiktok\.com|vm\.tiktok\.com)\//i;
-
 const MAX_TEXT = 1000;
+const MAX_PHOTOS = 10;
+const HERO = 250;
 
-/** "Ontem, 24 de outubro" — a forma que o layout usa para a data da visita. */
-function friendlyDate(date: Date): string {
+const WORD = (n: number) =>
+  n >= 5 ? 'Perfeito' : n >= 4.5 ? 'Excelente' : n >= 4 ? 'Muito bom' : n >= 3.5 ? 'Bom' : n >= 3 ? 'Ok' : n >= 2 ? 'Fraco' : n > 0 ? 'Ruim' : '';
+
+function dateLabel(date: Date): string {
   const today = new Date();
-  const days = Math.round(
-    (new Date(today.toDateString()).getTime() - new Date(date.toDateString()).getTime()) / 86_400_000,
-  );
-  const long = date.toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' });
-  if (days === 0) return `Hoje, ${long}`;
-  if (days === 1) return `Ontem, ${long}`;
-  return long.charAt(0).toUpperCase() + long.slice(1);
+  const days = Math.round((new Date(today.toDateString()).getTime() - new Date(date.toDateString()).getTime()) / 86_400_000);
+  const short = date.toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' }).replace('.', '');
+  if (days === 0) return `Hoje, ${short}`;
+  if (days === 1) return `Ontem, ${short}`;
+  return short;
 }
 
-/** Limite de fotos por avaliação. */
-const MAX_PHOTOS = 10;
-
 export default function NewReviewScreen() {
+  const insets = useSafeAreaInsets();
+  const kb = useKeyboardInset();
+  const toast = useToast();
   const params = useLocalSearchParams<{ placeId?: string; reviewId?: string }>();
   const reviewId = params.reviewId ?? '';
   const isEditing = reviewId.length > 0;
   const { addReview, reviews, user } = useApp();
-  const { data: places } = useApiData(
-    () => placesService.list({ limit: 20 }).then((r) => r.data),
-    seedPlaces,
-  );
+
   const [placeId, setPlaceId] = useState(params.placeId ?? '');
   const [overall, setOverall] = useState(0);
   const [food, setFood] = useState(0);
   const [service, setService] = useState(0);
   const [atmosphere, setAtmosphere] = useState(0);
-  const [price, setPrice] = useState(0);
+  const [price, setPrice] = useState('');
   const [text, setText] = useState('');
-  const [tiktokUrl, setTiktokUrl] = useState('');
+  const [tiktok, setTiktok] = useState('');
   const [photos, setPhotos] = useState<string[]>([]);
-  const [companionsState, setCompanionsState] = useState<Companion[]>([]);
-  const [amenities, setAmenities] = useState<AmenityId[]>([]);
-  const toggleAmenity = (id: AmenityId) =>
-    setAmenities((cur) => (cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id]));
-  const [visitDate, setVisitDate] = useState<Date>(new Date());
-  const [showDatePicker, setShowDatePicker] = useState(false);
+  const [companions, setCompanions] = useState<Companion[]>([]);
+  const [visitDate, setVisitDate] = useState(new Date());
+  const [dateOpen, setDateOpen] = useState(false);
+  const [friendsOpen, setFriendsOpen] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [uploading, setUploading] = useState<string | null>(null);
 
-  // ---- edição: carrega o review e preenche o formulário uma única vez ----
-  const localReview = useMemo(
+  // "Trocar" devolve o lugar escolhido pela ponte do seletor.
+  const picked = usePickedPlaces();
+  useEffect(() => clearPickedPlaces(), []);
+  useEffect(() => {
+    if (picked.length === 0) return;
+    setPlaceId(picked[picked.length - 1]);
+    clearPickedPlaces();
+  }, [picked]);
+
+  // Edição: preenche com a avaliação existente (comodidades são mantidas).
+  const local = useMemo(
     () => (isEditing ? reviews.find((r) => r.id === reviewId) ?? getReviewById(reviewId) : undefined),
     [isEditing, reviews, reviewId],
   );
   const { data: editing } = useApiData(
     () => (isEditing ? reviewsService.detail(reviewId) : Promise.resolve(undefined)),
-    localReview,
+    local,
     [reviewId],
   );
   const prefilled = useRef(false);
-
   useEffect(() => {
     if (!isEditing || !editing || prefilled.current) return;
     prefilled.current = true;
@@ -115,906 +108,430 @@ export default function NewReviewScreen() {
     setFood(editing.foodRating);
     setService(editing.serviceRating);
     setAtmosphere(editing.atmosphereRating);
-    setPrice(editing.pricePerPerson);
+    setPrice(editing.pricePerPerson > 0 ? String(editing.pricePerPerson) : '');
     setText(editing.reviewText ?? '');
-    setTiktokUrl(editing.tiktokUrl ?? '');
+    setTiktok(editing.tiktokUrl ?? '');
     setPhotos((editing.photos ?? []).map((p) => p.uri));
-    setCompanionsState(editing.companions ?? []);
-    setAmenities(editing.amenities ?? []);
-    const parsed = new Date(editing.visitDate);
-    if (!isNaN(parsed.getTime())) setVisitDate(parsed);
+    setCompanions(editing.companions ?? []);
+    const d = new Date(editing.visitDate);
+    if (!isNaN(d.getTime())) setVisitDate(d);
   }, [isEditing, editing]);
 
-  // O catálogo em memória só conhece os lugares que alguma tela registrou (a
-  // busca, por exemplo); vindo da página do lugar ele pode não estar lá, então
-  // busca o lugar no backend quando o lookup local falha.
-  const cachedPlace = useMemo(
-    () => getPlaceById(placeId) ?? places.find((p) => p.id === placeId),
-    [placeId, places],
-  );
-  const { data: fetchedPlace } = useApiData(
-    () => (placeId && !cachedPlace ? placesService.detail(placeId) : Promise.resolve(undefined)),
+  const cached = getPlaceById(placeId);
+  const { data: fetched } = useApiData<Place | undefined>(
+    () => (placeId && !cached ? placesService.detail(placeId) : Promise.resolve(undefined)),
     undefined,
-    [placeId, !!cachedPlace],
+    [placeId, !!cached],
   );
-  const place = cachedPlace ?? (fetchedPlace?.id === placeId ? fetchedPlace : undefined);
-  // Só as notas são obrigatórias (o lugar é implícito: sem ele não há review).
-  const canSubmit =
-    overall > 0 &&
-    food > 0 &&
-    service > 0 &&
-    atmosphere > 0 &&
-    !!place;
+  const place = cached ?? (fetched?.id === placeId ? fetched : undefined);
 
-  // Como a foto de perfil e a capa de lista, guarda o URI local escolhido.
+  const trimmedTiktok = tiktok.trim();
+  const tiktokError = trimmedTiktok && !TIKTOK_URL.test(trimmedTiktok) ? 'Cole um link de vídeo do TikTok.' : null;
+  const priceValue = Math.max(0, Math.round(Number(price.replace(/\D/g, '')) || 0));
+  const canSubmit = overall > 0 && food > 0 && service > 0 && atmosphere > 0 && !!place && !tiktokError;
+
+  const pickPlace = () => router.push({ pathname: '/review/search', params: { mode: 'select' } });
+
   const appendPhotos = (assets: ImagePicker.ImagePickerAsset[]) =>
     setPhotos((cur) => [...cur, ...assets.map((a) => a.uri)].slice(0, MAX_PHOTOS));
 
-  const pickFromLibrary = async () => {
-    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!perm.granted) {
-      Alert.alert('Permissão necessária', 'Permita o acesso à galeria para escolher fotos.');
-      return;
-    }
-    const res = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      allowsMultipleSelection: true,
-      selectionLimit: MAX_PHOTOS - photos.length,
-      quality: 0.8,
-    });
-    if (!res.canceled) appendPhotos(res.assets);
-  };
-
-  const takePhoto = async () => {
-    const perm = await ImagePicker.requestCameraPermissionsAsync();
-    if (!perm.granted) {
-      Alert.alert('Permissão necessária', 'Permita o acesso à câmera para tirar uma foto.');
-      return;
-    }
-    const res = await ImagePicker.launchCameraAsync({ quality: 0.8 });
-    if (!res.canceled) appendPhotos(res.assets);
-  };
-
   const addPhoto = () =>
     Alert.alert('Adicionar fotos', undefined, [
-      { text: 'Escolher da galeria', onPress: pickFromLibrary },
-      { text: 'Tirar foto', onPress: takePhoto },
+      {
+        text: 'Escolher da galeria',
+        onPress: async () => {
+          const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+          if (!perm.granted) return Alert.alert('Permissão necessária', 'Permita o acesso à galeria para escolher fotos.');
+          const res = await ImagePicker.launchImageLibraryAsync({
+            mediaTypes: ['images'],
+            allowsMultipleSelection: true,
+            selectionLimit: MAX_PHOTOS - photos.length,
+            quality: 0.8,
+          });
+          if (!res.canceled) appendPhotos(res.assets);
+        },
+      },
+      {
+        text: 'Tirar foto',
+        onPress: async () => {
+          const perm = await ImagePicker.requestCameraPermissionsAsync();
+          if (!perm.granted) return Alert.alert('Permissão necessária', 'Permita o acesso à câmera para tirar uma foto.');
+          const res = await ImagePicker.launchCameraAsync({ quality: 0.8 });
+          if (!res.canceled) appendPhotos(res.assets);
+        },
+      },
       { text: 'Cancelar', style: 'cancel' },
     ]);
 
-  const removePhoto = (index: number) =>
-    setPhotos((cur) => cur.filter((_, i) => i !== index));
-
-  const toast = useToast();
-  const [submitting, setSubmitting] = useState(false);
-  /** "2 de 3" enquanto as fotos sobem — o passo mais lento do envio. */
-  const [uploading, setUploading] = useState<string | null>(null);
+  const close = () => {
+    const dirty = overall > 0 || text.trim() || photos.length > 0;
+    if (!dirty || isEditing) return router.back();
+    // Sem rascunho: fechar descarta, e o app avisa antes.
+    Alert.alert('Descartar avaliação?', 'O noma não guarda rascunhos — o que você preencheu será perdido.', [
+      { text: 'Continuar', style: 'cancel' },
+      { text: 'Descartar', style: 'destructive', onPress: () => router.back() },
+    ]);
+  };
 
   const submit = async () => {
-    if (!canSubmit || !place || submitting || tiktokError) return;
+    if (!place) return pickPlace();
+    if (!canSubmit || submitting) {
+      if (!overall || !food || !service || !atmosphere) toast.showError('Dê a nota geral e as três notas detalhadas.');
+      return;
+    }
     setSubmitting(true);
     try {
-      /*
-       * As fotos sobem ANTES de a review ser gravada.
-       *
-       * O que o picker devolve é um caminho local — só existe neste aparelho.
-       * Gravar isso como foto da review era o que fazia a imagem não aparecer
-       * para mais ninguém. Aqui ela vai para o Firebase Storage e o que segue
-       * para o backend é a URL pública.
-       *
-       * Se o envio falhar, a review não é criada: melhor o formulário
-       * continuar aberto com tudo preenchido do que gravar uma avaliação sem
-       * as fotos que a pessoa escolheu.
-       */
-      let photoUrls = photos;
-      if (photos.length > 0) {
-        photoUrls = await uploadImages(photos, 'reviews', (done, total) =>
+      let urls = photos;
+      const pending = photos.filter((p) => !/^https?:/.test(p));
+      if (pending.length > 0) {
+        const uploaded = await uploadImages(pending, 'reviews', (done, total) =>
           setUploading(total > 1 ? `Enviando foto ${done} de ${total}…` : 'Enviando foto…'),
         );
+        let k = 0;
+        urls = photos.map((p) => (/^https?:/.test(p) ? p : uploaded[k++]));
         setUploading(null);
       }
-
+      const base = {
+        overallRating: overall,
+        foodRating: food,
+        serviceRating: service,
+        atmosphereRating: atmosphere,
+        pricePerPerson: priceValue,
+        reviewText: text.trim(),
+        companions,
+        visitDate: formatVisitDate(visitDate),
+      };
       if (isEditing) {
         await reviewsService.update(reviewId, {
-          overallRating: overall,
-          foodRating: food,
-          serviceRating: service,
-          atmosphereRating: atmosphere,
-          pricePerPerson: price,
-          reviewText: text,
-          companions: companionsState,
-          amenities,
-          photos: photoUrls,
-          // String vazia é o sinal de "remova o vídeo" (ver o DTO).
+          ...base,
+          amenities: editing?.amenities ?? [],
+          photos: urls,
           tiktokUrl: trimmedTiktok,
-          visitDate: formatVisitDate(visitDate),
         });
         router.back();
         return;
       }
       await addReview({
+        ...base,
         placeId: place.id,
         userId: user.id,
-        overallRating: overall,
-        foodRating: food,
-        serviceRating: service,
-        atmosphereRating: atmosphere,
-        pricePerPerson: price,
-        reviewText: text,
-        companions: companionsState,
-        amenities,
-        photos: photoUrls.map((uri) => ({ uri })),
+        amenities: [],
+        photos: urls.map((uri) => ({ uri })),
         tiktokUrl: trimmedTiktok || undefined,
-        visitDate: formatVisitDate(visitDate),
       });
       router.back();
-    } catch (error) {
-      // Falha de envio de foto é nossa de avisar; o resto o store já avisou.
-      if (error instanceof UploadError) toast.showError(error.message);
+    } catch (e) {
+      if (e instanceof UploadError) toast.showError(e.message);
     } finally {
       setUploading(null);
       setSubmitting(false);
     }
   };
 
-  /*
-   * Validação do link, espelhando a do backend.
-   *
-   * Checar aqui não substitui o servidor — é ele que decide. Mas descobrir
-   * que o link é inválido só depois de tocar em "Publicar", com o
-   * formulário todo preenchido, é o pior momento possível.
-   */
-  const trimmedTiktok = tiktokUrl.trim();
-  const tiktokError =
-    trimmedTiktok.length > 0 && !TIKTOK_URL.test(trimmedTiktok)
-      ? 'Cole um link de vídeo do TikTok.'
-      : null;
-
-  const band = price > 0 ? bandForValue(price) : null;
+  const sub = place
+    ? [place.neighborhood || null, place.cuisine?.[0] ? cuisineLabel(place.cuisine[0]) : null].filter(Boolean).join(' · ')
+    : '';
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
-      {/* Fechar, não voltar: o formulário é uma tarefa que se abandona. */}
-      <View style={styles.topBar}>
-        <NomaIconButton
-          variant="glass"
-          icon={(c, s) => <CloseIcon size={s} color={c} />}
-          onPress={() => router.back()}
-          accessibilityLabel="Fechar"
-        />
-        <Text style={styles.topTitle} numberOfLines={1}>
-          {isEditing ? 'Editar Avaliação' : 'Nova Avaliação'}
-        </Text>
-        {/* Espelha a largura do X para o título ficar mesmo no centro. */}
-        <View style={styles.topSpacer} />
-      </View>
-
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={{ flex: 1 }}
+    <View style={styles.screen}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ paddingBottom: insets.bottom + 120 + kb }}
       >
-        <ScrollView
-          contentContainerStyle={styles.scroll}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
-        >
-          {/* ---------------- lugar ---------------- */}
-          {!params.placeId && !isEditing && (
-            <View style={styles.card}>
-              <Text style={[styles.cardTitle, styles.cardTitleSpaced]}>Lugar</Text>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={{ gap: spacing.sm, paddingTop: spacing.sm }}
-              >
-                {places.slice(0, 8).map((p) => (
-                  <Pressable
-                    key={p.id}
-                    onPress={() => setPlaceId(p.id)}
-                    style={[styles.placeOption, placeId === p.id && styles.placeOptionActive]}
-                  >
-                    <Text
-                      style={[
-                        styles.placeOptionText,
-                        placeId === p.id && styles.placeOptionTextActive,
-                      ]}
-                    >
-                      {p.name}
-                    </Text>
-                  </Pressable>
-                ))}
-              </ScrollView>
-            </View>
+        {/* Lugar */}
+        <View style={{ height: HERO + insets.top * 0.3 }}>
+          {place ? (
+            <PlaceImage place={place} borderRadius={0} style={StyleSheet.absoluteFill} />
+          ) : (
+            <View style={[StyleSheet.absoluteFill, styles.heroEmpty]} />
           )}
-
-          {place && (
-            <View style={[styles.card, styles.placeCard]}>
-              <PlaceImage place={place} style={styles.placeCardImage} borderRadius={12} />
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={styles.placeCardName} numberOfLines={1}>{place.name}</Text>
-                <Text style={styles.placeCardMeta} numberOfLines={1}>
-                  {cuisineLabel(place.cuisine[0]) || categoryLabel(place.category)} •{' '}
-                  {place.neighborhood}, {place.city}
+          <Pressable onPress={pickPlace} accessibilityRole="button" accessibilityLabel={place ? `Trocar lugar: ${place.name}` : 'Escolher lugar'} style={styles.placeCardWrap}>
+            <Glass variant="clear" radius={26} style={styles.placeCard}>
+              <View style={styles.flex1}>
+                <Text style={styles.placeName} numberOfLines={1}>
+                  {place?.name ?? 'Escolha o lugar'}
                 </Text>
+                {sub ? <Text style={styles.placeSub}>{sub}</Text> : null}
               </View>
+              <Text style={styles.swap}>{place ? 'Trocar' : 'Escolher'}</Text>
+            </Glass>
+          </Pressable>
+        </View>
+
+        <View style={styles.body}>
+          {/* Nota geral */}
+          <View style={styles.block}>
+            <Label>Nota geral</Label>
+            <Glass variant="light" radius={28} style={styles.overall}>
+              <View style={styles.overallTop}>
+                <View style={styles.overallScore}>
+                  <Text style={styles.big}>{overall > 0 ? formatScore(overall) : '–'}</Text>
+                  <Text style={styles.outOf}>/5</Text>
+                </View>
+                {overall > 0 ? (
+                  <View style={styles.wordPill}>
+                    <Text style={styles.wordText}>{WORD(overall)}</Text>
+                  </View>
+                ) : null}
+              </View>
+              <StarInput value={overall} onChange={setOverall} size={44} accessibilityLabel="Nota geral" />
+              <Text style={styles.hint}>Toque ou deslize o dedo nas estrelas. A metade esquerda vale meia nota.</Text>
+            </Glass>
+          </View>
+
+          {/* Notas detalhadas */}
+          <View style={styles.block}>
+            <Label>Notas detalhadas</Label>
+            <Glass variant="light" radius={28} style={styles.subs}>
+              {(
+                [
+                  ['Comida', food, setFood],
+                  ['Serviço', service, setService],
+                  ['Ambiente', atmosphere, setAtmosphere],
+                ] as const
+              ).map(([label, v, set], i) => (
+                <View key={label} style={[styles.subRow, i > 0 && styles.divider]}>
+                  <Text style={styles.subLabel}>{label}</Text>
+                  <StarInput value={v} onChange={set} size={26} accessibilityLabel={label} style={styles.subStars} />
+                  <Text style={styles.subValue}>{v > 0 ? formatScore(v).replace(',0', '') : '–'}</Text>
+                </View>
+              ))}
+            </Glass>
+          </View>
+
+          {/* Quando foi / Por pessoa */}
+          <View style={styles.pair}>
+            <View style={[styles.flex1, styles.block]}>
+              <Label>Quando foi</Label>
+              <Pressable onPress={() => setDateOpen(true)} accessibilityRole="button" accessibilityLabel={`Data da visita: ${dateLabel(visitDate)}`}>
+                <View style={styles.fieldBox}>
+                  <Icon name="calendar" size={18} color={colors.ink} />
+                  <Text style={styles.fieldText}>{dateLabel(visitDate)}</Text>
+                </View>
+              </Pressable>
             </View>
-          )}
-
-          {/* ---------------- notas ---------------- */}
-          <View style={styles.card}>
-            <Text style={styles.overlineCenter}>Sua impressão geral</Text>
-            <View style={styles.overallStars}>
-              <RatingInput value={overall} onChange={setOverall} size={46} />
-            </View>
-
-            <View style={styles.cardDivider} />
-
-            <View style={{ gap: spacing.lg }}>
-              <SubRating
-                icon={ForkKnifeIcon}
-                label={'Comida &\nMenu'}
-                value={food}
-                onChange={setFood}
-              />
-              <SubRating
-                icon={ClocheIcon}
-                label={'Serviço &\nAtendimento'}
-                value={service}
-                onChange={setService}
-              />
-              <SubRating
-                icon={SofaIcon}
-                label={'Ambiente &\nClima'}
-                value={atmosphere}
-                onChange={setAtmosphere}
+            <View style={[styles.flex1, styles.block]}>
+              <Label>Por pessoa</Label>
+              <Field
+                prefix="R$"
+                placeholder="0,00"
+                keyboardType="number-pad"
+                value={price}
+                onChangeText={(t) => setPrice(t.replace(/\D/g, '').slice(0, 5))}
+                accessibilityLabel="Preço por pessoa"
               />
             </View>
           </View>
 
-          {/* ---------------- data ---------------- */}
-          <View style={styles.card}>
-            <View style={styles.dateRow}>
-              <View style={styles.dateIcon}>
-                <CalendarIcon size={18} color={theme.accent.ink} />
-              </View>
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text style={styles.overline}>Data da visita</Text>
-                <Text style={styles.dateValue} numberOfLines={2}>{friendlyDate(visitDate)}</Text>
-              </View>
-              <Pressable
-                onPress={() => setShowDatePicker(true)}
-                style={({ pressed }) => [styles.ghostBtn, { opacity: pressed ? 0.8 : 1 }]}
-              >
-                <Text style={styles.ghostBtnText}>Alterar data</Text>
+          {/* Com quem você foi */}
+          <View style={styles.block}>
+            <Label>Com quem você foi</Label>
+            <View style={styles.wrap}>
+              {companions.map((c) => (
+                <Glass key={c.id ?? c.name} variant="light" radius={20} style={styles.friendChip}>
+                  <Avatar name={c.name} size={28} />
+                  <Text style={styles.friendName} numberOfLines={1}>
+                    {c.name.split(' ')[0]}
+                  </Text>
+                  <Pressable
+                    onPress={() => setCompanions((cur) => cur.filter((x) => x !== c))}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Remover ${c.name}`}
+                  >
+                    <Icon name="close" size={14} color={colors.inkMuted} />
+                  </Pressable>
+                </Glass>
+              ))}
+              <Pressable onPress={() => setFriendsOpen(true)} accessibilityRole="button" style={({ pressed }) => [styles.tag, pressed && styles.pressed]}>
+                <Icon name="plus" size={16} color={colors.brand} strokeWidth={2.2} />
+                <Text style={styles.tagText}>Marcar amigos</Text>
               </Pressable>
             </View>
           </View>
 
-          {/* ---------------- companhia ---------------- */}
-          <View style={styles.card}>
-            <Text style={[styles.cardTitle, styles.cardTitleSpaced]}>Com quem você foi?</Text>
-            <CompanionPicker value={companionsState} onChange={setCompanionsState} />
-          </View>
-
-          {/* ---------------- preço ---------------- */}
-          <View style={styles.card}>
-            <View style={styles.cardHead}>
-              <Text style={styles.cardTitle}>Quanto gastou</Text>
-              <Text style={styles.cardHint}>Por pessoa</Text>
-            </View>
-
-            <View style={styles.priceInputWrap}>
-              <Text style={styles.currencyPrefix}>R$</Text>
-              <TextInput
-                value={price > 0 ? String(price) : ''}
-                onChangeText={(t) => setPrice(Number(t.replace(/[^0-9]/g, '') || 0))}
-                keyboardType="numeric"
-                placeholder="0"
-                placeholderTextColor={theme.text.muted}
-                style={styles.priceInput}
-              />
-              <Text style={styles.priceUnit}>/ pessoa</Text>
-              {!!band && <Text style={styles.priceBand}>{band.label}</Text>}
-            </View>
-          </View>
-
-          {/* ---------------- texto ---------------- */}
-          <View style={styles.card}>
-            <View style={styles.cardHead}>
-              <Text style={styles.cardTitle}>Sua Avaliação</Text>
-              <Text style={styles.cardHint}>
-                {text.length} / {MAX_TEXT}
-              </Text>
-            </View>
-            <TextInput
-              multiline
-              value={text}
-              onChangeText={(t) => setText(t.slice(0, MAX_TEXT))}
-              placeholder="Conte como foi. O que comeu, o ambiente, o serviço…"
-              placeholderTextColor={theme.text.muted}
-              style={styles.textArea}
-            />
-          </View>
-
-          {/* ---------------- vídeo ---------------- */}
-          <View style={styles.card}>
-            <View style={styles.cardHead}>
-              <Text style={styles.cardTitle}>Vídeo no TikTok</Text>
-              <Text style={styles.cardHint}>opcional</Text>
-            </View>
-            <TextInput
-              value={tiktokUrl}
-              onChangeText={setTiktokUrl}
-              placeholder="https://www.tiktok.com/@voce/video/..."
-              placeholderTextColor={theme.text.muted}
-              keyboardType="url"
-              autoCapitalize="none"
-              autoCorrect={false}
-              style={[styles.linkInput, !!tiktokError && styles.linkInputError]}
-            />
-            <Text style={tiktokError ? styles.linkError : styles.linkHint}>
-              {tiktokError ?? 'Cole o link do vídeo. Ele abre no TikTok a partir da avaliação.'}
-            </Text>
-          </View>
-
-          {/* ---------------- fotos ---------------- */}
-          <View style={styles.card}>
-            <View style={styles.cardHead}>
-              <Text style={styles.cardTitle}>Fotos da Experiência</Text>
-              <Text style={styles.cardHint}>
-                {photos.length} {photos.length === 1 ? 'adicionada' : 'adicionadas'}
-              </Text>
-            </View>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.photosRow}
-            >
-              {photos.length < MAX_PHOTOS && (
-                <Pressable
-                  onPress={addPhoto}
-                  style={({ pressed }) => [styles.addPhoto, { opacity: pressed ? 0.7 : 1 }]}
-                >
-                  <CameraIcon size={20} color={theme.accent.ink} />
-                  <Text style={styles.addPhotoText}>Adicionar</Text>
+          {/* Fotos */}
+          <View style={styles.block}>
+            <Label>Fotos</Label>
+            <View style={styles.photos}>
+              {photos.length < MAX_PHOTOS ? (
+                <Pressable onPress={addPhoto} accessibilityRole="button" accessibilityLabel="Adicionar fotos" style={styles.photoCell}>
+                  <View style={[styles.photoAdd]}>
+                    <Icon name="camera" size={22} color={colors.brand} />
+                    <Text style={styles.photoAddText}>Adicionar</Text>
+                  </View>
                 </Pressable>
-              )}
+              ) : null}
               {photos.map((uri, i) => (
-                <View key={`${uri}-${i}`} style={styles.photo}>
-                  <Image source={{ uri }} style={styles.photoImg} />
-                  <Pressable onPress={() => removePhoto(i)} hitSlop={8} style={styles.photoRemove}>
-                    <CloseIcon size={11} color={theme.text.onAccent} />
+                <View key={`${uri}-${i}`} style={styles.photoCell}>
+                  <Image source={{ uri }} style={styles.photo} contentFit="cover" />
+                  <Pressable
+                    onPress={() => setPhotos((cur) => cur.filter((_, k) => k !== i))}
+                    style={styles.photoRemove}
+                    hitSlop={6}
+                    accessibilityRole="button"
+                    accessibilityLabel="Remover foto"
+                  >
+                    <Glass variant="dark" radius={13} style={styles.photoRemoveInner}>
+                      <Icon name="close" size={12} color={colors.white} strokeWidth={2.6} />
+                    </Glass>
                   </Pressable>
                 </View>
               ))}
-            </ScrollView>
-          </View>
-
-          {/* ---------------- comodidades ---------------- */}
-          {/* Alimenta as comodidades do lugar — as fontes abertas não trazem isso. */}
-          <View style={styles.card}>
-            <Text style={[styles.cardTitle, styles.cardTitleSpaced]}>O que tinha por lá?</Text>
-            <View style={styles.amenityChips}>
-              {amenityCatalog.map(({ id, short, icon: Icon }) => {
-                const active = amenities.includes(id);
-                return (
-                  <Pressable
-                    key={id}
-                    onPress={() => toggleAmenity(id)}
-                    style={[styles.amenityChip, active && styles.amenityChipActive]}
-                  >
-                    <Icon size={14} color={active ? theme.text.onAccent : theme.accent.ink} />
-                    <Text style={[styles.amenityChipText, active && styles.amenityChipTextActive]}>
-                      {short}
-                    </Text>
-                  </Pressable>
-                );
-              })}
             </View>
           </View>
 
-          <View style={{ height: spacing['3xl'] }} />
-        </ScrollView>
-
-        {/* ---------------- publicar ---------------- */}
-        <View style={styles.bottomBar}>
-          <Pressable
-            onPress={submit}
-            disabled={!canSubmit || submitting}
-            style={({ pressed }) => [
-              styles.publishBtn,
-              { opacity: !canSubmit || submitting ? 0.45 : pressed ? 0.88 : 1 },
-            ]}
-          >
-            <EditIcon size={18} color={theme.text.onAccent} />
-            <Text style={styles.publishText}>
-              {uploading ?? (submitting ? 'Enviando…' : isEditing ? 'Salvar alterações' : 'Publicar')}
-            </Text>
-          </Pressable>
-        </View>
-      </KeyboardAvoidingView>
-      <Modal
-        visible={showDatePicker}
-        animationType="slide"
-        transparent
-        onRequestClose={() => setShowDatePicker(false)}
-      >
-        <View style={styles.dateBackdrop}>
-          {/* O toque para fechar vive numa camada atrás da folha. Antes a folha
-              era um Pressable e disputava o gesto com as colunas do seletor,
-              que por isso não rolavam. */}
-          <Pressable
-            style={StyleSheet.absoluteFill}
-            onPress={() => setShowDatePicker(false)}
-            accessibilityLabel="Fechar seletor de data"
+          {/* Texto */}
+          <Field
+            label="Sua avaliação"
+            capsLabel
+            placeholder="Conte como foi: o que você pediu, o clima do lugar e se voltaria."
+            value={text}
+            onChangeText={setText}
+            maxLength={MAX_TEXT}
+            counter
+            multilineHeight={180}
           />
-          <View style={styles.dateSheet}>
-            <View style={styles.dateHandle} />
-            <View style={styles.dateSheetHead}>
-              <Text style={styles.dateSheetTitle}>Data da visita</Text>
-              <Pressable onPress={() => setShowDatePicker(false)} hitSlop={10}>
-                <Text style={styles.dateSheetDone}>Pronto</Text>
-              </Pressable>
+
+          {/* TikTok */}
+          <View style={styles.block}>
+            <View style={styles.labelRow}>
+              <Label>Vídeo no TikTok</Label>
+              <Text style={styles.optional}>(opcional)</Text>
             </View>
-            <DateWheelPicker value={visitDate} onChange={setVisitDate} />
+            <Field
+              icon="link"
+              placeholder="Cole o link do vídeo"
+              value={tiktok}
+              onChangeText={setTiktok}
+              autoCapitalize="none"
+              autoCorrect={false}
+              keyboardType="url"
+              error={tiktokError}
+            />
           </View>
         </View>
-      </Modal>
-    </SafeAreaView>
-  );
-}
+      </ScrollView>
 
-/** Uma sub-nota: ícone, rótulo em duas linhas e as estrelas. */
-function SubRating({
-  icon: Icon,
-  label,
-  value,
-  onChange,
-}: {
-  icon: React.ComponentType<{ size?: number; color?: string }>;
-  label: string;
-  value: number;
-  onChange: (v: number) => void;
-}) {
-  return (
-    <View style={styles.subRow}>
-      <Icon size={18} color={theme.accent.ink} />
-      <Text style={styles.subLabel}>{label}</Text>
-      <View style={{ flex: 1 }} />
-      <RatingInput value={value} onChange={onChange} size={36} />
+      {/* Topo */}
+      <View style={[styles.top, { paddingTop: insets.top + 12 }]} pointerEvents="box-none">
+        <RoundButton icon="close" variant="clear" accessibilityLabel="Fechar" onPress={close} />
+        <Glass variant="clear" radius={18} style={styles.titlePill}>
+          <Text style={styles.titlePillText}>{isEditing ? 'Editar avaliação' : 'Nova avaliação'}</Text>
+        </Glass>
+        <View style={styles.topSpacer} />
+      </View>
+
+      <Glass variant="light" radius={32} style={[styles.bar, { bottom: Math.max(insets.bottom - 10, 14) + kb }]}>
+        <PrimaryButton
+          label={uploading ?? (isEditing ? 'Salvar alterações' : 'Publicar avaliação')}
+          height={52}
+          loading={submitting && !uploading}
+          disabled={!canSubmit && !!place}
+          onPress={submit}
+        />
+      </Glass>
+
+      <Sheet visible={dateOpen} onClose={() => setDateOpen(false)} accessibilityLabel="Quando foi">
+        <View style={styles.dateSheet}>
+          <Text style={styles.dateTitle}>Quando você foi?</Text>
+          <DateWheelPicker value={visitDate} onChange={setVisitDate} />
+          <PrimaryButton label="Pronto" onPress={() => setDateOpen(false)} />
+        </View>
+      </Sheet>
+
+      <TagFriendsSheet visible={friendsOpen} onClose={() => setFriendsOpen(false)} value={companions} onChange={setCompanions} />
     </View>
   );
 }
 
-const styles = styled((t) => ({
-  topSpacer: {
-    width: 28,
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.cream },
+  flex1: { flex: 1 },
+  pressed: { opacity: 0.75 },
+  heroEmpty: { backgroundColor: colors.brandLight },
+  placeCardWrap: { position: 'absolute', left: 16, right: 16, bottom: 44 },
+  placeCard: { minHeight: 62, paddingHorizontal: 18, paddingVertical: 12, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  placeName: { fontFamily: fonts.heading, fontSize: 20, color: colors.white },
+  placeSub: { marginTop: 2, fontFamily: fonts.body, fontSize: 12, color: colors.onPhotoMuted },
+  swap: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.white },
+  body: {
+    marginTop: -28,
+    borderTopLeftRadius: radius.sheet,
+    borderTopRightRadius: radius.sheet,
+    backgroundColor: colors.cream,
+    paddingTop: 30,
+    paddingHorizontal: 20,
+    gap: 26,
   },
-  // Folha de data: sobe de baixo e ocupa pouco mais de um terço da tela.
-  dateBackdrop: {
-    flex: 1,
-    justifyContent: 'flex-end',
-    backgroundColor: t.overlay.scrim,
-  },
-  dateSheet: {
-    height: '38%',
-    minHeight: 300,
-    paddingHorizontal: spacing.xl,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.xl,
-    borderTopLeftRadius: 22,
-    borderTopRightRadius: 22,
-    backgroundColor: t.bg.canvas,
-  },
-  dateHandle: {
-    alignSelf: 'center',
-    width: 40,
-    height: 4,
-    borderRadius: 2,
-    marginBottom: spacing.md,
-    backgroundColor: t.border.strong,
-  },
-  dateSheetHead: {
+  block: { gap: 10 },
+  overall: { padding: 20, gap: 16 },
+  overallTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  overallScore: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
+  big: { fontFamily: fonts.heading, fontSize: 48, lineHeight: 52, color: colors.brand, letterSpacing: -1 },
+  outOf: { fontFamily: fonts.heading, fontSize: 20, color: colors.inkMuted },
+  wordPill: { borderRadius: 99, backgroundColor: colors.brandTint, paddingHorizontal: 12, paddingVertical: 6 },
+  wordText: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.brand },
+  hint: { fontFamily: fonts.body, fontSize: 12, color: colors.inkMuted },
+  subs: { paddingHorizontal: 18 },
+  subRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 16, gap: 12 },
+  divider: { borderTopWidth: 1, borderTopColor: colors.divider },
+  subLabel: { width: 78, fontFamily: fonts.body, fontSize: 15, color: colors.inkSoft },
+  subStars: { flex: 1 },
+  subValue: { width: 30, textAlign: 'right', fontFamily: fonts.bodySemi, fontSize: 15, color: colors.ink },
+  pair: { flexDirection: 'row', gap: 12 },
+  fieldBox: {
+    height: 54,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: colors.cardGlass,
+    backgroundColor: colors.cardGlass,
+    paddingHorizontal: 16,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: spacing.sm,
+    gap: 10,
+    ...shadow({ color: colors.ink, opacity: 0.08, radius: 22, y: 8 }, 2),
   },
-  dateSheetTitle: {
-    ...typography.bodyLg,
-    fontSize: 17,
-    color: t.text.primary,
-  },
-  dateSheetDone: {
-    ...typography.bodyLg,
-    fontSize: 15,
-    color: t.accent.ink,
-  },
-
-  // A barra encostava nas margens: 12pt na lateral e 4pt no topo. Agora
-  // usa a margem de tela do §5 (20pt) e respiro vertical de verdade.
-  topBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    minHeight: 56,
-    paddingHorizontal: layout.screenPaddingH,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.md,
-    backgroundColor: t.bg.surface,
-    borderBottomWidth: 0.5,
-    borderBottomColor: t.border.subtle,
-  },
-  topIcon: {
-    width: 40,
+  fieldText: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.ink },
+  wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  friendChip: { height: 40, paddingLeft: 6, paddingRight: 12, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  friendName: { maxWidth: 110, fontFamily: fonts.bodySemi, fontSize: 14, color: colors.ink },
+  tag: {
     height: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-    // Compensa a caixa de 40pt para o ícone alinhar com a margem do texto
-    // abaixo, em vez de parecer recuado.
-    marginLeft: -10,
-  },
-  topTitle: {
-    flex: 1,
-    ...typography.bodyLg,
-    fontSize: 17,
-    lineHeight: 22,
-    color: t.accent.ink,
-    textAlign: 'center',
-  },
-  card: {
-    backgroundColor: t.bg.surface,
-    borderRadius: 16,
-    padding: spacing.lg,
-    marginBottom: spacing.md,
-  },
-  cardHead: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-    marginBottom: spacing.lg,
-  },
-  cardTitle: {
-    ...typography.bodyLg,
-    fontSize: 17,
-    color: t.text.primary,
-  },
-  cardTitleSpaced: {
-    marginBottom: spacing.lg,
-  },
-  cardHint: {
-    ...typography.caption,
-    color: t.text.muted,
-  },
-  cardDivider: {
-    height: 1,
-    marginVertical: spacing.lg,
-    backgroundColor: t.border.subtle,
-  },
-  overline: {
-    ...typography.micro,
-    fontSize: 10,
-    letterSpacing: 1,
-    color: t.text.secondary,
-  },
-  overlineCenter: {
-    ...typography.micro,
-    fontSize: 10,
-    letterSpacing: 1.2,
-    textAlign: 'center',
-    color: t.text.secondary,
-  },
-  overallStars: {
-    alignItems: 'center',
-    marginTop: spacing.lg,
-  },
-  subRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  subLabel: {
-    ...typography.bodyLg,
-    fontSize: 15,
-    fontWeight: '400',
-    color: t.text.primary,
-  },
-  dateRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-  },
-  dateIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: t.accent.subtle ?? t.bg.surfaceAlt,
-  },
-  dateValue: {
-    ...typography.bodyLg,
-    fontSize: 16,
-    fontWeight: '400',
-    color: t.text.primary,
-    marginTop: 2,
-  },
-  ghostBtn: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: 9,
-    borderRadius: 10,
-    backgroundColor: t.bg.surfaceAlt,
-  },
-  ghostBtnText: {
-    ...typography.body,
-    fontWeight: '400',
-    color: t.text.primary,
-  },
-  priceUnit: {
-    ...typography.body,
-    color: t.text.secondary,
-  },
-  priceBand: {
-    ...typography.caption,
-    color: t.text.muted,
-    marginLeft: 'auto',
-  },
-  bottomBar: {
-    paddingHorizontal: spacing.md,
-    paddingTop: spacing.md,
-    paddingBottom: spacing.lg,
-    backgroundColor: t.bg.surface,
-    borderTopWidth: 0.5,
-    borderTopColor: t.border.subtle,
-  },
-  container: {
-    flex: 1,
-    backgroundColor: t.bg.canvas,
-  },
-  scroll: {
-    paddingHorizontal: spacing.md,
-    paddingTop: spacing.md,
-  },
-  publishBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.sm,
-    paddingVertical: 16,
-    borderRadius: 14,
-    backgroundColor: t.accent.ink,
-  },
-  publishText: {
-    ...typography.bodyLg,
-    fontSize: 16,
-    fontWeight: '400',
-    color: t.text.onAccent,
-  },
-  userRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    marginBottom: spacing.lg,
-  },
-  userName: {
-    ...typography.h3,
-    color: t.text.primary,
-  },
-  placeCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.md,
-    backgroundColor: t.bg.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: t.border.subtle,
-    padding: spacing.md,
-    marginBottom: spacing.md,
-  },
-  placeCardInfo: {
-    flex: 1,
-  },
-  placeCardName: {
-    ...typography.h3,
-    color: t.text.primary,
-  },
-  placeCardMeta: {
-    ...typography.caption,
-    color: t.text.secondary,
-    marginTop: 2,
-  },
-  placeCardImage: {
-    width: 72,
-    height: 72,
-    borderRadius: radius.sm,
-    backgroundColor: t.bg.surfaceAlt,
-  },
-  section: {
-    marginTop: spacing.xl,
-  },
-  label: {
-    ...typography.micro,
-    color: t.text.muted,
-    marginBottom: spacing.sm,
-  },
-  amenityChips: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-  },
-  amenityChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: t.accent.ink,
-  },
-  amenityChipActive: {
-    backgroundColor: t.accent.ink,
-  },
-  amenityChipText: {
-    ...typography.body,
-    fontWeight: '400',
-    color: t.accent.ink,
-  },
-  amenityChipTextActive: {
-    color: t.text.onAccent,
-  },
-  ratingsBox: {
-    backgroundColor: t.bg.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: t.border.subtle,
-    padding: spacing.lg,
-    gap: spacing.md,
-  },
-  ratingDivider: {
-    height: 1,
-    backgroundColor: t.border.subtle,
-    marginVertical: 2,
-  },
-  linkInput: {
-    ...typography.bodyLg,
-    color: t.text.primary,
-    borderWidth: 1,
-    borderColor: t.border.subtle,
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md,
-    minHeight: 48,
-  },
-  linkInputError: {
-    borderColor: t.status.error,
-  },
-  linkHint: {
-    ...typography.caption,
-    color: t.text.muted,
-    marginTop: spacing.sm,
-  },
-  linkError: {
-    ...typography.caption,
-    color: t.status.error,
-    marginTop: spacing.sm,
-  },
-  textArea: {
-    ...typography.body,
-    color: t.text.primary,
-    minHeight: 140,
-    padding: spacing.md,
-    backgroundColor: t.bg.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: t.border.subtle,
-    textAlignVertical: 'top',
-  },
-  helpText: {
-    ...typography.caption,
-    color: t.text.muted,
-    marginTop: 4,
-    textAlign: 'right',
-  },
-  priceInputWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    backgroundColor: t.bg.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: t.border.subtle,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-  },
-  currencyPrefix: {
-    ...typography.body,
-    color: t.text.secondary,
-    fontWeight: '400',
-  },
-  priceInput: {
-    ...typography.body,
-    color: t.text.primary,
-    flex: 1,
-    minWidth: 0,
-    paddingVertical: 0,
-  },
-  dateTrigger: {
-    backgroundColor: t.bg.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: t.border.subtle,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.md,
-  },
-  dateTriggerText: {
-    ...typography.body,
-    color: t.text.primary,
-    fontWeight: '400',
-  },
-  photosRow: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-  },
-  photo: {
-    width: 88,
-    height: 88,
-    borderRadius: radius.sm,
-    overflow: 'hidden',
-    backgroundColor: t.bg.surfaceAlt,
-  },
-  photoImg: {
-    width: '100%',
-    height: '100%',
-  },
-  photoRemove: {
-    position: 'absolute',
-    top: 4,
-    right: 4,
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: t.overlay.scrim,
-  },
-  addPhoto: {
-    width: 88,
-    height: 88,
-    borderRadius: radius.sm,
-    borderWidth: 1,
+    paddingHorizontal: 14,
+    borderRadius: 20,
+    borderWidth: 1.5,
     borderStyle: 'dashed',
-    borderColor: t.accent.ink,
-    backgroundColor: t.accent.subtle,
+    borderColor: colors.dashed,
+    backgroundColor: colors.ghost,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  tagText: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.brand },
+  photos: { flexDirection: 'row', flexWrap: 'wrap', gap: 9 },
+  photoCell: { width: '31.6%', aspectRatio: 1 },
+  photoAdd: {
+    flex: 1,
+    borderRadius: radius.card,
+    backgroundColor: colors.white,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 4,
+    gap: 6,
+    ...shadow({ color: colors.ink, opacity: 0.08, radius: 18, y: 6 }, 2),
   },
-  addPhotoText: {
-    ...typography.caption,
-    color: t.accent.ink,
-    fontSize: 11,
-    fontWeight: '400',
-  },
-  placeOption: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: radius.md,
-    backgroundColor: t.bg.surface,
-    borderWidth: 1,
-    borderColor: t.border.subtle,
-  },
-  placeOptionActive: {
-    backgroundColor: t.text.primary,
-    borderColor: t.text.primary,
-  },
-  placeOptionText: {
-    ...typography.body,
-    color: t.text.primary,
-  },
-  placeOptionTextActive: {
-    color: t.bg.surface,
-  },
-}));
+  photoAddText: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.brand },
+  photo: { flex: 1, borderRadius: radius.card, backgroundColor: colors.photo },
+  photoRemove: { position: 'absolute', top: 6, right: 6 },
+  photoRemoveInner: { width: 26, height: 26, alignItems: 'center', justifyContent: 'center' },
+  labelRow: { flexDirection: 'row', alignItems: 'baseline', gap: 6 },
+  optional: { fontFamily: fonts.body, fontSize: 12, color: colors.inkMuted },
+  top: { position: 'absolute', left: 16, right: 16, top: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  topSpacer: { width: 44 },
+  titlePill: { height: 36, paddingHorizontal: 16, justifyContent: 'center' },
+  titlePillText: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.white },
+  bar: { position: 'absolute', left: 16, right: 16, height: 64, padding: 6, justifyContent: 'center' },
+  dateSheet: { padding: 20, gap: 16 },
+  dateTitle: { fontFamily: fonts.heading, fontSize: 22, color: colors.ink },
+});

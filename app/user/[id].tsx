@@ -1,25 +1,8 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import {
-  NomaIconButton,
-  layout,
-  spacing,
-  styled,
-  theme,
-} from '@/design-system';
-import { Button } from '@/components/Button';
-import { EmptyState } from '@/components/EmptyState';
-import { ProfileBody } from '@/components/ProfileBody';
-import { ScreenHeader } from '@/components/ScreenHeader';
-import { DotsIcon, UserIcon } from '@/components/icons/Icons';
-import { getUserById } from '@/data/users';
-import { getPlaceById } from '@/data/places';
-import { getListsByUser } from '@/data/lists';
-import { reviews as seedReviews } from '@/data/reviews';
-import { computeUserStats } from '@/data/stats';
-import { Achievement, Place, PlaceList, Review, User, UserStats } from '@/types';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ScreenLoader } from '@/components/ScreenLoader';
 import {
   achievementsService,
   favoritesService,
@@ -28,13 +11,22 @@ import {
   profileService,
   reviewsService,
 } from '@/api';
-import { useToast } from '@/store/ToastContext';
 import { useApiData } from '@/api/useApiData';
-import { ScreenLoader } from '@/components/ScreenLoader';
-import { useApp } from '@/store/AppContext';
+import { getListsByUser } from '@/data/lists';
+import { getPlaceById } from '@/data/places';
+import { reviews as seedReviews } from '@/data/reviews';
+import { runtimeFriends } from '@/data/runtime';
+import { computeUserStats } from '@/data/stats';
+import { getUserById } from '@/data/users';
+import { StaticTabBar } from '@/features/nav/StaticTabBar';
 import { showContentMenu } from '@/features/moderation/contentMenu';
+import { ProfileView } from '@/features/profile/ProfileView';
+import { useApp } from '@/store/AppContext';
+import { useToast } from '@/store/ToastContext';
+import type { Achievement, Place, PlaceList, Review, User, UserStats } from '@/types';
+import { colors } from '@/theme';
+import { EmptyState, TopBar } from '@/ui';
 
-/** Placeholder estável enquanto as conquistas do perfil carregam. */
 const NO_ACHIEVEMENTS: Achievement[] = [];
 
 /**
@@ -83,21 +75,18 @@ function summaryFromReviews(
 }
 
 export default function UserProfileScreen() {
+  const insets = useSafeAreaInsets();
+  const toast = useToast();
   const { user: me } = useApp();
   const { id } = useLocalSearchParams<{ id: string }>();
   const userId = id ?? '';
 
-  const { data: user, initialLoading: userLoading, refetch: refetchUser } = useApiData<(User & { isFollowing?: boolean; blockedByMe?: boolean }) | undefined>(
-    () => profileService.getByUsernameOrId(userId),
-    getUserById(userId),
-    [userId],
-  );
+  const { data: user, initialLoading, refetch: refetchUser } = useApiData<
+    (User & { isFollowing?: boolean; blockedByMe?: boolean }) | undefined
+  >(() => profileService.getByUsernameOrId(userId), getUserById(userId), [userId]);
 
   const seedUserReviews = useMemo(
-    () =>
-      seedReviews
-        .filter((r) => r.userId === user?.id)
-        .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+    () => seedReviews.filter((r) => r.userId === user?.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
     [user?.id],
   );
   const { data: userReviews, initialLoading: reviewsLoading } = useApiData(
@@ -105,13 +94,10 @@ export default function UserProfileScreen() {
     seedUserReviews,
     [userId],
   );
-
   const stats = useMemo(
     () => ({ ...computeUserStats(user?.id ?? ''), ...summaryFromReviews(userReviews) }),
     [user?.id, userReviews],
   );
-  // Conquistas, favoritos e listas vêm do backend. As buscas esperam o perfil
-  // carregar porque a rota aceita @username, e esses endpoints querem o id.
   const profileId = user?.id;
   const { data: achievements } = useApiData(
     () => (profileId ? achievementsService.byUser(profileId) : Promise.resolve(NO_ACHIEVEMENTS)),
@@ -127,102 +113,107 @@ export default function UserProfileScreen() {
     seedFavorites,
     [profileId],
   );
-  const seedLists = useMemo(
-    () => (user ? getListsByUser(user.id).filter((l) => l.isPublic) : []),
-    [user],
-  );
+  const seedLists = useMemo(() => (user ? getListsByUser(user.id).filter((l) => l.isPublic) : []), [user]);
   const { data: userLists } = useApiData(
     () => (profileId ? listsService.byUser(profileId) : Promise.resolve([] as PlaceList[])),
     seedLists,
     [profileId],
   );
 
-  const toast = useToast();
+  // "Seguido por": seguidores deste perfil que a pessoa logada segue.
+  const { data: followers } = useApiData(
+    () => (profileId ? profileService.followers(profileId, 1, 100).then((r) => r.data) : Promise.resolve([] as User[])),
+    [] as User[],
+    [profileId],
+  );
+  const followedBy = useMemo(() => {
+    const mine = new Set((runtimeFriends() ?? []).map((f) => f.id));
+    return followers.filter((f) => mine.has(f.id) && f.id !== me.id);
+  }, [followers, me.id]);
+
   const [following, setFollowing] = useState(false);
   useEffect(() => {
-    setFollowing(!!(user && 'isFollowing' in user && user.isFollowing));
+    setFollowing(!!user?.isFollowing);
   }, [user]);
 
   const toggleFollow = () => {
     if (!user) return;
     const next = !following;
     setFollowing(next);
-    const call = next ? profileService.follow(user.id) : profileService.unfollow(user.id);
-    call
-      .then(() =>
-        toast.showSuccess(next ? `Seguindo @${user.username}` : `Deixou de seguir @${user.username}`),
-      )
+    (next ? profileService.follow(user.id) : profileService.unfollow(user.id))
+      .then(() => toast.showSuccess(next ? `Seguindo @${user.username}` : `Deixou de seguir @${user.username}`))
       .catch(() => {
         setFollowing(!next);
         toast.showError('Não foi possível atualizar. Tente de novo.');
       });
   };
 
-  if (userLoading || reviewsLoading) {
+  if (initialLoading || reviewsLoading) {
     return (
-      <SafeAreaView style={styles.container} edges={['top']}>
-        <ScreenHeader showBack title="Perfil" />
+      <View style={[styles.screen, { paddingTop: insets.top }]}>
         <ScreenLoader />
-      </SafeAreaView>
+      </View>
     );
   }
 
   if (!user) {
     return (
-      <SafeAreaView style={styles.container} edges={['top']}>
-        <ScreenHeader showBack title="Perfil" />
-        <EmptyState
-          icon={<UserIcon size={26} color={theme.text.muted} />}
-          title="Usuário não encontrado"
-          text="O perfil pode ter sido removido ou o link está incorreto."
-        />
-      </SafeAreaView>
+      <View style={styles.screen}>
+        <TopBar title="Perfil" />
+        <View style={styles.center}>
+          <EmptyState icon="user" title="Usuário não encontrado" text="O perfil pode ter sido removido ou o link está incorreto." />
+        </View>
+      </View>
     );
   }
 
-  /*
-   * Perfil que eu bloqueei: só o cartão e o desbloqueio.
-   *
-   * O backend já não manda conteúdo nesse caso; a tela não tenta mostrar
-   * avaliações vazias como se a pessoa não tivesse nenhuma — diz o que
-   * aconteceu e oferece o caminho de volta.
-   */
+  // Bloqueado por mim: não mostra o conteúdo; oferece desbloquear.
   if (user.blockedByMe) {
     return (
-      <SafeAreaView style={styles.container} edges={['top']}>
-        <ScreenHeader showBack title={`@${user.username}`} />
-        <EmptyState
-          icon={<UserIcon size={26} color={theme.text.muted} />}
-          title={`Você bloqueou @${user.username}`}
-          text="Vocês não veem o conteúdo um do outro."
-          actionLabel="Desbloquear"
-          onActionPress={() =>
-            moderationService
-              .unblock(user.id)
-              .then(() => {
-                toast.showSuccess(`@${user.username} foi desbloqueado.`);
-                refetchUser();
-              })
-              .catch(() => toast.showError('Não foi possível desbloquear agora.'))
-          }
-        />
-      </SafeAreaView>
+      <View style={styles.screen}>
+        <TopBar title={`@${user.username}`} />
+        <View style={styles.center}>
+          <EmptyState
+            icon="block"
+            title={`Você bloqueou @${user.username}`}
+            text="Vocês não veem o conteúdo um do outro."
+            action={{
+              label: 'Desbloquear',
+              onPress: () =>
+                moderationService
+                  .unblock(user.id)
+                  .then(() => {
+                    toast.showSuccess(`@${user.username} foi desbloqueado.`);
+                    refetchUser();
+                  })
+                  .catch(() => toast.showError('Não foi possível desbloquear agora.')),
+            }}
+          />
+        </View>
+      </View>
     );
   }
 
   const isMe = user.id === me.id;
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
-      <ScreenHeader
-        showBack
-        title={`@${user.username}`}
-        right={
-          // Denunciar e bloquear — diretriz 1.2 da App Store.
-          !isMe ? (
-            <NomaIconButton
-              icon={(c, sz) => <DotsIcon size={sz} color={c} />}
-              onPress={() =>
+    <View style={styles.screen}>
+      <ProfileView
+        isMe={isMe}
+        withTabBar
+        user={user}
+        stats={stats}
+        achievements={achievements}
+        favorites={favorites}
+        lists={userLists}
+        reviews={userReviews}
+        following={following}
+        onToggleFollow={toggleFollow}
+        followedBy={followedBy}
+        onMore={
+          isMe
+            ? undefined
+            : () =>
                 showContentMenu({
                   kind: 'user',
                   id: user.id,
@@ -231,46 +222,14 @@ export default function UserProfileScreen() {
                   onBlocked: () => router.back(),
                   notify: { success: toast.showSuccess, error: toast.showError },
                 })
-              }
-              accessibilityLabel="Mais opções"
-            />
-          ) : undefined
         }
       />
-      <ScrollView
-        contentContainerStyle={styles.scroll}
-        showsVerticalScrollIndicator={false}
-      >
-        <ProfileBody
-          user={user}
-          stats={stats}
-          achievements={achievements}
-          favorites={favorites}
-          lists={userLists}
-          reviews={userReviews}
-          actions={
-            <Button
-              label={following ? 'Seguindo' : 'Seguir'}
-              variant={following ? 'secondary' : 'primary'}
-              onPress={toggleFollow}
-              fullWidth
-            />
-          }
-        />
-
-        <View style={{ height: spacing['4xl'] }} />
-      </ScrollView>
-    </SafeAreaView>
+      <StaticTabBar active="index" />
+    </View>
   );
 }
 
-const styles = styled((t) => ({
-  container: {
-    flex: 1,
-    backgroundColor: t.bg.canvas,
-  },
-  scroll: {
-    paddingHorizontal: layout.screenPaddingH,
-    paddingTop: spacing.lg,
-  },
-}));
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.cream },
+  center: { flex: 1, justifyContent: 'center' },
+});

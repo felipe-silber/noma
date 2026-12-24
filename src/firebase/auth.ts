@@ -137,6 +137,14 @@ export function currentSignInProvider(): SignInProvider | null {
 }
 
 /** A prova de identidade recente que o Firebase pede para apagar a conta. */
+/** Todos os provedores ligados à conta (Configurações → Contas conectadas). */
+export function linkedProviders(): SignInProvider[] {
+  const user = firebaseAuth()?.currentUser;
+  if (!user) return [];
+  const ids = user.providerData.map((p) => p.providerId);
+  return (['apple.com', 'google.com', 'password'] as const).filter((p) => ids.includes(p));
+}
+
 export type Reauthentication =
   | { kind: 'password'; password: string }
   | { kind: 'google'; idToken: string }

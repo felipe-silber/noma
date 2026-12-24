@@ -1,291 +1,236 @@
+/**
+ * Configuracoes: cartão do perfil, Conta (e-mail, senha, contas conectadas),
+ * Privacidade (pessoas bloqueadas), Preferências (cidade, cozinhas
+ * favoritas), Sobre (ajuda, termos, privacidade, créditos), Sair e Excluir.
+ *
+ * Fora por decisão de produto, por enquanto: perfil privado, "quem pode me
+ * marcar" e preferências de notificação (não há notificações ainda).
+ */
 import React from 'react';
-import { Alert, Linking, Pressable, ScrollView, Text, View } from 'react-native';
+import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ArrowLeftIcon, CheckIcon, ChevronRightIcon, EditIcon } from '@/components/icons/Icons';
-import {
-  NomaIconButton,
-  NomaSectionHeader,
-  layout,
-  radius,
-  spacing,
-  styled,
-  theme,
-  typography,
-} from '@/design-system';
+import { CONTACT_EMAIL } from '@/content/legal';
+import { linkedProviders, sendPasswordReset } from '@/firebase/auth';
 import { useApp } from '@/store/AppContext';
-import { useTheme, type ThemePreference } from '@/store/ThemeContext';
+import { useToast } from '@/store/ToastContext';
+import { colors, fonts, shadow } from '@/theme';
+import { Avatar, Icon, Label, TopBar, type IconName } from '@/ui';
 
-/**
- * Só claro e escuro.
- *
- * O §11 prevê também "Sistema", e o ThemeContext continua sabendo lidar com
- * essa preferência — mas a escolha explícita é a que o produto expõe. Para
- * reativar, basta devolver a linha `system` aqui.
- */
-const THEME_OPTIONS: { value: ThemePreference; label: string }[] = [
-  { value: 'light', label: 'Claro' },
-  { value: 'dark', label: 'Escuro' },
-];
+const PROVIDER_LABEL = { 'apple.com': 'Apple', 'google.com': 'Google', password: 'E-mail' } as const;
 
-/**
- * Configurações.
- *
- * O seletor de tema cumpre o §11: "opção explícita Sistema / Claro /
- * Escuro". Ele não existia — o tema escuro estava inteiro no código, com os
- * 35 pares de contraste validados, e não havia como chegar nele pelo app.
- */
 export default function SettingsScreen() {
-  const { signOut } = useApp();
-  const { preference, setPreference } = useTheme();
   const insets = useSafeAreaInsets();
-  const t = theme;
+  const toast = useToast();
+  const { user, signOut } = useApp();
+  const providers = linkedProviders();
+  const hasPassword = providers.includes('password');
 
-  const confirmLogout = () => {
-    Alert.alert('Deslogar', 'Tem certeza que deseja encerrar a sessão?', [
+  const logout = () =>
+    Alert.alert('Sair da conta', 'Tem certeza que deseja encerrar a sessão?', [
       { text: 'Cancelar', style: 'cancel' },
-      { text: 'Deslogar', style: 'destructive', onPress: () => signOut() },
+      { text: 'Sair', style: 'destructive', onPress: () => signOut() },
+    ]);
+
+  const password = () => {
+    if (!hasPassword) {
+      Alert.alert(
+        'Senha',
+        `Sua conta entra com ${providers.map((p) => PROVIDER_LABEL[p]).join(' e ')} — não há senha do noma para trocar.`,
+      );
+      return;
+    }
+    Alert.alert('Trocar senha', `Vamos enviar um link para ${user.email} para você criar uma senha nova.`, [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'Enviar link',
+        onPress: () =>
+          sendPasswordReset(user.email)
+            .then(() => toast.showSuccess('Link enviado. Confira seu e-mail.'))
+            .catch(() => toast.showError('Não foi possível enviar agora.')),
+      },
     ]);
   };
 
+  const email = () =>
+    Alert.alert('E-mail', `${user.email}\n\nPara trocar o e-mail da conta, fale com a gente em ${CONTACT_EMAIL}.`);
+
+  const cuisines = user.preferredCuisines?.length ?? 0;
+  const version = Constants.expoConfig?.version ?? '';
+
   return (
     <View style={styles.screen}>
-      <View style={[styles.header, { paddingTop: insets.top + spacing.sm }]}>
-        <NomaIconButton
-          icon={(c, s) => <ArrowLeftIcon size={s} color={c} />}
-          onPress={() => router.back()}
-          accessibilityLabel="Voltar"
-        />
-        <Text style={styles.title}>Configurações</Text>
-      </View>
-
+      <TopBar title="Configurações" />
       <ScrollView
-        contentContainerStyle={[
-          styles.scroll,
-          { paddingBottom: insets.bottom + spacing['4xl'] },
-        ]}
+        contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 40 }]}
         showsVerticalScrollIndicator={false}
       >
-        {/* ── Aparência ──────────────────────────────────────────────── */}
-        <View style={styles.section}>
-          <NomaSectionHeader title="Aparência" />
-          <View
-            style={styles.card}
-            accessibilityRole="radiogroup"
-            accessibilityLabel="Tema do aplicativo"
-          >
-            {THEME_OPTIONS.map((opt, i) => {
-              const active = preference === opt.value;
-              return (
-                <Pressable
-                  key={opt.value}
-                  onPress={() => setPreference(opt.value)}
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected: active }}
-                  accessibilityLabel={opt.label}
-                  style={({ pressed }) => [
-                    styles.row,
-                    i > 0 && styles.rowDivided,
-                    { opacity: pressed ? 0.7 : 1 },
-                  ]}
-                >
-                  <View style={styles.rowBody}>
-                    <Text style={[styles.rowLabel, active && styles.rowLabelActive]}>
-                      {opt.label}
-                    </Text>
-                  </View>
-                  {/* Marca de seleção além da cor — o §11 não aceita estado
-                      comunicado só por tom. */}
-                  {active && (
-                    <View style={styles.check}>
-                      <CheckIcon size={14} color={t.text.onAccent} />
-                    </View>
-                  )}
-                </Pressable>
-              );
-            })}
+        <Pressable
+          onPress={() => router.push('/edit-profile')}
+          accessibilityRole="button"
+          style={({ pressed }) => pressed && styles.pressed}
+        >
+          <View style={[styles.card, styles.profile]}>
+            <Avatar uri={user.avatar} name={user.name} size={56} />
+            <View style={styles.flex1}>
+              <Text style={styles.profileName} numberOfLines={1}>
+                {user.name}
+              </Text>
+              <Text style={styles.profileSub} numberOfLines={1}>
+                @{user.username} · Editar perfil
+              </Text>
+            </View>
+            <Icon name="chevronRight" size={18} color={colors.inkMuted} />
           </View>
-        </View>
+        </Pressable>
 
-        {/* ── Conta ──────────────────────────────────────────────────── */}
-        <View style={styles.section}>
-          <NomaSectionHeader title="Conta" />
-          <View style={styles.card}>
-            <Row
-              label="Editar perfil"
-              icon={(c, s) => <EditIcon size={s} color={c} />}
-              onPress={() => router.push('/edit-profile')}
-            />
-            <Row
-              divided
-              label="Bloqueados"
-              hint="Quem você bloqueou, e o desbloqueio"
-              onPress={() => router.push('/blocked-users')}
-            />
-            <Row
-              divided
-              label="Apagar conta"
-              hint="Remove para sempre suas avaliações, listas e fotos"
-              onPress={() => router.push('/delete-account')}
-            />
-          </View>
-        </View>
-
-        {/* ── Legal ──────────────────────────────────────────────────── */}
-        <View style={styles.section}>
-          <NomaSectionHeader title="Privacidade e termos" />
-          <View style={styles.card}>
-            <Row
-              label="Política de privacidade"
-              hint="O que coletamos, com quem dividimos e como apagar"
-              onPress={() => router.push('/privacy')}
-            />
-            <Row
-              divided
-              label="Termos de uso"
-              onPress={() => router.push('/terms')}
-            />
-          </View>
-        </View>
-
-        {/* ── Créditos ───────────────────────────────────────────────── */}
-        <View style={styles.section}>
-          <NomaSectionHeader
-            title="Créditos"
-            subtitle="Atribuição exigida pelas licenças das fontes"
+        <Group title="Conta">
+          <Row icon="mail" label="E-mail" value={user.email} onPress={email} />
+          <Row icon="lock" label="Senha" onPress={password} />
+          <Row
+            icon="users"
+            label="Contas conectadas"
+            value={providers.map((p) => PROVIDER_LABEL[p]).join(', ')}
+            last
           />
-          <View style={styles.card}>
-            <Row
-              label="Dados de lugares"
-              hint="© colaboradores do OpenStreetMap (ODbL)"
-              onPress={() => Linking.openURL('https://www.openstreetmap.org/copyright')}
-            />
-            <Row
-              divided
-              label="Distritos de São Paulo"
-              hint="GeoSampa / Prefeitura de São Paulo (CC BY-SA 4.0)"
-              onPress={() => Linking.openURL('https://geosampa.prefeitura.sp.gov.br/')}
-            />
-          </View>
-        </View>
+        </Group>
 
-        {/* ── Sessão ─────────────────────────────────────────────────── */}
-        <View style={styles.section}>
-          <NomaSectionHeader title="Sessão" />
-          <View style={styles.card}>
-            <Pressable
-              onPress={confirmLogout}
-              accessibilityRole="button"
-              style={({ pressed }) => [styles.row, { opacity: pressed ? 0.7 : 1 }]}
-            >
-              <Text style={[styles.rowLabel, styles.danger]}>Deslogar</Text>
-            </Pressable>
+        <Group title="Privacidade">
+          <Row label="Pessoas bloqueadas" onPress={() => router.push('/blocked-users')} last />
+        </Group>
+
+        <Group title="Preferências">
+          <Row icon="pin" label="Cidade" value={user.city || 'Escolher'} onPress={() => router.push('/edit-profile')} />
+          <Row
+            label="Cozinhas favoritas"
+            value={cuisines === 0 ? 'Escolher' : `${cuisines} ${cuisines === 1 ? 'escolhida' : 'escolhidas'}`}
+            onPress={() => router.push('/edit-profile')}
+            last
+          />
+        </Group>
+
+        <Group title="Sobre">
+          <Row
+            label="Central de ajuda"
+            onPress={() =>
+              Linking.openURL(`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent('Ajuda com o noma')}`).catch(
+                () => undefined,
+              )
+            }
+          />
+          <Row label="Termos de uso" onPress={() => router.push('/terms')} />
+          <Row label="Política de privacidade" onPress={() => router.push('/privacy')} />
+          {/* Créditos exigidos pelas licenças das fontes de dados. */}
+          <Row
+            label="Dados de lugares"
+            value="OpenStreetMap"
+            onPress={() => Linking.openURL('https://www.openstreetmap.org/copyright')}
+          />
+          <Row
+            label="Distritos de São Paulo"
+            value="GeoSampa"
+            onPress={() => Linking.openURL('https://geosampa.prefeitura.sp.gov.br/')}
+            last
+          />
+        </Group>
+
+        <Pressable onPress={logout} accessibilityRole="button" style={({ pressed }) => pressed && styles.pressed}>
+          <View style={[styles.card, styles.logout]}>
+            <Text style={styles.logoutText}>Sair da conta</Text>
           </View>
+        </Pressable>
+
+        <View style={styles.footer}>
+          <Text style={styles.version}>noma · versão {version}</Text>
+          <Text style={styles.delete} onPress={() => router.push('/delete-account')} accessibilityRole="link">
+            Excluir conta
+          </Text>
         </View>
       </ScrollView>
     </View>
   );
 }
 
+function Group({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <View style={styles.group}>
+      <Label style={styles.groupLabel}>{title}</Label>
+      <View style={styles.card}>{children}</View>
+    </View>
+  );
+}
+
 function Row({
-  label,
-  hint,
   icon,
+  label,
+  value,
   onPress,
-  divided,
+  last,
 }: {
+  icon?: IconName;
   label: string;
-  hint?: string;
-  icon?: (color: string, size: number) => React.ReactNode;
-  onPress: () => void;
-  divided?: boolean;
+  value?: string;
+  onPress?: () => void;
+  last?: boolean;
 }) {
-  const t = theme;
   return (
     <Pressable
       onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={hint ? `${label}. ${hint}` : label}
-      style={({ pressed }) => [styles.row, divided && styles.rowDivided, { opacity: pressed ? 0.7 : 1 }]}
+      disabled={!onPress}
+      accessibilityRole={onPress ? 'button' : 'text'}
+      accessibilityLabel={value ? `${label}: ${value}` : label}
+      style={({ pressed }) => [styles.row, !last && styles.divider, pressed && styles.pressed]}
     >
-      {icon?.(t.text.secondary, 18)}
-      <View style={styles.rowBody}>
-        <Text style={styles.rowLabel}>{label}</Text>
-        {!!hint && <Text style={styles.rowHint}>{hint}</Text>}
-      </View>
-      <ChevronRightIcon size={18} color={t.text.muted} />
+      {icon ? (
+        <View style={styles.rowIcon}>
+          <Icon name={icon} size={18} color={colors.brand} />
+        </View>
+      ) : null}
+      <Text style={[styles.rowLabel, styles.flex1]} numberOfLines={2}>
+        {label}
+      </Text>
+      {value ? (
+        <Text style={styles.rowValue} numberOfLines={1}>
+          {value}
+        </Text>
+      ) : null}
+      {onPress ? <Icon name="chevronRight" size={16} color={colors.inkMuted} /> : null}
     </Pressable>
   );
 }
 
-const styles = styled((t) => ({
-  screen: {
-    flex: 1,
-    backgroundColor: t.bg.canvas,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingHorizontal: layout.screenPaddingH,
-    paddingBottom: spacing.md,
-  },
-  title: {
-    ...typography.h3,
-    color: t.text.primary,
-  },
-  scroll: {
-    paddingHorizontal: layout.screenPaddingH,
-  },
-  section: {
-    marginTop: spacing.xl,
-  },
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: colors.cream },
+  flex1: { flex: 1 },
+  pressed: { opacity: 0.7 },
+  scroll: { paddingHorizontal: 20, paddingTop: 8, gap: 20 },
   card: {
-    borderRadius: radius.md,
-    backgroundColor: t.bg.surface,
-    borderWidth: 1,
-    borderColor: t.border.subtle,
-    overflow: 'hidden',
+    borderRadius: 24,
+    backgroundColor: colors.white,
+    paddingHorizontal: 16,
+    ...shadow({ color: colors.ink, opacity: 0.08, radius: 22, y: 8 }, 2),
   },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    minHeight: layout.minTouchTarget + 8,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.lg,
-  },
-  rowDivided: {
-    borderTopWidth: 1,
-    borderTopColor: t.border.subtle,
-  },
-  rowBody: {
-    flex: 1,
-    minWidth: 0,
-  },
-  rowLabel: {
-    ...typography.bodyLg,
-    color: t.text.primary,
-  },
-  rowLabelActive: {
-    ...typography.bodyMedium,
-    fontSize: 16,
-    color: t.accent.ink,
-  },
-  rowHint: {
-    ...typography.caption,
-    color: t.text.secondary,
-    marginTop: 1,
-  },
-  check: {
-    width: 24,
-    height: 24,
-    borderRadius: radius.pill,
+  profile: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14 },
+  profileName: { fontFamily: fonts.bodySemi, fontSize: 17, color: colors.ink },
+  profileSub: { marginTop: 2, fontFamily: fonts.body, fontSize: 13, color: colors.inkMuted },
+  group: { gap: 8 },
+  groupLabel: { marginLeft: 4 },
+  row: { minHeight: 55, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
+  divider: { borderBottomWidth: 1, borderBottomColor: colors.divider },
+  rowIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    backgroundColor: colors.brandWash,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: t.accent.fill,
   },
-  danger: {
-    color: t.status.error,
-  },
-}));
+  rowLabel: { fontFamily: fonts.body, fontSize: 15, color: colors.ink },
+  rowValue: { maxWidth: '45%', fontFamily: fonts.body, fontSize: 14, color: colors.inkMuted },
+  logout: { paddingVertical: 16 },
+  logoutText: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.tomato },
+  footer: { alignItems: 'center', gap: 4 },
+  version: { fontFamily: fonts.body, fontSize: 12, color: colors.inkMuted },
+  delete: { fontFamily: fonts.body, fontSize: 12, color: colors.inkMuted, textDecorationLine: 'underline' },
+});

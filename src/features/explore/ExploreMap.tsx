@@ -4,6 +4,7 @@ import MapView, { Marker, PROVIDER_DEFAULT, type Region } from 'react-native-map
 import { NomaMapCluster, NomaMapPin } from '@/design-system';
 import { useTheme } from '@/store/ThemeContext';
 import type { Place } from '@/types';
+import { runtimeUser } from '@/data/runtime';
 import { NEARBY_DELTA, SAO_PAULO, clusterPlaces, type MapItem } from './clustering';
 
 export interface ExploreMapHandle {
@@ -176,11 +177,16 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
               onSelect(p);
             }}
             tracksViewChanges={tracking}
-            // O selecionado por cima: as caixas dos marcadores se tocam, e
-            // sem isto o halo do escolhido fica atrás do pino vizinho.
+            // O selecionado por cima: as caixas dos marcadores se tocam.
+            anchor={{ x: 0.5, y: 0.5 }}
             zIndex={selected ? 10 : 1}
           >
-            <NomaMapPin category={p.category} selected={selected} />
+            <NomaMapPin
+              category={p.category}
+              selected={selected}
+              rating={p.averageOverallRating || p.rating}
+              friend={p.friendsVisitedIds?.length ? runtimeUser(p.friendsVisitedIds[0])?.name : null}
+            />
           </Marker>
         );
       })}

@@ -114,6 +114,12 @@ model User {
   avatarUrl    String?
   bio          String?
   city         String?
+  /// Cozinhas/categorias que a pessoa escolheu em Editar perfil (chaves das
+  /// categorias do app: "japones", "bares"…). Vazio = o app usa as calculadas.
+  favoriteCuisines String[] @default([])
+  /// @ do Instagram e do TikTok, sem a arroba (Editar perfil → Links).
+  instagram    String?
+  tiktok       String?
   badges       String[] @default([])
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt

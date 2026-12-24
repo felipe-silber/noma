@@ -1,322 +1,240 @@
-import React, { useState } from 'react';
-import {
-  Keyboard,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  TouchableWithoutFeedback,
-  View,
-} from 'react-native';
+/**
+ * Cadastro em 3 passos (Acesso-Cadastro-1/2/3): e-mail → senha → @usuário.
+ * Ao criar a conta, a pessoa vai para Acesso-Pronto (`/welcome`).
+ */
+import React, { useEffect, useState } from 'react';
+import { BackHandler, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import {
-  layout,
-  radius,
-  spacing,
-  styled,
-  theme,
-  typography,
-} from '@/design-system';
-import { Button } from '@/components/Button';
-import { ArrowLeftIcon, EyeIcon, EyeOffIcon } from '@/components/icons/Icons';
+import { profileService } from '@/api';
 import { useApp } from '@/store/AppContext';
-import { useKeyboardInset } from '@/utils/useKeyboardInset';
+import { markWelcomePending } from '@/store/welcome';
+import { colors, fonts } from '@/theme';
+import { Field, Icon, PrimaryButton } from '@/ui';
+import { AuthScaffold, AuthSwitch, LegalNote } from '@/features/auth/AuthScaffold';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const USERNAME_RE = /^[a-zA-Z0-9._]+$/;
+const USERNAME_RE = /^[a-z0-9._]{3,30}$/;
 
-const TOTAL_STEPS = 3;
+const RULES: { label: string; test: (p: string) => boolean }[] = [
+  { label: 'Pelo menos 8 caracteres', test: (p) => p.length >= 8 },
+  { label: 'Uma letra maiúscula', test: (p) => /[A-ZÀ-Ý]/.test(p) },
+  { label: 'Um número', test: (p) => /\d/.test(p) },
+];
+
+type Availability = 'idle' | 'checking' | 'available' | 'taken';
 
 export default function SignUpScreen() {
-  const keyboardInset = useKeyboardInset();
   const { signUp } = useApp();
-  const [step, setStep] = useState(1);
+  const [step, setStep] = useState<1 | 2 | 3>(1);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [username, setUsername] = useState('');
+  const [availability, setAvailability] = useState<Availability>('idle');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  const handle = username.trim().toLowerCase().replace(/^@/, '');
+
+  // Disponibilidade do @: GET /users/:username é público; 404 = livre.
+  useEffect(() => {
+    if (step !== 3 || !USERNAME_RE.test(handle)) {
+      setAvailability('idle');
+      return;
+    }
+    setAvailability('checking');
+    let alive = true;
+    const t = setTimeout(() => {
+      profileService
+        .getByUsername(handle)
+        .then(() => alive && setAvailability('taken'))
+        .catch(() => alive && setAvailability('available'));
+    }, 350);
+    return () => {
+      alive = false;
+      clearTimeout(t);
+    };
+  }, [handle, step]);
 
   const back = () => {
     setError('');
     if (step === 1) router.back();
-    else setStep((s) => s - 1);
+    else setStep((s) => (s - 1) as 1 | 2);
   };
+
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (step === 1) return false;
+      back();
+      return true;
+    });
+    return () => sub.remove();
+  }, [step]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const next = async () => {
     if (step === 1) {
-      if (!EMAIL_RE.test(email.trim())) {
-        setError('Digite um email válido.');
-        return;
-      }
-    } else if (step === 2) {
-      if (password.length < 6) {
-        setError('A senha deve ter ao menos 6 caracteres.');
-        return;
-      }
-    } else if (step === 3) {
-      const u = username.trim().toLowerCase().replace(/^@/, '');
-      if (u.length < 3) {
-        setError('O nome de usuário deve ter ao menos 3 caracteres.');
-        return;
-      }
-      if (!USERNAME_RE.test(u)) {
-        setError('Use apenas letras, números, ponto e underline.');
-        return;
-      }
+      if (!EMAIL_RE.test(email.trim())) return setError('Digite um e-mail válido.');
       setError('');
-      setLoading(true);
-      try {
-        await signUp({ email: email.trim(), password, username: u });
-        // Navigation is handled by the auth guard in the root layout.
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'Não foi possível criar a conta.');
-      } finally {
-        setLoading(false);
-      }
-      return;
+      return setStep(2);
     }
+    if (step === 2) {
+      if (!RULES.every((r) => r.test(password))) return setError('A senha precisa cumprir os três requisitos.');
+      setError('');
+      return setStep(3);
+    }
+    if (!USERNAME_RE.test(handle)) {
+      return setError('Use de 3 a 30 letras minúsculas, números, ponto ou sublinhado.');
+    }
+    if (availability === 'taken') return setError('Esse nome de usuário já está em uso.');
     setError('');
-    setStep((s) => s + 1);
+    setLoading(true);
+    try {
+      markWelcomePending(handle);
+      await signUp({ email: email.trim(), password, username: handle });
+    } catch (err) {
+      markWelcomePending(null);
+      setError(err instanceof Error ? err.message : 'Não foi possível criar a conta.');
+    } finally {
+      setLoading(false);
+    }
   };
 
+  const errorText = error ? (
+    <Text style={styles.error} accessibilityLiveRegion="polite">
+      {error}
+    </Text>
+  ) : null;
+
+  if (step === 1) {
+    return (
+      <AuthScaffold
+        step={1}
+        onBack={back}
+        title="Qual é o seu e-mail?"
+        subtitle="Vamos usar para você entrar e recuperar a conta."
+        footer={
+          <>
+            <PrimaryButton label="Continuar" onPress={next} fontSize={16} />
+            <AuthSwitch text="Já tem conta?" action="Entrar" onPress={() => router.replace('/login')} />
+          </>
+        }
+      >
+        <Field
+          label="E-mail"
+          placeholder="voce@email.com"
+          value={email}
+          onChangeText={setEmail}
+          autoCapitalize="none"
+          autoComplete="email"
+          keyboardType="email-address"
+          textContentType="emailAddress"
+          returnKeyType="next"
+          onSubmitEditing={next}
+          autoFocus
+        />
+        {errorText}
+      </AuthScaffold>
+    );
+  }
+
+  if (step === 2) {
+    return (
+      <AuthScaffold
+        step={2}
+        onBack={back}
+        title="Crie uma senha"
+        subtitle="Escolha uma senha forte para proteger sua conta."
+        footer={<PrimaryButton label="Continuar" onPress={next} fontSize={16} />}
+      >
+        <Field
+          label="Senha"
+          placeholder="Crie sua senha"
+          password
+          value={password}
+          onChangeText={setPassword}
+          autoComplete="new-password"
+          textContentType="newPassword"
+          returnKeyType="next"
+          onSubmitEditing={next}
+          autoFocus
+        />
+        <View style={styles.rules}>
+          {RULES.map((r) => {
+            const ok = r.test(password);
+            return (
+              <View key={r.label} style={styles.rule} accessibilityLabel={`${r.label}: ${ok ? 'ok' : 'pendente'}`}>
+                {ok ? (
+                  <Icon name="check" size={16} color={colors.success} strokeWidth={2.4} />
+                ) : (
+                  <View style={styles.ruleDot} />
+                )}
+                <Text style={[styles.ruleText, !ok && styles.rulePending]}>{r.label}</Text>
+              </View>
+            );
+          })}
+        </View>
+        {errorText}
+      </AuthScaffold>
+    );
+  }
+
   return (
-    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
-      {/* Tocar fora dos campos fecha o teclado. */}
-      <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
-      <View style={styles.flex}>
-      <View style={styles.header}>
-        <Pressable onPress={back} hitSlop={8} style={styles.backBtn}>
-          <ArrowLeftIcon size={22} color={theme.text.primary} />
-        </Pressable>
-        <Text style={styles.stepLabel}>Etapa {step} de {TOTAL_STEPS}</Text>
-        <View style={styles.backBtn} />
-      </View>
-
-      <View style={styles.progressTrack}>
-        <View style={[styles.progressFill, { width: `${(step / TOTAL_STEPS) * 100}%` }]} />
-      </View>
-
-      <View style={[styles.flex, { paddingBottom: keyboardInset }]}>
-        <View style={styles.body}>
-          {step === 1 && (
-            <View style={styles.stepBlock}>
-              <Text style={styles.title}>Qual é o seu email?</Text>
-              <Text style={styles.subtitle}>Usaremos para manter sua conta segura.</Text>
-              <TextInput
-                autoFocus
-                value={email}
-                onChangeText={(t) => {
-                  setEmail(t);
-                  if (error) setError('');
-                }}
-                placeholder="voce@exemplo.com"
-                placeholderTextColor={theme.text.muted}
-                keyboardType="email-address"
-                autoCapitalize="none"
-                autoCorrect={false}
-                style={[styles.input, !!error && styles.inputError]}
-              />
+    <AuthScaffold
+      step={3}
+      onBack={back}
+      title="Escolha seu nome de usuário"
+      subtitle="É assim que seus amigos vão te encontrar no noma."
+      footer={
+        <>
+          <PrimaryButton label="Criar conta" onPress={next} loading={loading} fontSize={16} />
+          <LegalNote prefix="Ao criar a conta, você concorda com os" />
+        </>
+      }
+    >
+      <Field
+        label="Nome de usuário"
+        placeholder="seunome"
+        prefix="@"
+        value={username}
+        onChangeText={(v) => setUsername(v.replace(/\s/g, '').toLowerCase())}
+        autoCapitalize="none"
+        autoCorrect={false}
+        autoComplete="username-new"
+        textContentType="username"
+        maxLength={30}
+        returnKeyType="done"
+        onSubmitEditing={next}
+        autoFocus
+        right={
+          availability === 'available' ? (
+            <View style={styles.avail}>
+              <Icon name="check" size={14} color={colors.success} strokeWidth={2.4} />
+              <Text style={styles.availText}>Disponível</Text>
             </View>
-          )}
-
-          {step === 2 && (
-            <View style={styles.stepBlock}>
-              <Text style={styles.title}>Crie uma senha</Text>
-              <Text style={styles.subtitle}>Use ao menos 6 caracteres.</Text>
-              <View style={[styles.passwordWrap, !!error && styles.inputError]}>
-                <TextInput
-                  autoFocus
-                  value={password}
-                  onChangeText={(t) => {
-                    setPassword(t);
-                    if (error) setError('');
-                  }}
-                  placeholder="••••••••"
-                  placeholderTextColor={theme.text.muted}
-                  secureTextEntry={!showPassword}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  style={styles.passwordInput}
-                />
-                <Pressable
-                  onPress={() => setShowPassword((v) => !v)}
-                  hitSlop={10}
-                  style={styles.eyeBtn}
-                  accessibilityRole="button"
-                  accessibilityLabel={showPassword ? 'Ocultar senha' : 'Mostrar senha'}
-                >
-                  {showPassword ? (
-                    <EyeOffIcon size={20} color={theme.text.secondary} />
-                  ) : (
-                    <EyeIcon size={20} color={theme.text.secondary} />
-                  )}
-                </Pressable>
-              </View>
-            </View>
-          )}
-
-          {step === 3 && (
-            <View style={styles.stepBlock}>
-              <Text style={styles.title}>Escolha seu usuário</Text>
-              <Text style={styles.subtitle}>É assim que seus amigos vão te encontrar.</Text>
-              <View style={[styles.usernameWrap, !!error && styles.inputError]}>
-                <Text style={styles.at}>@</Text>
-                <TextInput
-                  autoFocus
-                  value={username}
-                  onChangeText={(t) => {
-                    setUsername(t.replace(/\s/g, ''));
-                    if (error) setError('');
-                  }}
-                  placeholder="seunome"
-                  placeholderTextColor={theme.text.muted}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  style={styles.usernameInput}
-                />
-              </View>
-            </View>
-          )}
-
-          {!!error && <Text style={styles.errorText}>{error}</Text>}
-        </View>
-
-        <View style={styles.footer}>
-          <Button
-            label={step === TOTAL_STEPS ? 'Criar conta' : 'Continuar'}
-            onPress={next}
-            loading={loading}
-            fullWidth
-          />
-        </View>
-      </View>
-      </View>
-      </TouchableWithoutFeedback>
-    </SafeAreaView>
+          ) : availability === 'taken' ? (
+            <Text style={[styles.availText, { color: colors.tomato }]}>Em uso</Text>
+          ) : null
+        }
+        hint="Use letras, números, ponto e sublinhado. Dá para mudar depois."
+      />
+      {errorText}
+    </AuthScaffold>
   );
 }
 
-const styles = styled((t) => ({
-  container: {
-    flex: 1,
-    backgroundColor: t.bg.canvas,
+const styles = StyleSheet.create({
+  error: { fontFamily: fonts.bodyMedium, fontSize: 14, color: colors.tomato },
+  rules: { gap: 10 },
+  rule: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  ruleDot: {
+    width: 8,
+    height: 8,
+    marginHorizontal: 4,
+    borderRadius: 4,
+    borderWidth: 1.5,
+    borderColor: colors.inkFaint,
   },
-  flex: {
-    flex: 1,
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: layout.screenPaddingH,
-    height: 48,
-  },
-  backBtn: {
-    width: 36,
-    height: 36,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  stepLabel: {
-    ...typography.caption,
-    color: t.text.secondary,
-    fontWeight: '400',
-  },
-  progressTrack: {
-    height: 4,
-    marginHorizontal: layout.screenPaddingH,
-    borderRadius: 2,
-    backgroundColor: t.bg.surfaceAlt,
-    overflow: 'hidden',
-  },
-  progressFill: {
-    height: '100%',
-    borderRadius: 2,
-    backgroundColor: t.accent.ink,
-  },
-  body: {
-    flex: 1,
-    paddingHorizontal: layout.screenPaddingH,
-    paddingTop: spacing['3xl'],
-  },
-  stepBlock: {
-    gap: spacing.sm,
-  },
-  title: {
-    ...typography.h1,
-    color: t.text.primary,
-  },
-  subtitle: {
-    ...typography.body,
-    color: t.text.secondary,
-    marginBottom: spacing.lg,
-  },
-  input: {
-    ...typography.body,
-    color: t.text.primary,
-    height: 52,
-    paddingHorizontal: spacing.md,
-    backgroundColor: t.bg.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: t.border.subtle,
-  },
-  inputError: {
-    borderColor: t.status.error,
-  },
-  // Campo de senha com o botão de olho dentro da mesma borda.
-  passwordWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    height: 52,
-    paddingLeft: spacing.md,
-    backgroundColor: t.bg.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: t.border.subtle,
-  },
-  passwordInput: {
-    flex: 1,
-    height: '100%',
-    ...typography.body,
-    color: t.text.primary,
-  },
-  eyeBtn: {
-    height: '100%',
-    paddingHorizontal: spacing.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  usernameWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    height: 52,
-    paddingHorizontal: spacing.md,
-    backgroundColor: t.bg.surface,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: t.border.subtle,
-  },
-  at: {
-    ...typography.body,
-    color: t.text.muted,
-    marginRight: 2,
-  },
-  usernameInput: {
-    flex: 1,
-    ...typography.body,
-    color: t.text.primary,
-  },
-  errorText: {
-    ...typography.body,
-    color: t.status.error,
-    marginTop: spacing.md,
-  },
-  footer: {
-    paddingHorizontal: layout.screenPaddingH,
-    paddingBottom: spacing.md,
-  },
-}));
+  ruleText: { fontFamily: fonts.body, fontSize: 14, color: colors.ink },
+  rulePending: { color: colors.inkMuted },
+  avail: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  availText: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.success },
+});

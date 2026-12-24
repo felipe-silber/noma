@@ -54,7 +54,9 @@ interface AppActions {
   signOut: () => Promise<void>;
   /** Tenta buscar o perfil de novo depois de uma falha. */
   refreshProfile: () => Promise<void>;
-  updateProfile: (data: Partial<Pick<User, 'username' | 'avatar' | 'name' | 'bio'>>) => Promise<void>;
+  updateProfile: (
+    data: Partial<Pick<User, 'username' | 'avatar' | 'name' | 'bio' | 'city' | 'preferredCuisines' | 'instagram' | 'tiktok'>>,
+  ) => Promise<void>;
   addReview: (review: Omit<Review, 'id' | 'createdAt' | 'likes'>) => Promise<void>;
   /** `liked` informa o estado atual quando o review não está no store. */
   toggleLike: (reviewId: string, liked?: boolean) => void;
@@ -69,6 +71,8 @@ interface AppActions {
   addList: (list: Omit<PlaceList, 'id' | 'userId' | 'createdAt' | 'updatedAt'>) => string;
   updateList: (listId: string, input: Partial<Omit<PlaceList, 'id' | 'userId' | 'createdAt' | 'updatedAt'>>) => void;
   removeList: (listId: string) => void;
+  /** Inclui/remove um lugar de uma lista sem toast (sheet Salvar-Lista). */
+  setListPlace: (listId: string, placeId: string, included: boolean) => Promise<void>;
   /** Exclui a própria avaliação. Resolve `true` se o servidor confirmou. */
   removeReview: (reviewId: string) => Promise<boolean>;
 }
@@ -508,6 +512,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           isPublic: list.isPublic,
           isRanked: list.isRanked ?? list.rankedPlaces.length > 0,
           placeIds: list.placeIds,
+          notes: list.notes,
         })
         .then((created) => {
           setState((s) => ({
@@ -534,7 +539,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }));
     // O backend rejeita campos fora do DTO (forbidNonWhitelisted): mandar o
     // objeto inteiro — com `rankedPlaces` — fazia toda edição voltar 400.
-    const { title, description, coverImage, isPublic, placeIds, rankedPlaces, isRanked } = input;
+    const { title, description, coverImage, isPublic, placeIds, rankedPlaces, isRanked, notes } = input;
     listsService
       .update(listId, {
         title,
@@ -542,10 +547,33 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         coverImage,
         isPublic,
         placeIds,
+        notes,
         isRanked: isRanked ?? (rankedPlaces ? rankedPlaces.length > 0 : undefined),
       })
       .then(() => toast.showSuccess('Lista atualizada'))
       .catch(() => toast.showError('Não foi possível atualizar a lista.'));
+  }, [toast]);
+
+  const setListPlace = useCallback<AppActions['setListPlace']>(async (listId, placeId, included) => {
+    const apply = (inc: boolean) =>
+      setState((s) => ({
+        ...s,
+        lists: s.lists.map((l) => {
+          if (l.id !== listId) return l;
+          const has = l.placeIds.includes(placeId);
+          if (inc === has) return l;
+          const placeIds = inc ? [...l.placeIds, placeId] : l.placeIds.filter((id) => id !== placeId);
+          return { ...l, placeIds, rankedPlaces: l.isRanked ? placeIds : l.rankedPlaces, updatedAt: today() };
+        }),
+      }));
+    apply(included);
+    try {
+      if (included) await listsService.addPlace(listId, placeId);
+      else await listsService.removePlace(listId, placeId);
+    } catch {
+      apply(!included);
+      toast.showError('Não foi possível atualizar a lista.');
+    }
   }, [toast]);
 
   const removeList = useCallback<AppActions['removeList']>(
@@ -607,6 +635,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       addList,
       updateList,
       removeList,
+      setListPlace,
       removeReview,
     }),
     [
@@ -631,6 +660,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       addList,
       updateList,
       removeList,
+      setListPlace,
       removeReview,
     ],
   );

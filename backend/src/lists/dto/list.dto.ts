@@ -3,6 +3,7 @@ import {
   ArrayNotEmpty,
   IsArray,
   IsBoolean,
+  IsObject,
   IsOptional,
   IsString,
   MaxLength,
@@ -43,6 +44,15 @@ export class CreateListDto {
   @IsArray()
   @IsString({ each: true })
   placeIds?: string[];
+
+  @ApiPropertyOptional({
+    type: 'object',
+    additionalProperties: { type: 'string' },
+    description: 'Dica por lugar ({ placeId: "Peça a mesa da varanda." }). Texto vazio apaga.',
+  })
+  @IsOptional()
+  @IsObject()
+  notes?: Record<string, string>;
 }
 
 export class UpdateListDto extends PartialType(CreateListDto) {}

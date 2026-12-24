@@ -52,6 +52,10 @@ export interface SavedList {
   coverImage?: string;
   placeCount: number;
   authorName?: string;
+  authorUsername?: string;
+  isRanked?: boolean;
+  /** Capas dos primeiros lugares, para a colagem. */
+  coverPhotos?: string[];
   savedAt: string;
 }
 
@@ -84,6 +88,11 @@ export interface User {
   city: string;
   badges: BadgeId[];
   favoriteCuisines: CuisineType[];
+  /** Escolhidas em Editar perfil (chaves das categorias do app). */
+  preferredCuisines?: string[];
+  /** @ sem arroba. */
+  instagram?: string;
+  tiktok?: string;
   favoritePlaces: string[];
   averageRating: number;
   joinedAt: string;
@@ -189,6 +198,8 @@ export interface Place {
   amenities?: AmenityId[];
   rank?: number;
   friendsVisitedIds?: string[];
+  /** Amigos que têm o lugar em Salvos (só no detalhe do lugar). */
+  friendsSavedIds?: string[];
   averageOverallRating: number;
   averageFoodRating: number;
   averageServiceRating: number;
@@ -258,6 +269,12 @@ export interface PlaceList {
   isRanked?: boolean;
   isPublic: boolean;
   coverImage?: string;
+  /** Quantas pessoas salvaram a lista. */
+  savesCount?: number;
+  /** Dica de cada lugar, por placeId. */
+  notes?: Record<string, string>;
+  /** Capas próprias dos primeiros lugares (colagem do card). */
+  coverPhotos?: string[];
   createdAt: string;
   updatedAt: string;
 }

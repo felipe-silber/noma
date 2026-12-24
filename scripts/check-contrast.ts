@@ -16,7 +16,6 @@
 // `@types/node` para um projeto React Native que não tem outro uso para ele.
 declare const process: { exit(code: number): never };
 
-import { darkTheme } from '../src/design-system/themes/dark';
 import { lightTheme } from '../src/design-system/themes/light';
 import type { Theme } from '../src/design-system/themes/types';
 
@@ -153,7 +152,7 @@ function report(name: string, theme: Theme): number {
   return failures.length;
 }
 
-const failed = report('TEMA CLARO', lightTheme) + report('TEMA ESCURO', darkTheme);
+const failed = report('TEMA CLARO', lightTheme);
 
 console.log('');
 if (failed > 0) {

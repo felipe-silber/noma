@@ -52,21 +52,14 @@ function shadow(spec: ShadowSpec, color: string): ViewStyle {
 }
 
 const CARD_LIGHT: ShadowSpec = { y: 4, blur: 16, opacity: 0.08, android: 2 };
-const CARD_DARK: ShadowSpec = { y: 4, blur: 18, opacity: 0.2, android: 2 };
 const FLOATING: ShadowSpec = { y: 8, blur: 24, opacity: 0.16, android: 8 };
 
 /** Sombras do tema claro. */
 export const elevationLight = {
   none: {} as ViewStyle,
-  card: shadow(CARD_LIGHT, '#140D0F'),
-  floating: shadow(FLOATING, '#140D0F'),
+  card: shadow(CARD_LIGHT, '#2a0a12'),
+  floating: shadow(FLOATING, '#2a0a12'),
 } as const;
 
-/** Sombras do tema escuro. */
-export const elevationDark = {
-  none: {} as ViewStyle,
-  card: shadow(CARD_DARK, '#000000'),
-  floating: shadow({ ...FLOATING, opacity: 0.4 }, '#000000'),
-} as const;
 
 export type ElevationToken = keyof typeof elevationLight;

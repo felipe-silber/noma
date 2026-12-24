@@ -11,6 +11,7 @@ export type {
   PlacesQuery,
   DiscoverResult,
   ExternalSuggestion,
+  PlaceHighlight,
 } from './services/placesService';
 export { usePlaceSearch } from './usePlaceSearch';
 export type { PlaceSearchState } from './usePlaceSearch';
@@ -31,7 +32,7 @@ export { categoriesService } from './services/categoriesService';
 export type { ApiCategory } from './services/categoriesService';
 export { favoritesService } from './services/favoritesService';
 export { savedService } from './services/savedService';
-export type { SavedPlaceWithPlace } from './services/savedService';
+export type { SavedPlaceWithPlace, FriendSave } from './services/savedService';
 export { mapService } from './services/mapService';
 export type { MapQuery } from './services/mapService';
 export { moderationService } from './services/moderationService';

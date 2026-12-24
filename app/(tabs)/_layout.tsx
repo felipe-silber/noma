@@ -1,75 +1,52 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { Tabs, router } from 'expo-router';
-import {
-  BookmarkIcon,
-  CompassIcon,
-  HomeIcon,
-  UserIcon,
-} from '@/components/icons/Icons';
-import { NomaNavBar, type NavDestination } from '@/design-system';
+import { TabBar, type IconName, type TabItem } from '@/ui';
+import { consumeWelcomePending } from '@/store/welcome';
 
-const ICONS: Record<string, (color: string, size: number, focused: boolean) => React.ReactNode> = {
-  // O estado ativo preenche o ícone além de mudar a cor — o §6 reserva o
-  // preenchimento ao ativo "quando melhora a leitura", e o §11 não aceita
-  // estado comunicado só por cor.
-  index: (color, size) => <HomeIcon size={size} color={color} />,
-  explore: (color, size) => <CompassIcon size={size} color={color} />,
-  saved: (color, size, focused) => (
-    <BookmarkIcon size={size} color={color} fill={focused ? color : undefined} />
-  ),
-  profile: (color, size) => <UserIcon size={size} color={color} />,
-};
-
-const LABELS: Record<string, string> = {
-  index: 'Início',
-  explore: 'Explorar',
-  saved: 'Salvos',
-  profile: 'Perfil',
+const TABS: Record<string, { label: string; icon: IconName }> = {
+  index: { label: 'Início', icon: 'home' },
+  explore: { label: 'Explorar', icon: 'compass' },
+  saved: { label: 'Salvos', icon: 'bookmark' },
+  profile: { label: 'Perfil', icon: 'user' },
 };
 
 type TabBarProps = Parameters<NonNullable<React.ComponentProps<typeof Tabs>['tabBar']>>[0];
 
-function TabBar({ state, emitter, navigateToTab }: TabBarProps) {
-  const destinations: NavDestination[] = state.routes
-    .filter((r) => r.name in ICONS)
+function NomaTabBar({ state, emitter, navigateToTab }: TabBarProps) {
+  const items: TabItem[] = state.routes
+    .filter((r) => r.name in TABS)
     .map((route) => {
-      const index = state.routes.findIndex((r) => r.key === route.key);
-      const focused = state.index === index;
+      const focused = state.routes[state.index]?.key === route.key;
       return {
         key: route.key,
-        label: LABELS[route.name],
-        icon: (color, size, isFocused) => ICONS[route.name](color, size, isFocused),
+        label: TABS[route.name].label,
+        icon: TABS[route.name].icon,
         focused,
         onPress: () => {
-          const event = emitter.emit({
-            type: 'tabPress',
-            target: route.key,
-            canPreventDefault: true,
-          });
+          const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
           if (!focused && !event.defaultPrevented) navigateToTab(route.key);
         },
       };
     });
 
-  return <NomaNavBar destinations={destinations} onCreatePress={() => router.push('/create')} />;
+  return <TabBar items={items} onCreate={() => router.push('/create')} />;
 }
 
 /**
- * As abas.
- *
- * A barra flutua sobre o conteúdo em vez de ocupar espaço abaixo dele, então
- * cada tela reserva o rodapé por conta própria (`layout.navBarHeight` + safe
- * area no `contentContainerStyle`). `tabBarStyle: { position: 'absolute' }`
- * é o que impede o navegador de descontar a altura do layout.
+ * As abas. A barra flutua sobre o conteúdo; cada tela reserva o rodapé com
+ * `tabBarClearance(insets.bottom)` no `contentContainerStyle`.
  */
 export default function TabsLayout() {
+  // Recém-cadastrado: abre o Acesso-Pronto por cima das abas.
+  useEffect(() => {
+    const username = consumeWelcomePending();
+    if (username) router.push({ pathname: '/welcome', params: { username } });
+  }, []);
+
   return (
     <Tabs
-      tabBar={(props) => <TabBar {...props} />}
-      screenOptions={{
-        headerShown: false,
-        tabBarStyle: { position: 'absolute' },
-      }}
+      tabBar={(props) => <NomaTabBar {...props} />}
+      screenOptions={{ headerShown: false, tabBarStyle: { position: 'absolute' } }}
     >
       <Tabs.Screen name="index" />
       <Tabs.Screen name="explore" />

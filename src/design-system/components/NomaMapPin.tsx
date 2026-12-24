@@ -1,141 +1,94 @@
 import React from 'react';
-import { Text, View } from 'react-native';
-import { ForkKnifeIcon, GlassIcon, PlateIcon } from '@/components/icons/Icons';
+import { StyleSheet, Text, View } from 'react-native';
+import { colors, fonts, shadow } from '@/theme';
 import type { PlaceCategory } from '@/types';
-import { styled, theme } from '../runtime';
-import { radius } from '../tokens/layout';
-import { tabularNums, typography } from '../tokens/typography';
 
-const SIZE = 38;
-const SELECTED_SIZE = 50;
 /**
- * Caixa do marcador.
+ * Pino do mapa (Explorar-Mapa): pílula branca com a nota; quando um amigo
+ * foi, a inicial dele à esquerda. Selecionado: pílula bordô maior com
+ * "rabinho" apontando para o ponto.
  *
- * Só o necessário para o pino selecionado e o halo caberem. Era 2,2× o
- * tamanho do pino, o que criava uma área transparente de 84pt em volta de
- * CADA pino — e num mapa com dezenas delas, as caixas se sobrepõem. O toque
- * ia para a área invisível do pino vizinho, que estava por cima, e o pino
- * que a pessoa mirou não reagia. Era a principal causa de "cliquei e não
- * abriu".
+ * Sem imagem de rede dentro do marcador: o react-native-maps tira um retrato
+ * da view e a foto não carregaria a tempo — a inicial sempre aparece.
  */
-const BOX = SELECTED_SIZE + 8;
-
-const CATEGORY_ICON: Record<PlaceCategory, (c: string, s: number) => React.ReactNode> = {
-  restaurant: (c, s) => <ForkKnifeIcon size={s} color={c} />,
-  bar: (c, s) => <GlassIcon size={s} color={c} />,
-  cafe: (c, s) => <PlateIcon size={s} color={c} />,
-  bakery: (c, s) => <PlateIcon size={s} color={c} />,
-  rooftop: (c, s) => <GlassIcon size={s} color={c} />,
-  wine_bar: (c, s) => <GlassIcon size={s} color={c} />,
-  speakeasy: (c, s) => <GlassIcon size={s} color={c} />,
-};
-
 interface PinProps {
   category: PlaceCategory;
   selected?: boolean;
+  rating?: number;
+  /** Nome do amigo que foi (mostra a inicial). */
+  friend?: string | null;
 }
 
-/**
- * Pino do mapa — §7 `NomaMapPin`.
- *
- * ──────────────────────────────────────────────────────────────────────────
- * ESTÁTICO DE PROPÓSITO, SEM REANIMATED.
- *
- * O §8 pede que o pino selecionado cresça com mola. A primeira versão fazia
- * isso, e o pino frequentemente não mudava ao ser tocado: o
- * `react-native-maps` tira um snapshot da view do marcador e só o atualiza
- * enquanto `tracksViewChanges` está ligado. A animação rodava na thread de
- * UI, fora do ciclo que dispara o snapshot, então o mapa continuava
- * desenhando o pino antigo.
- *
- * Aqui o selecionado é outro desenho, não o mesmo desenho animado — maior,
- * mais escuro e com halo. O `ExploreMap` liga `tracksViewChanges` por uma
- * janela curta a cada troca de seleção, o que basta para o mapa redesenhar.
- * Um pino que responde sempre vale mais que um que às vezes tem mola.
- * ──────────────────────────────────────────────────────────────────────────
- */
-export function NomaMapPin({ category, selected }: PinProps) {
-  const t = theme;
-  const size = selected ? SELECTED_SIZE : SIZE;
+const fmt = (v?: number) => (v && v > 0 ? v.toFixed(1).replace('.', ',') : '•');
 
+export function NomaMapPin({ selected, rating, friend }: PinProps) {
+  const initial = friend?.trim()?.[0]?.toUpperCase();
   return (
     <View style={styles.box}>
-      {selected && <View style={styles.halo} pointerEvents="none" />}
-      <View
-        style={[
-          styles.pin,
-          { width: size, height: size },
-          selected && styles.pinSelected,
-        ]}
-      >
-        {CATEGORY_ICON[category](t.text.onAccent, selected ? 24 : 18)}
+      <View style={[styles.pill, selected && styles.pillOn]}>
+        {initial ? (
+          <View style={[styles.dot, selected && styles.dotOn]}>
+            <Text style={[styles.dotText, selected && styles.dotTextOn]}>{initial}</Text>
+          </View>
+        ) : null}
+        <Text style={[styles.value, selected && styles.valueOn]} maxFontSizeMultiplier={1.2}>
+          {fmt(rating)}
+        </Text>
       </View>
     </View>
   );
 }
 
-interface ClusterProps {
-  count: number;
-}
-
-/**
- * Agrupamento de pinos — variante `clustered` do §7.
- *
- * Cresce com a quantidade, mas em três degraus e não continuamente: um
- * círculo proporcional a 400 lugares cobriria meio mapa.
- */
-export function NomaMapCluster({ count }: ClusterProps) {
-  const size = count >= 100 ? 54 : count >= 20 ? 46 : 40;
-
+export function NomaMapCluster({ count }: { count: number }) {
+  const size = count >= 100 ? 50 : count >= 20 ? 44 : 38;
   return (
-    <View style={[styles.cluster, { width: size, height: size }]}>
-      <Text style={[styles.clusterText, tabularNums]} maxFontSizeMultiplier={1.2}>
+    <View style={[styles.cluster, { width: size, height: size, borderRadius: size / 2 }]}>
+      <Text style={styles.clusterText} maxFontSizeMultiplier={1.2}>
         {count > 999 ? '999+' : count}
       </Text>
     </View>
   );
 }
 
-const styles = styled((t) => ({
-  box: {
-    width: BOX,
-    height: BOX,
+const styles = StyleSheet.create({
+  // Caixa fixa, do tamanho do estado selecionado: o react-native-maps tira o
+  // retrato do marcador com o tamanho da primeira renderização, e uma caixa
+  // que cresce ao selecionar sai cortada.
+  box: { width: 96, height: 54, alignItems: 'center', justifyContent: 'center' },
+  pill: {
+    height: 30,
+    paddingHorizontal: 10,
+    borderRadius: 15,
+    backgroundColor: colors.white,
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
+    gap: 6,
+    borderWidth: 1,
+    borderColor: colors.lineSoft,
+    ...shadow({ color: colors.ink, opacity: 0.16, radius: 10, y: 3 }, 4),
   },
-  halo: {
-    position: 'absolute',
-    width: BOX,
-    height: BOX,
-    borderRadius: radius.pill,
-    backgroundColor: t.accent.fill,
-    opacity: 0.28,
+  pillOn: {
+    height: 42,
+    paddingHorizontal: 8,
+    paddingRight: 14,
+    borderRadius: 21,
+    backgroundColor: colors.brand,
+    borderColor: colors.brandLight,
+    ...shadow({ color: colors.brand, opacity: 0.35, radius: 14, y: 5 }, 8),
   },
-  pin: {
-    borderRadius: radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: t.accent.fill,
-    borderWidth: 2,
-    borderColor: t.text.onAccent,
-    ...t.elevation.card,
-  },
-  pinSelected: {
-    backgroundColor: t.accent.strong,
-    borderWidth: 3,
-    ...t.elevation.floating,
-  },
+  dot: { width: 20, height: 20, borderRadius: 10, backgroundColor: colors.lineSoft, alignItems: 'center', justifyContent: 'center' },
+  dotOn: { width: 28, height: 28, borderRadius: 14, backgroundColor: colors.photo },
+  dotText: { fontFamily: fonts.bodySemi, fontSize: 10, color: colors.inkMuted },
+  dotTextOn: { fontSize: 12, color: colors.brand },
+  value: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.ink, fontVariant: ['tabular-nums'] },
+  valueOn: { fontFamily: fonts.heading, fontSize: 18, color: colors.white },
   cluster: {
-    borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: t.bg.surface,
+    backgroundColor: colors.white,
     borderWidth: 2,
-    borderColor: t.accent.fill,
-    ...t.elevation.card,
+    borderColor: colors.brand,
+    ...shadow({ color: colors.ink, opacity: 0.16, radius: 10, y: 3 }, 4),
   },
-  clusterText: {
-    ...typography.bodyMedium,
-    color: t.accent.ink,
-  },
-}));
+  clusterText: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.brand },
+});

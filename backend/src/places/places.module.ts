@@ -6,6 +6,7 @@ import { PlaceImagesModule } from './place-images.module';
 import { PlaceEnrichmentService } from './place-enrichment.service';
 import { GooglePlaceLiveService } from './google/google-live.service';
 import { PlacesAdminService } from './places-admin.service';
+import { PlaceHighlightsService } from './place-highlights.service';
 import { GooglePlacesProvider } from './google/google-places.provider';
 import { PLACES_PROVIDER } from './google/places-provider';
 import { PlacesTelemetryService } from './google/places-telemetry.service';
@@ -21,6 +22,7 @@ import { ModerationModule } from '../moderation/moderation.module';
     PlaceEnrichmentService,
     GooglePlaceLiveService,
     PlacesAdminService,
+    PlaceHighlightsService,
     PlacesTelemetryService,
     // O resto da aplicação injeta a interface, nunca a classe do Google —
     // trocar de provedor (ou desligá-lo) é mexer só nesta linha.

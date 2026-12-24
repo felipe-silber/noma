@@ -61,13 +61,14 @@ export function NomaIconButton({
       : t.accent.ink
     : variant === 'filled'
       ? t.text.onAccent
-      : t.text.secondary;
+      : t.text.primary;
 
   const inner = (
     <View style={[styles.center, { width: box, height: box }]}>{icon(tint, iconSize)}</View>
   );
 
-  if (variant === 'glass') {
+  // Desde o redesign, "quiet" também é o botão redondo de vidro do handoff.
+  if (variant === 'glass' || variant === 'quiet') {
     return (
       <PressableScale
         onPress={onPress}
@@ -78,7 +79,7 @@ export function NomaIconButton({
         accessibilityState={{ disabled: !!disabled, selected: !!active }}
         style={style}
       >
-        <GlassSurface radius={radius.pill} highlight={false}>
+        <GlassSurface radius={box / 2}>
           {inner}
         </GlassSurface>
       </PressableScale>

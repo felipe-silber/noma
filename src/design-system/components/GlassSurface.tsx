@@ -1,9 +1,7 @@
 import React from 'react';
-import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { BlurView } from 'expo-blur';
-import { LinearGradient } from 'expo-linear-gradient';
+import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { radius as dsRadius } from '../tokens/layout';
-import { styled, theme } from '../runtime';
+import { Glass } from '@/ui/Glass';
 
 interface Props {
   children?: React.ReactNode;
@@ -48,69 +46,13 @@ interface Props {
 export function GlassSurface({
   children,
   radius = dsRadius.lg,
-  highlight = true,
-  border = true,
-  intensity,
   style,
   contentStyle,
 }: Props) {
-  const g = theme.glass;
-
+  // Desde o redesign, o vidro legado é o mesmo `Glass` (receita light) do handoff.
   return (
-    <View style={[styles.clip, { borderRadius: radius }, style]}>
-      <BlurView
-        intensity={intensity ?? g.intensity}
-        tint={g.tint}
-        // Sem isto o Android renderiza um retângulo semitransparente e nada
-        // mais. A variante `Sdk31Plus` evita o custo de desempenho que a
-        // implementação tem em versões antigas.
-        blurMethod={Platform.OS === 'android' ? 'dimezisBlurViewSdk31Plus' : undefined}
-        style={StyleSheet.absoluteFill}
-      />
-
-      {/* Camada de cor sobre o desfoque. */}
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: g.base }]} />
-
-      {highlight && (
-        <LinearGradient
-          colors={[g.border, 'transparent']}
-          style={[styles.highlight, { borderTopLeftRadius: radius, borderTopRightRadius: radius }]}
-          pointerEvents="none"
-        />
-      )}
-
-      {border && (
-        <View
-          pointerEvents="none"
-          style={[styles.border, { borderRadius: radius, borderColor: g.border }]}
-        />
-      )}
-
+    <Glass variant="light" radius={radius} style={style}>
       <View style={contentStyle}>{children}</View>
-    </View>
+    </Glass>
   );
 }
-
-const styles = styled(() => ({
-  clip: {
-    overflow: 'hidden',
-  },
-  highlight: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    // Alto o bastante para o brilho ter de onde decair, baixo o bastante para
-    // não virar um degradê que se lê como gradiente em vez de luz.
-    height: 24,
-    opacity: 0.6,
-  },
-  border: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    borderWidth: StyleSheet.hairlineWidth * 2,
-  },
-}));
