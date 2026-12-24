@@ -5,8 +5,9 @@ import type { PlaceCategory } from '@/types';
 
 /**
  * Pino do mapa (Explorar-Mapa): pílula branca com a nota; quando um amigo
- * foi, a inicial dele à esquerda. Selecionado: pílula bordô maior com
- * "rabinho" apontando para o ponto.
+ * foi, a inicial dele à esquerda. Selecionado: a MESMA pílula, só que bordô —
+ * o formato e o tamanho não mudam, então o toque não faz o pino "pular" nem
+ * muda a área de toque dos vizinhos.
  *
  * Sem imagem de rede dentro do marcador: o react-native-maps tira um retrato
  * da view e a foto não carregaria a tempo — a inicial sempre aparece.
@@ -51,10 +52,13 @@ export function NomaMapCluster({ count }: { count: number }) {
 }
 
 const styles = StyleSheet.create({
-  // Caixa fixa, do tamanho do estado selecionado: o react-native-maps tira o
-  // retrato do marcador com o tamanho da primeira renderização, e uma caixa
-  // que cresce ao selecionar sai cortada.
-  box: { width: 96, height: 54, alignItems: 'center', justifyContent: 'center' },
+  // A caixa abraça a pílula, com folga só para a sombra. Ela É a área de toque
+  // do marcador no MapKit: a caixa fixa de 96×54 que existia antes (do tamanho
+  // do pino selecionado) era invisível, se sobrepunha aos vizinhos num bairro
+  // denso e roubava o toque. Como o pino selecionado tem o mesmo tamanho do
+  // normal, a caixa nunca muda; só a cor muda, e o ExploreMap liga
+  // `tracksViewChanges` por um instante a cada troca de seleção para repintar.
+  box: { padding: 5, alignItems: 'center', justifyContent: 'center' },
   pill: {
     height: 30,
     paddingHorizontal: 10,
@@ -68,20 +72,16 @@ const styles = StyleSheet.create({
     ...shadow({ color: colors.ink, opacity: 0.16, radius: 10, y: 3 }, 4),
   },
   pillOn: {
-    height: 42,
-    paddingHorizontal: 8,
-    paddingRight: 14,
-    borderRadius: 21,
     backgroundColor: colors.brand,
     borderColor: colors.brandLight,
     ...shadow({ color: colors.brand, opacity: 0.35, radius: 14, y: 5 }, 8),
   },
   dot: { width: 20, height: 20, borderRadius: 10, backgroundColor: colors.lineSoft, alignItems: 'center', justifyContent: 'center' },
-  dotOn: { width: 28, height: 28, borderRadius: 14, backgroundColor: colors.photo },
+  dotOn: { backgroundColor: colors.photo },
   dotText: { fontFamily: fonts.bodySemi, fontSize: 10, color: colors.inkMuted },
-  dotTextOn: { fontSize: 12, color: colors.brand },
+  dotTextOn: { color: colors.brand },
   value: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.ink, fontVariant: ['tabular-nums'] },
-  valueOn: { fontFamily: fonts.heading, fontSize: 18, color: colors.white },
+  valueOn: { color: colors.white },
   cluster: {
     alignItems: 'center',
     justifyContent: 'center',

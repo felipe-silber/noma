@@ -1,11 +1,22 @@
 import React, { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { StyleSheet } from 'react-native';
-import MapView, { Marker, PROVIDER_DEFAULT, type Region } from 'react-native-maps';
+import MapView, {
+  Marker,
+  PROVIDER_DEFAULT,
+  type MapMarker,
+  type MapPressEvent,
+  type MarkerPressEvent,
+  type MarkerSelectEvent,
+  type Region,
+} from 'react-native-maps';
 import { NomaMapCluster, NomaMapPin } from '@/design-system';
 import { useTheme } from '@/store/ThemeContext';
 import type { Place } from '@/types';
 import { runtimeUser } from '@/data/runtime';
 import { NEARBY_DELTA, SAO_PAULO, clusterPlaces, type MapItem } from './clustering';
+
+/** Quanto tempo um toque no pino ainda "protege" a seleção do evento do mapa. */
+const MARKER_PRESS_WINDOW_MS = 1500;
 
 export interface ExploreMapHandle {
   /** Desliza até o ponto preservando o zoom atual. */
@@ -54,9 +65,16 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
   const liveRegion = useRef<Region>(SAO_PAULO);
   const [region, setRegion] = useState<Region>(SAO_PAULO);
 
-  // Um toque no pin também borbulha para o `onPress` do mapa. Registra o
+  // Um toque no pin também chega ao `onPress` do mapa (no iOS o reconhecedor de
+  // toque do mapa dispara mesmo quando o toque é num marcador). Registra o
   // instante para o handler do mapa ignorar esse evento e não limpar a
   // seleção que o usuário acabou de fazer.
+  //
+  // A janela é de 1,5 s, e não de 300 ms, porque o evento do mapa é processado
+  // DEPOIS que o React termina de renderizar a seleção (o card, os 30 pins).
+  // Em aparelho lento ou build de desenvolvimento essa renderização passa de
+  // 300 ms, o evento do mapa chegava "tarde", limpava a seleção e o toque no
+  // pino parecia não fazer nada.
   const lastMarkerPress = useRef(0);
 
   /*
@@ -130,6 +148,51 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
     return place ? [...base, { type: 'place', place }] : base;
   }, [places, region, selectedId]);
 
+  /*
+   * Como o toque num pino chega até aqui.
+   *
+   * No iOS, tocar num marcador com view própria faz o MapKit SELECIONAR o
+   * marcador, e o react-native-maps transforma isso em `onSelect` (no Marker)
+   * e `onMarkerSelect` (no MapView), com a ação "marker-select". O `onPress`
+   * depende de um reconhecedor de toque separado que, com marcador
+   * personalizado na arquitetura nova, não dispara — e era só ele que
+   * ouvíamos: o pino recebia o toque e nada acontecia, sem erro.
+   *
+   * Ouvimos os quatro (select e press, no marcador e no mapa); todos fazem a
+   * mesma coisa e selecionar o mesmo lugar duas vezes é inofensivo.
+   *
+   * Depois de tratar, desmarcamos o marcador no MapKit. Senão ele fica
+   * "selecionado" lá dentro, e um segundo toque no mesmo pino (depois de fechar
+   * o card) não gera evento nenhum. A aparência de selecionado vem do React
+   * (`selectedId`), não do MapKit, então desmarcar lá não muda nada na tela.
+   */
+  const markerRefs = useRef(new Map<string, MapMarker>());
+  const itemsById = React.useMemo(() => {
+    const byId = new Map<string, MapItem>();
+    for (const item of items) byId.set(item.type === 'cluster' ? `c:${item.id}` : item.place.id, item);
+    return byId;
+  }, [items]);
+
+  const pressItem = useCallback(
+    (item: MapItem | undefined) => {
+      if (!item) return;
+      lastMarkerPress.current = Date.now();
+      const key = item.type === 'cluster' ? `c:${item.id}` : item.place.id;
+      if (item.type === 'cluster') focus(item.coordinate, item.zoomTo);
+      else onSelect(item.place);
+      requestAnimationFrame(() => markerRefs.current.get(key)?.hideCallout());
+    },
+    [focus, onSelect],
+  );
+
+  const markerRef = useCallback(
+    (key: string) => (marker: MapMarker | null) => {
+      if (marker) markerRefs.current.set(key, marker);
+      else markerRefs.current.delete(key);
+    },
+    [],
+  );
+
   return (
     <MapView
       ref={mapRef}
@@ -144,8 +207,22 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
           : SAO_PAULO
       }
       onRegionChangeComplete={onRegionChangeComplete}
-      onPress={() => {
-        if (Date.now() - lastMarkerPress.current < 300) return;
+      onMarkerSelect={(e: MarkerSelectEvent) => {
+        pressItem(itemsById.get(e.nativeEvent.id));
+      }}
+      onMarkerPress={(e: MarkerPressEvent) => {
+        pressItem(itemsById.get(e.nativeEvent.id));
+      }}
+      onPress={(e: MapPressEvent) => {
+        // O evento do mapa às vezes já diz que o toque foi num marcador.
+        // O tipo diz só "press", mas o nativo também manda as ações de marcador.
+        const action = e.nativeEvent.action as string | undefined;
+        if (action === 'marker-press' || action === 'marker-select') return;
+        if (Date.now() - lastMarkerPress.current < MARKER_PRESS_WINDOW_MS) {
+          // Consumido: o próximo toque em área vazia volta a limpar a seleção.
+          lastMarkerPress.current = 0;
+          return;
+        }
         onPressEmpty();
       }}
       showsUserLocation={showUser}
@@ -157,8 +234,11 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
           return (
             <Marker
               key={`c-${item.id}-${item.count}`}
+              ref={markerRef(`c:${item.id}`)}
+              identifier={`c:${item.id}`}
               coordinate={item.coordinate}
-              onPress={() => focus(item.coordinate, item.zoomTo)}
+              onPress={() => pressItem(item)}
+              onSelect={() => pressItem(item)}
               tracksViewChanges={false}
             >
               <NomaMapCluster count={item.count} />
@@ -171,10 +251,14 @@ export const ExploreMap = forwardRef<ExploreMapHandle, Props>(function ExploreMa
         return (
           <Marker
             key={p.id}
+            ref={markerRef(p.id)}
+            identifier={p.id}
             coordinate={p.coordinates}
+            onSelect={() => {
+              pressItem(item);
+            }}
             onPress={() => {
-              lastMarkerPress.current = Date.now();
-              onSelect(p);
+              pressItem(item);
             }}
             tracksViewChanges={tracking}
             // O selecionado por cima: as caixas dos marcadores se tocam.
