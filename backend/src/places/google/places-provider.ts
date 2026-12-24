@@ -104,6 +104,26 @@ export interface PlacesProvider {
    */
   getPlaceLocation(externalId: string): Promise<{ latitude: number; longitude: number } | null>;
 
+  /**
+   * Só o `businessStatus` de um lugar — para a varredura de fechados.
+   *
+   * Field mask `id,businessStatus`: é do SKU Place Details Pro (pago), mas é a
+   * máscara mais enxuta possível para essa pergunta. `null` quando o Google
+   * não conhece mais o `place_id`; o status em si não é gravado (ver
+   * `closure.ts`).
+   */
+  getBusinessStatus(externalId: string): Promise<{ businessStatus?: string } | null>;
+
+  /**
+   * Descoberta: só os `place_id` que uma busca de texto devolve, com paginação.
+   *
+   * Field mask `places.id,nextPageToken` mantém a chamada no SKU gratuito
+   * "Text Search IDs Only" — **não acrescente campo**. Nome, local e status dos
+   * candidatos novos se pagam depois, um a um (`getPlaceDetails`), só para o
+   * que o catálogo ainda não tem.
+   */
+  searchPlaceIds(query: string, pageToken?: string): Promise<{ ids: string[]; nextPageToken?: string }>;
+
   autocomplete(
     query: string,
     sessionToken: string,

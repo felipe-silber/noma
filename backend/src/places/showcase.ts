@@ -2,6 +2,8 @@ import { Prisma } from '@prisma/client';
 
 /** Confiança mínima (0–1) da fonte aberta para um lugar aparecer nas vitrines. */
 export const SHOWCASE_MIN_CONFIDENCE = 0.8;
+/** Confiança exigida de quem o Google tentou casar e não reconheceu. */
+export const SHOWCASE_STRICT_CONFIDENCE = 0.9;
 
 /**
  * Filtro das vitrines (mapa e home).
@@ -28,9 +30,14 @@ export function showcaseWhere(): Prisma.PlaceWhereInput {
     hiddenReason: null,
     OR: [
       { sourceConfidence: null },
-      { sourceConfidence: { gte: SHOWCASE_MIN_CONFIDENCE } },
       { totalReviews: { gt: 0 } },
       { googlePlaceId: { not: null } },
+      // Confiança muito alta basta, mesmo sem o Google ter confirmado.
+      { sourceConfidence: { gte: SHOWCASE_STRICT_CONFIDENCE } },
+      // Confiança alta basta só enquanto ninguém tentou casar com o Google. Se
+      // a tentativa foi feita e o Google não reconhece o lugar, exigimos mais:
+      // nos importados do Overture, a varredura achou ~40% fechados.
+      { sourceConfidence: { gte: SHOWCASE_MIN_CONFIDENCE }, googleMatchedAt: null },
     ],
   };
 }

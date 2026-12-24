@@ -202,6 +202,41 @@ export class GooglePlacesProvider implements PlacesProvider {
     });
   }
 
+  async searchPlaceIds(
+    query: string,
+    pageToken?: string,
+  ): Promise<{ ids: string[]; nextPageToken?: string }> {
+    if (!this.enabled || !query) return { ids: [] };
+    const body: Record<string, unknown> = {
+      textQuery: query,
+      languageCode: this.languageCode,
+      regionCode: this.regionCode,
+      pageSize: 20,
+    };
+    if (pageToken) body.pageToken = pageToken;
+    const data = await this.request<{ places?: { id?: string }[]; nextPageToken?: string }>(
+      `${BASE_URL}/places:searchText`,
+      // Não acrescente campos: é o que mantém a chamada gratuita (IDs Only).
+      { method: 'POST', fieldMask: 'places.id,nextPageToken', body, free: true },
+    );
+    return {
+      ids: (data?.places ?? []).map((p) => p.id).filter((id): id is string => !!id),
+      nextPageToken: data?.nextPageToken,
+    };
+  }
+
+  async getBusinessStatus(externalId: string): Promise<{ businessStatus?: string } | null> {
+    if (!this.enabled || !externalId) return null;
+    const url = new URL(`${BASE_URL}/places/${encodeURIComponent(externalId)}`);
+    const data = await this.request<{ id?: string; businessStatus?: string }>(url.toString(), {
+      method: 'GET',
+      // Não acrescente campos: `businessStatus` já é Pro, o resto só encarece.
+      fieldMask: 'id,businessStatus',
+    });
+    if (!data?.id) return null;
+    return { businessStatus: data.businessStatus };
+  }
+
   // --------------------------------------------------------------------------
   // Autocomplete
   // --------------------------------------------------------------------------

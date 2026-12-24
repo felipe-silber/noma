@@ -14,6 +14,9 @@
  *   refresh  pago.    Renova o cache do Google dos lugares vivos cujo prazo
  *                     venceu. Só toca em campo cuja procedência ainda é
  *                     'google'; correção de usuário é intocável.
+ *   closure  pago.    Varredura de fechados de um distrito (`--district`): consulta só
+ *                     o `businessStatus` (Place Details Pro, máscara mínima) e
+ *                     esconde o que o Google marca como fechado. Dry-run por padrão.
  *   purge    grátis.  Descarta lugares criados pelo Google, com cache vencido,
  *                     que ninguém nunca usou. Padrão é dry-run.
  *
@@ -26,6 +29,8 @@
  *   npm run db:google -- link --retry-unmatched --limit 500
  *   npm run db:google -- refresh --limit 100
  *   npm run db:google -- purge --limit 500 --apply
+ *   npm run db:google -- closure --district "Itaim Bibi" --limit 2000          (dry-run)
+ *   npm run db:google -- closure --district "Itaim Bibi" --limit 2000 --apply
  *   npm run db:google -- status
  */
 import { NestFactory } from '@nestjs/core';
@@ -34,8 +39,9 @@ import { PlaceEnrichmentService } from '../src/places/place-enrichment.service';
 import { PlacesAdminService } from '../src/places/places-admin.service';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { PlacesUnavailableError } from '../src/places/google/places-provider';
+import { GOOGLE_PHOTO_DISTRICTS } from '../src/places/google/photo-policy';
 
-type Task = 'link' | 'refresh' | 'purge' | 'status';
+type Task = 'link' | 'refresh' | 'purge' | 'closure' | 'status';
 
 function parseArgs() {
   const args = process.argv.slice(2);
@@ -51,6 +57,15 @@ function parseArgs() {
     concurrency: Number(value('--concurrency') ?? 4),
     /** Segunda passada do `link`, por nome + bairro, conferida por coordenada. */
     retryUnmatched: args.includes('--retry-unmatched'),
+    district: value('--district'),
+    /** `--region zona-oeste`: os distritos de Pinheiros, Lapa e Butantã (os mesmos da foto do Google). */
+    region: value('--region'),
+    /** Pula os N primeiros da fila do `closure` (ordem estável) — para retomar uma rodada interrompida. */
+    offset: Number(value('--offset') ?? 0),
+    /** Só lugares criados a partir desta data (ISO) — para varrer apenas o que acabou de entrar. */
+    since: value('--since'),
+    /** Distritos a pular, separados por vírgula (ex.: os que já foram varridos). */
+    except: (value('--except') ?? '').split(',').map((s) => s.trim()).filter(Boolean),
   };
 }
 
@@ -93,6 +108,14 @@ async function pooled<T>(items: T[], size: number, worker: (item: T) => Promise<
   return !aborted;
 }
 
+function districtsOf(args: ReturnType<typeof parseArgs>): string[] | undefined {
+  let list: string[] | undefined;
+  if (args.region === 'zona-oeste') list = [...GOOGLE_PHOTO_DISTRICTS];
+  else if (args.region) throw new Error(`região desconhecida: ${args.region} (use zona-oeste)`);
+  else if (args.district) list = [args.district];
+  return list?.filter((d) => !args.except.includes(d));
+}
+
 async function main() {
   const args = parseArgs();
   const app = await NestFactory.createApplicationContext(AppModule, {
@@ -115,7 +138,12 @@ async function main() {
     const places = args.retryUnmatched
       ? await enrichment.unmatchedQueue(args.limit)
       : await prisma.place.findMany({
-          where: { googlePlaceId: null, googleMatchedAt: null },
+          where: {
+            googlePlaceId: null,
+            googleMatchedAt: null,
+            ...(districtsOf(args) ? { district: { in: districtsOf(args) } } : {}),
+            ...(args.since ? { createdAt: { gte: new Date(args.since) } } : {}),
+          },
           // Quem tem review primeiro: é o que alguém vai abrir.
           orderBy: [
             { totalReviews: 'desc' },
@@ -150,6 +178,29 @@ async function main() {
       if (await enrichment.refreshPlace(place)) ok += 1;
     });
     console.log(`${ok}/${places.length} renovados.`);
+  }
+
+  if (args.task === 'closure') {
+    const districts = districtsOf(args);
+    if (!districts) throw new Error('closure exige --district "Nome" ou --region zona-oeste');
+    const places = await enrichment.closureQueue(districts, args.limit, args.offset, args.since ? new Date(args.since) : undefined);
+    console.log(
+      `Varredura de fechados em ${districts.length} distrito(s): ${places.length} lugares vinculados (PAGO, ${args.apply ? 'GRAVANDO' : 'dry-run'}).`,
+    );
+    const tally = { checked: 0, open: 0, unknown: 0, hide: 0, reveal: 0 };
+    const changes: string[] = [];
+    await pooled(places, args.concurrency, async (place) => {
+      const r = await enrichment.sweepClosure(place, args.apply);
+      tally.checked += 1;
+      if (r.status === null) tally.unknown += 1;
+      else if (r.status === 'OPERATIONAL') tally.open += 1;
+      if (r.change) {
+        tally[r.change] += 1;
+        changes.push(`${r.change === 'hide' ? '⛔' : '↩︎'} ${place.name} (${r.status})`);
+      }
+    });
+    console.log(JSON.stringify(tally));
+    for (const c of changes) console.log('  ' + c);
   }
 
   if (args.task === 'purge') {

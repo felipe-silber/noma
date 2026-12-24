@@ -23,6 +23,7 @@
     "db:seed:categories": "ts-node prisma/seed-categories.ts",
     "db:seed:achievements": "ts-node prisma/seed-achievements.ts",
     "db:google": "ts-node prisma/google-coverage.ts",
+    "db:discover": "ts-node prisma/discover-missing.ts",
     "db:seed:test-reviews": "ts-node prisma/seed-test-reviews.ts",
     "db:demo": "ts-node prisma/seed-demo.ts",
     "migrate:deploy": "prisma migrate deploy"

@@ -22,6 +22,7 @@
  *   npm run db:import:overture -- --limit 2000            # no máximo 2000 novos
  *   npm run db:import:overture -- --min-confidence 0.8    # padrão 0.6
  *   npm run db:import:overture -- --release 2026-08-19.0  # padrão: a mais recente
+ *   npm run db:import:overture -- --region zona-oeste --dry-run  # só os 15 distritos da Zona Oeste
  */
 import { CuisineType, PlaceCategory, Prisma, PrismaClient } from '@prisma/client';
 import { DuckDBInstance } from '@duckdb/node-api';
@@ -31,6 +32,7 @@ import { cuisinesFromName } from './lib/name-cuisine';
 // nomes do Overture), então o da busca entra com nome próprio.
 import { buildAliases, normalizeName as normalizeTrgmName } from '../src/places/normalize';
 import { FieldSources, readFieldSources } from '../src/places/provenance';
+import { GOOGLE_PHOTO_DISTRICTS } from '../src/places/google/photo-policy';
 
 const prisma = new PrismaClient();
 
@@ -45,6 +47,15 @@ const MATCH_METERS = 80;
 // ---------------------------------------------------------------------------
 
 /** Dentro de food_and_drink, mas fora do escopo do app. */
+/**
+ * Nomes que são serviço de evento ou distribuidora, não lugar de sentar e
+ * comer. "Buffet" sozinho é buffet de festa; "Restaurante e Buffet" é self-service
+ * e fica. Só vale para lugares NOVOS — o que já está no banco não é tocado aqui.
+ */
+const EVENT_NAME = /\b(buffet|buffets|sal[aã]o de festas|espa[cç]o (de )?(eventos|festas)|cerimonial|eventos)\b/i;
+const KEEP_NAME = /\b(restaurante|pizzaria|churrascaria|rod[ií]zio|lanchonete|bar)\b/i;
+const DISTRIBUTOR_NAME = /\b(distribuidora|atacadista|atacado|congelados|revenda|f[aá]brica de|ind[uú]stria)\b/i;
+
 const EXCLUDED = new Set([
   'winery',
   'beer_wine_and_spirits',
@@ -310,6 +321,8 @@ interface ExistingPlace {
   category: PlaceCategory;
   cuisine: CuisineType[];
   overtureId?: string | null;
+  sourceConfidence?: number | null;
+  instagram?: string | null;
   /** Procedência por campo — decide o que o import pode atualizar. */
   fieldSources?: unknown;
 }
@@ -331,7 +344,7 @@ async function loadExisting(): Promise<ExistingPlace[]> {
   } as const;
   try {
     return await prisma.place.findMany({
-      select: { ...base, overtureId: true, fieldSources: true },
+      select: { ...base, overtureId: true, fieldSources: true, sourceConfidence: true, instagram: true },
     });
   } catch {
     return prisma.place.findMany({ select: base });
@@ -358,6 +371,7 @@ function parseArgs() {
     limit: value('--limit') ? Number(value('--limit')) : Infinity,
     dryRun: args.includes('--dry-run'),
     reclassify: args.includes('--reclassify'),
+    region: value('--region'),
   };
 }
 
@@ -455,7 +469,9 @@ async function main() {
   const seen = new Set<string>();
   const creates: Prisma.PlaceCreateManyInput[] = [];
   const updates = new Map<string, { place: ExistingPlace; row: OvertureRow }>();
-  const skipped = { foraDoEscopo: 0, duplicado: 0, foraDoMunicipio: 0 };
+  const skipped = { foraDoEscopo: 0, duplicado: 0, foraDoMunicipio: 0, foraDaRegiao: 0, buffetOuDistribuidora: 0 };
+  if (args.region && args.region !== 'zona-oeste') throw new Error(`região desconhecida: ${args.region} (use zona-oeste)`);
+  const regionSet = args.region === 'zona-oeste' ? new Set<string>(GOOGLE_PHOTO_DISTRICTS) : null;
 
   for (const row of rows) {
     const primary = row.primary_category ?? '';
@@ -468,6 +484,13 @@ async function main() {
 
     const latitude = Number(row.latitude);
     const longitude = Number(row.longitude);
+    if (regionSet) {
+      const d = resolver.district(latitude, longitude);
+      if (!d || !regionSet.has(d)) {
+        skipped.foraDaRegiao += 1;
+        continue;
+      }
+    }
     const dedupeKey = `${normalizeName(row.name)}|${latitude.toFixed(3)}|${longitude.toFixed(3)}`;
     if (seen.has(dedupeKey)) {
       skipped.duplicado += 1;
@@ -506,6 +529,12 @@ async function main() {
     }
 
     if (creates.length >= args.limit) continue;
+
+    // Só lugares novos: buffet de evento e distribuidora não são lugar de comer.
+    if ((EVENT_NAME.test(row.name) && !KEEP_NAME.test(row.name)) || DISTRIBUTOR_NAME.test(row.name)) {
+      skipped.buffetOuDistribuidora += 1;
+      continue;
+    }
 
     const websites = list(row.websites);
     const { district, neighborhood } = resolver.resolve(latitude, longitude);
@@ -581,10 +610,24 @@ async function main() {
   }
 
   console.log('💾 Gravando...');
+
+  // Novos primeiro: é o que o import existe para fazer, e createMany em lotes é
+  // rápido. As atualizações de quem já existe (lentas, uma a uma) vêm depois.
+  let created = 0;
+  for (let i = 0; i < creates.length; i += 1000) {
+    const batch = creates.slice(i, i + 1000);
+    const result = await prisma.place.createMany({ data: batch, skipDuplicates: true });
+    created += result.count;
+    process.stdout.write(`\r   ${Math.min(i + 1000, creates.length)}/${creates.length}`);
+  }
+  console.log(`\n   ${created} novos gravados.`);
+
   let updated = 0;
   let readdressed = 0;
   let conflicted = 0;
-  for (const { place, row } of updates.values()) {
+  let unchanged = 0;
+
+  const writeUpdate = async ({ place, row }: { place: ExistingPlace; row: OvertureRow }) => {
     const websites = list(row.websites);
 
     /*
@@ -599,22 +642,47 @@ async function main() {
      */
     const sources = readFieldSources({ fieldSources: place.fieldSources ?? {} } as never);
     const address = row.address?.trim();
-    const moved = resolver.resolve(Number(row.latitude), Number(row.longitude));
+    const latitude = Number(row.latitude);
+    const longitude = Number(row.longitude);
+    const moved = resolver.resolve(latitude, longitude);
 
     const fresher: Record<string, unknown> = {};
+    let addressChanged = false;
     if (address && canOverwrite(sources, 'address') && address !== place.address) {
       fresher.address = address;
-      readdressed += 1;
+      addressChanged = true;
     }
-    if (canOverwrite(sources, 'latitude')) {
-      fresher.latitude = Number(row.latitude);
-      fresher.longitude = Number(row.longitude);
-      // O bairro acompanha a coordenada: mover o ponto e manter o bairro
-      // antigo produziria um lugar que diz estar onde não está.
-      if (moved.district && canOverwrite(sources, 'neighborhood')) {
-        fresher.neighborhood = moved.neighborhood ?? moved.district;
-        fresher.district = moved.district;
-      }
+    if (
+      canOverwrite(sources, 'latitude') &&
+      (Math.abs(place.latitude - latitude) > 1e-6 || Math.abs(place.longitude - longitude) > 1e-6)
+    ) {
+      fresher.latitude = latitude;
+      fresher.longitude = longitude;
+    }
+    // O bairro acompanha a coordenada: mover o ponto e manter o bairro
+    // antigo produziria um lugar que diz estar onde não está.
+    const nextNeighborhood = moved.neighborhood ?? moved.district;
+    if (moved.district && canOverwrite(sources, 'neighborhood') && nextNeighborhood !== place.neighborhood) {
+      fresher.neighborhood = nextNeighborhood;
+      fresher.district = moved.district;
+    }
+
+    const nextInstagram = pickInstagram([...websites, ...list(row.socials)]);
+    const nextWebsite = place.website ? null : pickWebsite(websites);
+    const confidence = Number(row.confidence);
+    const changed =
+      place.overtureId !== row.id ||
+      Object.keys(fresher).length > 0 ||
+      (!place.phone && !!row.phone) ||
+      !!nextWebsite ||
+      (!!nextInstagram && nextInstagram !== place.instagram) ||
+      place.sourceConfidence == null ||
+      Math.abs(place.sourceConfidence - confidence) > 0.005;
+    // Sem mudança, nada de escrita: regravar 7 mil linhas iguais era o que
+    // tornava o import horas mais lento (cada update é uma ida ao banco).
+    if (!changed) {
+      unchanged += 1;
+      return;
     }
 
     try {
@@ -622,15 +690,16 @@ async function main() {
         where: { id: place.id },
         data: {
           overtureId: row.id,
-          sourceConfidence: Number(row.confidence),
+          sourceConfidence: confidence,
           ...fresher,
           // Só completa o que falta — não sobrescreve o que já foi cadastrado.
           phone: place.phone ?? row.phone ?? undefined,
           website: place.website ?? pickWebsite(websites) ?? undefined,
-          instagram: pickInstagram([...websites, ...list(row.socials)]) ?? undefined,
+          instagram: nextInstagram ?? undefined,
         },
       });
       updated += 1;
+      if (addressChanged) readdressed += 1;
     } catch (err) {
       // Uma colisão pontual não pode custar a importação inteira: 27 mil
       // atualizações e 11 mil inserções perdidas porque uma linha bateu num
@@ -638,19 +707,20 @@ async function main() {
       if ((err as { code?: string })?.code !== 'P2002') throw err;
       conflicted += 1;
     }
+  };
+
+  // Em grupos pequenos e em paralelo: a espera é do banco remoto, não da CPU.
+  const pending = [...updates.values()];
+  const PARALLEL = 8;
+  for (let i = 0; i < pending.length; i += PARALLEL) {
+    await Promise.all(pending.slice(i, i + PARALLEL).map(writeUpdate));
+    if ((i / PARALLEL) % 25 === 0) process.stdout.write(`\r   atualizações: ${Math.min(i + PARALLEL, pending.length)}/${pending.length}`);
   }
+  console.log(`\r   ${updated} atualizados, ${unchanged} já estavam iguais.            `);
   if (conflicted > 0) {
     console.log(`   ${conflicted} ignorados por conflito de overtureId (duplicatas do catálogo).`);
   }
   console.log(`   ${readdressed} endereços atualizados a partir da release nova.`);
-
-  let created = 0;
-  for (let i = 0; i < creates.length; i += 1000) {
-    const batch = creates.slice(i, i + 1000);
-    const result = await prisma.place.createMany({ data: batch, skipDuplicates: true });
-    created += result.count;
-    process.stdout.write(`\r   ${Math.min(i + 1000, creates.length)}/${creates.length}`);
-  }
 
   console.log(`\n✅ ${created} novos, ${updated} atualizados.`);
   console.log('   Lembre de creditar "© Overture Maps Foundation" no app.');

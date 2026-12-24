@@ -186,6 +186,42 @@ export class PlaceEnrichmentService {
   // 3. Renovação e descarte do cache do Google
   // --------------------------------------------------------------------------
 
+  /**
+   * Varredura de fechados: lugares vinculados ao Google de um distrito, ainda
+   * visíveis (ou já escondidos por nós) — o `closureUpdate` só mexe no que nós
+   * mesmos concluímos. Quem tem review/lista/salvo vai primeiro.
+   */
+  async closureQueue(districts: string[], limit: number, skip = 0, since?: Date): Promise<Place[]> {
+    return this.prisma.place.findMany({
+      where: {
+        district: { in: districts },
+        googlePlaceId: { not: null },
+        ...(since ? { createdAt: { gte: since } } : {}),
+      },
+      orderBy: [{ totalReviews: 'desc' }, { id: 'asc' }],
+      skip,
+      take: limit,
+    });
+  }
+
+  /**
+   * Consulta só o `businessStatus` e devolve o que mudaria. Com `apply` grava
+   * a conclusão (esconde/revela); sem ele é dry-run e não escreve nada.
+   * `null` = o Google não conhece mais o id: não é prova de que fechou.
+   */
+  async sweepClosure(
+    place: Place,
+    apply: boolean,
+  ): Promise<{ status: string | null; change: 'hide' | 'reveal' | null }> {
+    if (!place.googlePlaceId) return { status: null, change: null };
+    const result = await this.provider.getBusinessStatus(place.googlePlaceId);
+    if (!result) return { status: null, change: null };
+    const update = closureUpdate(place.hiddenReason, result.businessStatus);
+    if (Object.keys(update).length === 0) return { status: result.businessStatus ?? null, change: null };
+    if (apply) await this.applyClosure(place, result.businessStatus);
+    return { status: result.businessStatus ?? null, change: update.hiddenReason ? 'hide' : 'reveal' };
+  }
+
   /** Lugares vivos cujo cache do Google passou da validade. */
   async staleQueue(limit: number): Promise<Place[]> {
     const cutoff = new Date(Date.now() - REFRESH_AFTER_DAYS * 24 * 60 * 60 * 1000);
