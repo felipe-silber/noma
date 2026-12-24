@@ -8,7 +8,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PlaceImage } from '@/components/RestaurantImage';
 import { mapService } from '@/api';
-import { useApiData } from '@/api/useApiData';
+import { useApiData, useScreenReady } from '@/api/useApiData';
+import { ScreenLoader } from '@/components/ScreenLoader';
 import { places as seedPlaces } from '@/data/places';
 import { registerPlaces, runtimeUser } from '@/data/runtime';
 import { CategoryIcon } from '@/features/explore/CategoryTile';
@@ -41,7 +42,7 @@ export default function CategoryScreen() {
   const location = useUserLocation();
   const [quick, setQuick] = useState<Set<Quick>>(new Set());
 
-  const { data: places, initialLoading } = useApiData<Place[]>(
+  const { data: places, initialLoading, ready: placesReady } = useApiData<Place[]>(
     () =>
       mapService.places({
         limit: PLACE_LIMIT,
@@ -79,6 +80,9 @@ export default function CategoryScreen() {
       return next;
     });
 
+  // Antes de qualquer `return`: hooks não podem ficar depois de um retorno antecipado.
+  const ready = useScreenReady({ ready: placesReady });
+
   if (!category) {
     return (
       <View style={[styles.screen, styles.center]}>
@@ -104,6 +108,14 @@ export default function CategoryScreen() {
     }
     return resolvePlaceHours(p)?.isOpenNow ? 'Aberto agora' : null;
   };
+
+  if (!ready) {
+    return (
+      <View style={[styles.screen, { paddingTop: insets.top }]}>
+        <ScreenLoader />
+      </View>
+    );
+  }
 
   return (
     <View style={styles.screen}>

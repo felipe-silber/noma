@@ -12,7 +12,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PlaceImage } from '@/components/RestaurantImage';
 import { placesService, usePlaceSearch } from '@/api';
-import { useApiData } from '@/api/useApiData';
+import { useApiData, useScreenReady } from '@/api/useApiData';
+import { ScreenLoader } from '@/components/ScreenLoader';
 import { getPlaceById } from '@/data/places';
 import { registerPlace, registerPlaces } from '@/data/runtime';
 import { useApp } from '@/store/AppContext';
@@ -39,7 +40,7 @@ export default function PickPlaceScreen() {
 
   const search = usePlaceSearch(query, { latitude: location?.latitude, longitude: location?.longitude, limit: 30 });
 
-  const { data: nearby, initialLoading } = useApiData<(Place & { distanceKm?: number })[]>(
+  const { data: nearby, initialLoading, ready: nearbyReady } = useApiData<(Place & { distanceKm?: number })[]>(
     () =>
       location
         ? placesService.nearby(location.latitude, location.longitude, 2, { limit: 12 }).then((r) => r.data)
@@ -100,6 +101,16 @@ export default function PickPlaceScreen() {
       <Icon name="chevronRight" size={18} color={colors.inkFaint} />
     </Pressable>
   );
+
+  // Os lugares por perto (a sugestão inicial) chegam antes de a tela abrir.
+  const ready = useScreenReady({ ready: nearbyReady });
+  if (!ready) {
+    return (
+      <View style={[styles.screen, { paddingTop: insets.top }]}>
+        <ScreenLoader />
+      </View>
+    );
+  }
 
   return (
     <View style={styles.screen}>

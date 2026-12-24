@@ -30,7 +30,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PlaceImage } from '@/components/RestaurantImage';
 import { ScreenLoader } from '@/components/ScreenLoader';
 import { placesService } from '@/api';
-import { useApiData } from '@/api/useApiData';
+import { useApiData, useScreenReady } from '@/api/useApiData';
 import { getPlaceById } from '@/data/places';
 import { getVisitedFriends } from '@/data/users';
 import { runtimeUser } from '@/data/runtime';
@@ -79,12 +79,12 @@ export default function PlaceScreen() {
   const [photoIndex, setPhotoIndex] = useState(0);
   const [hoursOpen, setHoursOpen] = useState(false);
 
-  const { data: place, initialLoading } = useApiData<Place | undefined>(
+  const { data: place, ready: placeReady } = useApiData<Place | undefined>(
     () => placesService.detail(placeId),
     getPlaceById(placeId),
     [placeId],
   );
-  const { data: reviews } = useApiData<Review[]>(
+  const { data: reviews, ready: reviewsReady } = useApiData<Review[]>(
     () => placesService.reviews(placeId, 1, 50).then((r) => r.data),
     [],
     [placeId],
@@ -95,7 +95,9 @@ export default function PlaceScreen() {
     [reviews],
   );
 
-  if (initialLoading && !place) {
+  // Lugar e avaliações juntos: a página não abre com as avaliações chegando depois.
+  const ready = useScreenReady({ ready: placeReady }, { ready: reviewsReady });
+  if (!ready) {
     return (
       <View style={[styles.screen, { paddingTop: insets.top }]}>
         <ScreenLoader />

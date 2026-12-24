@@ -8,7 +8,8 @@ import { ActionSheetIOS, Alert, FlatList, Platform, StyleSheet, Text, View } fro
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { placesService } from '@/api';
-import { useApiData } from '@/api/useApiData';
+import { useApiData, useScreenReady } from '@/api/useApiData';
+import { ScreenLoader } from '@/components/ScreenLoader';
 import { getPlaceById } from '@/data/places';
 import { runtimeFriends } from '@/data/runtime';
 import { ReviewItem } from '@/features/review/ReviewItem';
@@ -31,12 +32,15 @@ export default function PlaceReviewsScreen() {
   const insets = useSafeAreaInsets();
   const [filter, setFilter] = useState<Filter>('recent');
 
-  const { data: place } = useApiData<Place | undefined>(() => placesService.detail(placeId), getPlaceById(placeId), [placeId]);
-  const { data: reviews, initialLoading } = useApiData<Review[]>(
+  const placeState = useApiData<Place | undefined>(() => placesService.detail(placeId), getPlaceById(placeId), [placeId]);
+  const reviewsState = useApiData<Review[]>(
     () => placesService.reviews(placeId, 1, 100).then((r) => r.data),
     [],
     [placeId],
   );
+  const place = placeState.data;
+  const reviews = reviewsState.data;
+  const initialLoading = !reviewsState.ready;
 
   const friendIds = useMemo(() => new Set((runtimeFriends() ?? []).map((f) => f.id)), []);
 
@@ -126,6 +130,17 @@ export default function PlaceReviewsScreen() {
       />
     </View>
   );
+
+  // Resumo e lista juntos: a tela só abre com o lugar e as avaliações prontos.
+  const ready = useScreenReady(placeState, reviewsState);
+  if (!ready) {
+    return (
+      <View style={styles.screen}>
+        <TopBar title="Avaliações" />
+        <ScreenLoader />
+      </View>
+    );
+  }
 
   return (
     <View style={styles.screen}>

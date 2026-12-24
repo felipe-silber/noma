@@ -4,6 +4,8 @@
  * ao 10º com a variação de posição.
  */
 import React, { useEffect, useState } from 'react';
+import { useScreenReady } from '@/api/useApiData';
+import { ScreenLoader } from '@/components/ScreenLoader';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -51,6 +53,17 @@ export default function RankingScreen() {
     } else if (tipo === 'listas') router.push({ pathname: '/collection/[id]', params: { id: it.id } });
     else router.push({ pathname: '/user/[id]', params: { id: it.id } });
   };
+
+  // Primeira carga em tela inteira; trocar filtro depois mostra o indicador no lugar.
+  const ready = useScreenReady({ ready: !loading });
+  if (!ready) {
+    return (
+      <View style={styles.screen}>
+        <TopBar title="Ranking" />
+        <ScreenLoader />
+      </View>
+    );
+  }
 
   return (
     <View style={styles.screen}>

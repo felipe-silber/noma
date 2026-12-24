@@ -8,7 +8,8 @@ import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View, useWindo
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { savedService } from '@/api';
-import { useApiData } from '@/api/useApiData';
+import { useApiData, useScreenReady } from '@/api/useApiData';
+import { ScreenLoader } from '@/components/ScreenLoader';
 import { getPlaceById } from '@/data/places';
 import { registerPlaces } from '@/data/runtime';
 import { useApp } from '@/store/AppContext';
@@ -49,7 +50,7 @@ export default function SavedScreen() {
   const [filter, setFilter] = useState<Filter>('all');
   const [refreshing, setRefreshing] = useState(false);
 
-  const { data: remote, refetch } = useApiData(() => savedService.list(), [], [saved.length]);
+  const { data: remote, refetch, ready: remoteReady } = useApiData(() => savedService.list(), [], [saved.length]);
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -85,6 +86,16 @@ export default function SavedScreen() {
   const listCount = myLists.length + savedLists.length;
   const tile = Math.floor((width - space.screenX * 2 - 12) / 2);
   const empty = tab === 'places' ? places.length === 0 : listCount === 0;
+
+  // Os lugares salvos chegam do servidor com os dados completos de cada lugar.
+  const ready = useScreenReady({ ready: remoteReady });
+  if (!ready) {
+    return (
+      <View style={[styles.screen, { paddingTop: insets.top }]}>
+        <ScreenLoader />
+      </View>
+    );
+  }
 
   return (
     <View style={styles.screen}>

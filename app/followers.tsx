@@ -8,7 +8,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { profileService } from '@/api';
-import { useApiData } from '@/api/useApiData';
+import { useApiData, useScreenReady } from '@/api/useApiData';
+import { ScreenLoader } from '@/components/ScreenLoader';
 import { runtimeFriends } from '@/data/runtime';
 import { useApp } from '@/store/AppContext';
 import type { User } from '@/types';
@@ -23,7 +24,7 @@ export default function FollowersScreen() {
   const isMine = target === me.id;
   const [q, setQ] = useState('');
 
-  const { data, initialLoading } = useApiData<User[]>(
+  const { data, initialLoading, ready: followersReady } = useApiData<User[]>(
     () => profileService.followers(target, 1, 100).then((r) => r.data),
     [],
     [target],
@@ -34,6 +35,16 @@ export default function FollowersScreen() {
     if (!t) return data;
     return data.filter((u) => u.name.toLowerCase().includes(t) || u.username.toLowerCase().includes(t));
   }, [data, q]);
+
+  const ready = useScreenReady({ ready: followersReady });
+  if (!ready) {
+    return (
+      <View style={styles.screen}>
+        <TopBar title="Seguidores" />
+        <ScreenLoader />
+      </View>
+    );
+  }
 
   return (
     <View style={styles.screen}>

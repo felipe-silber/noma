@@ -13,7 +13,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DateWheelPicker, formatVisitDate } from '@/components/DateWheelPicker';
 import { PlaceImage } from '@/components/RestaurantImage';
 import { placesService, reviewsService } from '@/api';
-import { useApiData } from '@/api/useApiData';
+import { useApiData, useScreenReady } from '@/api/useApiData';
+import { ScreenLoader } from '@/components/ScreenLoader';
 import { getPlaceById } from '@/data/places';
 import { getReviewById } from '@/data/reviews';
 import { UploadError, uploadImages } from '@/firebase/storage';
@@ -94,7 +95,7 @@ export default function NewReviewScreen() {
     () => (isEditing ? reviews.find((r) => r.id === reviewId) ?? getReviewById(reviewId) : undefined),
     [isEditing, reviews, reviewId],
   );
-  const { data: editing } = useApiData(
+  const { data: editing, ready: editingReady } = useApiData(
     () => (isEditing ? reviewsService.detail(reviewId) : Promise.resolve(undefined)),
     local,
     [reviewId],
@@ -118,7 +119,7 @@ export default function NewReviewScreen() {
   }, [isEditing, editing]);
 
   const cached = getPlaceById(placeId);
-  const { data: fetched } = useApiData<Place | undefined>(
+  const { data: fetched, ready: placeReady } = useApiData<Place | undefined>(
     () => (placeId && !cached ? placesService.detail(placeId) : Promise.resolve(undefined)),
     undefined,
     [placeId, !!cached],
@@ -231,6 +232,17 @@ export default function NewReviewScreen() {
   const sub = place
     ? [place.neighborhood || null, place.cuisine?.[0] ? cuisineLabel(place.cuisine[0]) : null].filter(Boolean).join(' · ')
     : '';
+
+  // Editando: a avaliação e o lugar chegam antes do formulário, que já abre
+  // preenchido. Nova avaliação: as duas buscas resolvem na hora.
+  const ready = useScreenReady({ ready: editingReady }, { ready: placeReady });
+  if (!ready) {
+    return (
+      <View style={[styles.screen, { paddingTop: insets.top }]}>
+        <ScreenLoader />
+      </View>
+    );
+  }
 
   return (
     <View style={styles.screen}>

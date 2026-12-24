@@ -11,7 +11,7 @@ import {
   profileService,
   reviewsService,
 } from '@/api';
-import { useApiData } from '@/api/useApiData';
+import { useApiData, useScreenReady } from '@/api/useApiData';
 import { getListsByUser } from '@/data/lists';
 import { getPlaceById } from '@/data/places';
 import { reviews as seedReviews } from '@/data/reviews';
@@ -81,7 +81,7 @@ export default function UserProfileScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const userId = id ?? '';
 
-  const { data: user, initialLoading, refetch: refetchUser } = useApiData<
+  const { data: user, ready: userReady, refetch: refetchUser } = useApiData<
     (User & { isFollowing?: boolean; blockedByMe?: boolean }) | undefined
   >(() => profileService.getByUsernameOrId(userId), getUserById(userId), [userId]);
 
@@ -89,7 +89,7 @@ export default function UserProfileScreen() {
     () => seedReviews.filter((r) => r.userId === user?.id).sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
     [user?.id],
   );
-  const { data: userReviews, initialLoading: reviewsLoading } = useApiData(
+  const { data: userReviews, ready: reviewsReady } = useApiData(
     () => reviewsService.byUser(userId, 1, 50).then((r) => r.data),
     seedUserReviews,
     [userId],
@@ -99,7 +99,7 @@ export default function UserProfileScreen() {
     [user?.id, userReviews],
   );
   const profileId = user?.id;
-  const { data: achievements } = useApiData(
+  const { data: achievements, ready: achievementsReady } = useApiData(
     () => (profileId ? achievementsService.byUser(profileId) : Promise.resolve(NO_ACHIEVEMENTS)),
     NO_ACHIEVEMENTS,
     [profileId],
@@ -108,20 +108,20 @@ export default function UserProfileScreen() {
     () => (user?.favoritePlaces ?? []).map(getPlaceById).filter((p): p is Place => !!p),
     [user?.favoritePlaces],
   );
-  const { data: favorites } = useApiData(
+  const { data: favorites, ready: favoritesReady } = useApiData(
     () => (profileId ? favoritesService.byUser(profileId) : Promise.resolve([] as Place[])),
     seedFavorites,
     [profileId],
   );
   const seedLists = useMemo(() => (user ? getListsByUser(user.id).filter((l) => l.isPublic) : []), [user]);
-  const { data: userLists } = useApiData(
+  const { data: userLists, ready: listsReady } = useApiData(
     () => (profileId ? listsService.byUser(profileId) : Promise.resolve([] as PlaceList[])),
     seedLists,
     [profileId],
   );
 
   // "Seguido por": seguidores deste perfil que a pessoa logada segue.
-  const { data: followers } = useApiData(
+  const { data: followers, ready: followersReady } = useApiData(
     () => (profileId ? profileService.followers(profileId, 1, 100).then((r) => r.data) : Promise.resolve([] as User[])),
     [] as User[],
     [profileId],
@@ -148,7 +148,17 @@ export default function UserProfileScreen() {
       });
   };
 
-  if (initialLoading || reviewsLoading) {
+  // Perfil, avaliações, conquistas, favoritos, listas e seguidores: as quatro
+  // últimas só buscam quando o id chega, e a tela espera por elas também.
+  const ready = useScreenReady(
+    { ready: userReady },
+    { ready: reviewsReady },
+    { ready: achievementsReady },
+    { ready: favoritesReady },
+    { ready: listsReady },
+    { ready: followersReady },
+  );
+  if (!ready) {
     return (
       <View style={[styles.screen, { paddingTop: insets.top }]}>
         <ScreenLoader />

@@ -4,7 +4,7 @@ import { RefreshControl, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ScreenLoader } from '@/components/ScreenLoader';
 import { achievementsService, reviewsService, statsService } from '@/api';
-import { useApiData } from '@/api/useApiData';
+import { useApiData, useScreenReady } from '@/api/useApiData';
 import { achievements as seedAchievements } from '@/data/achievements';
 import { getPlaceById } from '@/data/places';
 import { userStats as seedStats } from '@/data/stats';
@@ -46,7 +46,8 @@ export default function ProfileScreen() {
   );
   const myLists = useMemo(() => lists.filter((l) => l.userId === user.id), [lists, user.id]);
 
-  if (myReviews.initialLoading || stats.initialLoading) {
+  const ready = useScreenReady(myReviews, achievements, stats);
+  if (!ready) {
     return (
       <View style={[styles.screen, { paddingTop: insets.top }]}>
         <ScreenLoader />

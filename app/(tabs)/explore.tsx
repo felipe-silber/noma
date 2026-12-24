@@ -17,7 +17,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PlaceImage } from '@/components/RestaurantImage';
 import { listsService, mapService, profileService, type RecommendedList } from '@/api';
-import { useApiData } from '@/api/useApiData';
+import { useApiData, useScreenReady } from '@/api/useApiData';
+import { ScreenLoader } from '@/components/ScreenLoader';
 import { registerPlaces, registerUsers, runtimeFriends, runtimeUser } from '@/data/runtime';
 import { places as seedPlaces } from '@/data/places';
 import { categoryByKey, EXPLORE_GRID } from '@/features/explore/designCategories';
@@ -92,14 +93,14 @@ function ExploreBody() {
     return { latitude: region.latitude, longitude: region.longitude, radius };
   }, [region, location?.latitude, location?.longitude]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const { data: places } = useApiData<Place[]>(
+  const { data: places, ready: placesReady } = useApiData<Place[]>(
     () => mapService.places({ limit: MAP_PLACE_LIMIT, ...(area ?? {}) }),
     seedPlaces,
     [area ? Math.round(area.latitude * 1000) : null, area ? Math.round(area.longitude * 1000) : null, area ? Math.round(area.radius) : null],
   );
   useEffect(() => registerPlaces(places), [places]);
 
-  const { data: lists } = useApiData<RecommendedList[]>(() => listsService.recommended(1, 12).then((r) => r.data), []);
+  const { data: lists, ready: listsReady } = useApiData<RecommendedList[]>(() => listsService.recommended(1, 12).then((r) => r.data), []);
   useEffect(() => registerUsers(lists.map((l) => l.creator)), [lists]);
 
   const savedIds = useMemo(() => new Set(saved.map((s) => s.placeId)), [saved]);
@@ -121,6 +122,17 @@ function ExploreBody() {
     centered.current = true;
     mapRef.current?.focus(location, NEARBY_DELTA);
   }, [mode, location]);
+
+  // Lugares e listas prontos antes de abrir (vale para lista e mapa). Depois
+  // disso, arrastar o mapa só atualiza os pins — a tela não volta ao loader.
+  const ready = useScreenReady({ ready: placesReady }, { ready: listsReady });
+  if (!ready) {
+    return (
+      <View style={[styles.screen, { paddingTop: insets.top }]}>
+        <ScreenLoader />
+      </View>
+    );
+  }
 
   const toggle = (
     <Glass variant={mode === 'list' ? 'clear' : 'light'} radius={26} style={styles.toggle}>

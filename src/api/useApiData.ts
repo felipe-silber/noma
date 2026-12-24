@@ -10,6 +10,17 @@ interface ApiDataState<T> {
    * para o loader de tela inteira, sem piscar no meio do uso.
    */
   initialLoading: boolean;
+  /**
+   * true quando a busca das dependências ATUAIS já terminou (com dado ou erro).
+   *
+   * Diferente de `initialLoading`: uma busca que espera outra (ex.: as listas
+   * de um perfil, que só buscam quando o id do usuário chega) primeiro resolve
+   * um placeholder vazio — `initialLoading` desliga ali, antes do dado de
+   * verdade. `ready` volta a `false` assim que as dependências mudam, ainda no
+   * mesmo render, e só liga quando a busca nova termina. É o que
+   * `useScreenReady` usa para segurar a tela.
+   */
+  ready: boolean;
   error: Error | null;
   /** true quando o valor exibido veio do fallback mockado */
   usingFallback: boolean;
@@ -37,11 +48,13 @@ export function useApiData<T>(
   const [usingFallback, setUsingFallback] = useState(false);
   const [nonce, setNonce] = useState(0);
   const [settled, setSettled] = useState(false);
+  const [settledFor, setSettledFor] = useState<unknown[] | null>(null);
 
   const refetch = useCallback(() => setNonce((n) => n + 1), []);
 
   useEffect(() => {
     let active = true;
+    const key = [nonce, ...deps];
     setLoading(true);
     fetcher()
       .then((result) => {
@@ -60,6 +73,7 @@ export function useApiData<T>(
         if (!active) return;
         setLoading(false);
         setSettled(true);
+        setSettledFor(key);
       });
     return () => {
       active = false;
@@ -67,7 +81,45 @@ export function useApiData<T>(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nonce, ...deps]);
 
-  return { data, loading, initialLoading: !settled, error, usingFallback, refetch };
+  const ready = !loading && settledFor !== null && sameKey(settledFor, [nonce, ...deps]);
+  return { data, loading, initialLoading: !settled, ready, error, usingFallback, refetch };
+}
+
+function sameKey(a: unknown[], b: unknown[]): boolean {
+  return a.length === b.length && a.every((v, i) => Object.is(v, b[i]));
+}
+
+/** Prazo máximo do loader de tela: uma requisição travada não pode prender a tela. */
+const SCREEN_READY_TIMEOUT_MS = 12000;
+
+/**
+ * A tela só aparece quando TODAS as suas partes chegaram.
+ *
+ *     const ready = useScreenReady(place, reviews, friends);
+ *     if (!ready) return <ScreenLoader />;
+ *
+ * Depois que a tela apareceu uma vez, não volta para o loader: pull-to-refresh,
+ * filtro ou a localização chegando depois atualizam os dados no lugar, sem a
+ * tela piscar. Se alguma parte passar de 12 s, a tela abre assim mesmo com o
+ * que tiver — cada seção já sabe mostrar seu estado vazio.
+ */
+export function useScreenReady(...states: { ready: boolean }[]): boolean {
+  const allReady = states.every((s) => s.ready);
+  const [latched, setLatched] = useState(false);
+  const [timedOut, setTimedOut] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setTimedOut(true), SCREEN_READY_TIMEOUT_MS);
+    return () => clearTimeout(timer);
+  }, []);
+
+  // Trava em `true` na primeira vez: depois disso, refetch não traz o loader de
+  // volta. Atualizar o próprio estado durante a renderização é o padrão do
+  // React para "lembrar algo de renders anteriores" — sem efeito, sem piscar.
+  const open = allReady || timedOut;
+  if (open && !latched) setLatched(true);
+
+  return latched || open;
 }
 
 /** Versão "vazia" do fallback: listas viram [], o resto é mantido como está. */
