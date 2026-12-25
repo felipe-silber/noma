@@ -5,6 +5,11 @@ import * as Haptics from 'expo-haptics';
 import { colors, fonts } from '@/theme';
 import { formatScore } from './format';
 
+/** Toque: quanto o dedo pode andar e quanto tempo pode ficar. Arraste: quanto anda antes de valer. */
+const TAP_SLOP = 8;
+const TAP_MS = 500;
+const DRAG_SLOP = 14;
+
 const STAR = 'M12 2.8l2.75 5.6 6.15.9-4.45 4.35 1.05 6.1L12 16.85 6.5 19.75l1.05-6.1L3.1 9.3l6.15-.9z';
 
 function StarShape({ size, color }: { size: number; color: string }) {
@@ -119,16 +124,53 @@ export function StarInput({
     }
   };
 
+  /*
+   * O toque só vale quando é intencional. Antes a nota mudava no instante em
+   * que o dedo encostava e em qualquer movimento por cima, e quem rolava a
+   * tela ou só encostava sem querer trocava a nota.
+   *
+   *   toque    dedo sobe sem ter andado (≤ TAP_SLOP) e em menos de TAP_MS
+   *   arraste  só depois de DRAG_SLOP na horizontal, e mais horizontal que
+   *            vertical; a partir daí o dedo manda até soltar
+   *   rolagem  qualquer movimento vertical antes disso devolve o gesto ao
+   *            ScrollView e não muda nada
+   */
+  const gesture = useRef({ x: 0, y: 0, t: 0, dragging: false, cancelled: false });
+
   return (
     <View
       style={[styles.row, gap != null ? { gap } : styles.spread, styles.input, style]}
       onLayout={(e) => (width.current = e.nativeEvent.layout.width)}
       onStartShouldSetResponder={() => true}
-      onMoveShouldSetResponder={() => true}
-      // Arraste na horizontal é da nota; o ScrollView só leva gesto vertical.
-      onResponderTerminationRequest={() => false}
-      onResponderGrant={(e) => pick(e.nativeEvent.locationX)}
-      onResponderMove={(e) => pick(e.nativeEvent.locationX)}
+      // Enquanto não virou arraste, a rolagem pode levar o gesto.
+      onResponderTerminationRequest={() => !gesture.current.dragging}
+      onResponderGrant={(e) => {
+        gesture.current = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY, t: Date.now(), dragging: false, cancelled: false };
+      }}
+      onResponderMove={(e) => {
+        const g = gesture.current;
+        if (g.cancelled) return;
+        const dx = Math.abs(e.nativeEvent.pageX - g.x);
+        const dy = Math.abs(e.nativeEvent.pageY - g.y);
+        if (!g.dragging) {
+          if (dy > TAP_SLOP && dy >= dx) {
+            g.cancelled = true;
+            return;
+          }
+          if (dx < DRAG_SLOP || dx < dy * 1.5) return;
+          g.dragging = true;
+        }
+        pick(e.nativeEvent.locationX);
+      }}
+      onResponderRelease={(e) => {
+        const g = gesture.current;
+        if (g.cancelled || g.dragging) return;
+        const moved = Math.hypot(e.nativeEvent.pageX - g.x, e.nativeEvent.pageY - g.y);
+        if (moved <= TAP_SLOP && Date.now() - g.t <= TAP_MS) pick(e.nativeEvent.locationX);
+      }}
+      onResponderTerminate={() => {
+        gesture.current.cancelled = true;
+      }}
       accessible
       accessibilityRole="adjustable"
       accessibilityLabel={accessibilityLabel}
@@ -140,7 +182,7 @@ export function StarInput({
           e.nativeEvent.actionName === 'increment' ? Math.min(5, value + step) : Math.max(half ? 0.5 : 1, value - step),
         );
       }}
-      hitSlop={{ top: 10, bottom: 10 }}
+      hitSlop={{ top: 4, bottom: 4 }}
     >
       {[0, 1, 2, 3, 4].map((i) => (
         <View key={i} pointerEvents="none">
