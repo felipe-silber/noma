@@ -14,6 +14,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { ListCover } from '@/components/ListCover';
 import { useApp } from '@/store/AppContext';
+import { useFavorites } from '@/features/favorites/favoritesStore';
 import { getPlaceById } from '@/data/places';
 import { categoryLabel, cuisineLabel, formatCurrency } from '@/utils/format';
 import { StarIcon, TrashIcon, ListIcon, HeartFilledIcon } from '@/components/icons/Icons';
@@ -21,19 +22,17 @@ import { PlaceImage } from '@/components/RestaurantImage';
 
 export default function ManageScreen() {
   const { mode } = useLocalSearchParams<{ mode?: string }>();
-  const { user, lists, removeList, toggleFavorite } = useApp();
-
-  const favoritePlacesData = useMemo(
-    () => user.favoritePlaces.map(getPlaceById).filter(Boolean) as Array<NonNullable<ReturnType<typeof getPlaceById>>>,
-    [user.favoritePlaces],
-  );
+  const { user, lists, removeList } = useApp();
+  // Favoritos pela store (a mesma da tela de favoritos), já na ordem do perfil.
+  const favorites = useFavorites();
+  const favoritePlacesData = favorites.items;
 
   const myLists = useMemo(() => lists.filter((list) => list.userId === user.id), [lists, user.id]);
 
   const handleRemoveFavorite = (placeId: string) => {
     Alert.alert('Remover favorito', 'Deseja remover este lugar dos seus favoritos?', [
       { text: 'Cancelar', style: 'cancel' },
-      { text: 'Remover', style: 'destructive', onPress: () => toggleFavorite(placeId) },
+      { text: 'Remover', style: 'destructive', onPress: () => void favorites.remove(placeId).catch(() => undefined) },
     ]);
   };
 

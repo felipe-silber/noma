@@ -18,6 +18,8 @@ import type { Achievement, Place, PlaceList, Review, User, UserStats } from '@/t
 import { CategoryIcon } from '@/features/explore/CategoryTile';
 import { categoryForCuisine } from '@/features/explore/designCategories';
 import { cuisineLabel } from '@/utils/format';
+import { ProfileFavoritesSection } from './ProfileFavoritesSection';
+import { ProfileListsSection } from './ProfileListsSection';
 import { colors, fonts, tiers } from '@/theme';
 import {
   Avatar,
@@ -244,43 +246,8 @@ export function ProfileView(p: ProfileViewProps) {
               ) : null}
             </View>
 
-            {/* Lugares favoritos */}
-            {p.favorites.length > 0 || isMe ? (
-              <View style={styles.section}>
-                <SectionHeader
-                  title="Lugares favoritos"
-                  // Favoritos só se mudam aqui: em "Editar" (até 4 lugares), não na página do lugar.
-                  action={isMe ? 'Editar ›' : undefined}
-                  style={styles.pad}
-                  onAction={() => router.push(isMe ? '/favorites' : { pathname: '/favorites', params: { userId: user.id } })}
-                />
-                {p.favorites.length === 0 ? (
-                  <Text style={[styles.favEmpty, styles.pad]}>
-                    Escolha até 4 lugares para mostrar no seu perfil. Toque em “Editar” para adicionar.
-                  </Text>
-                ) : (
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
-                  {p.favorites.map((pl) => (
-                    <Pressable
-                      key={pl.id}
-                      onPress={() => router.push({ pathname: '/place/[id]', params: { id: pl.id } })}
-                      style={styles.fav}
-                      accessibilityRole="button"
-                      accessibilityLabel={pl.name}
-                    >
-                      <PlaceImage place={pl} borderRadius={20} style={styles.favPhoto} />
-                      <Text style={styles.favName} numberOfLines={1}>
-                        {pl.name}
-                      </Text>
-                      <Text style={styles.favSub} numberOfLines={1}>
-                        {pl.neighborhood}
-                      </Text>
-                    </Pressable>
-                  ))}
-                </ScrollView>
-                )}
-              </View>
-            ) : null}
+            {/* Lugares favoritos (cartão vazio no próprio perfil; oculta no de outra pessoa sem nenhum) */}
+            <ProfileFavoritesSection items={p.favorites} isOwner={isMe} />
 
             {/* Conquistas */}
             {achievements.length > 0 ? (
@@ -301,27 +268,20 @@ export function ProfileView(p: ProfileViewProps) {
             ) : null}
 
             {/* Listas */}
-            {p.lists.length > 0 ? (
-              <View style={styles.section}>
-                <SectionHeader
-                  title="Listas"
-                  style={styles.pad}
-                  onAction={isMe ? () => router.navigate({ pathname: '/(tabs)/saved', params: { tab: 'lists' } }) : undefined}
-                />
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
-                  {p.lists.map((l) => (
-                    <ListCard
-                      key={l.id}
-                      width={220}
-                      title={l.title}
-                      meta={listMeta(l, { author: false })}
-                      cover={l.coverImage}
-                      onPress={() => router.push({ pathname: '/collection/[id]', params: { id: l.id } })}
-                    />
-                  ))}
-                </ScrollView>
-              </View>
-            ) : null}
+            <ProfileListsSection count={p.lists.length} isOwner={isMe}>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
+                {p.lists.map((l) => (
+                  <ListCard
+                    key={l.id}
+                    width={220}
+                    title={l.title}
+                    meta={listMeta(l, { author: false })}
+                    cover={l.coverImage}
+                    onPress={() => router.push({ pathname: '/collection/[id]', params: { id: l.id } })}
+                  />
+                ))}
+              </ScrollView>
+            </ProfileListsSection>
 
             {/* Últimas avaliações */}
             {p.reviews.length > 0 ? (
@@ -476,11 +436,6 @@ const styles = StyleSheet.create({
   axis: { flexDirection: 'row', justifyContent: 'space-between' },
   axisText: { fontFamily: fonts.body, fontSize: 11, color: colors.inkMuted },
   cuisine: { marginTop: 3, fontFamily: fonts.heading, fontSize: 20, color: colors.ink },
-  fav: { width: 140, gap: 4 },
-  favPhoto: { width: 140, height: 170, marginBottom: 6 },
-  favEmpty: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: colors.inkMuted },
-  favName: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.ink },
-  favSub: { fontFamily: fonts.body, fontSize: 12, color: colors.inkMuted },
   rv: { flexDirection: 'row', gap: 14, paddingVertical: 14 },
   divider: { borderBottomWidth: 1, borderBottomColor: colors.divider },
   rvThumb: { width: 64, height: 64 },

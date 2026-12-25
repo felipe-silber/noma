@@ -68,6 +68,8 @@ interface AppActions {
   isListSaved: (listId: string) => boolean;
   toggleFavorite: (placeId: string) => void;
   isFavorite: (placeId: string) => boolean;
+  /** Alinha os ids dos favoritos (e a ordem) com a lista que a tela de favoritos acabou de gravar. */
+  syncFavorites: (placeIds: string[]) => void;
   addList: (list: Omit<PlaceList, 'id' | 'userId' | 'createdAt' | 'updatedAt'>) => string;
   updateList: (listId: string, input: Partial<Omit<PlaceList, 'id' | 'userId' | 'createdAt' | 'updatedAt'>>) => void;
   removeList: (listId: string) => void;
@@ -496,6 +498,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [state.user.favoritePlaces],
   );
 
+  const syncFavorites = useCallback<AppActions['syncFavorites']>((placeIds) => {
+    setState((s) => {
+      const same =
+        s.user.favoritePlaces.length === placeIds.length && s.user.favoritePlaces.every((id, i) => id === placeIds[i]);
+      return same ? s : { ...s, user: { ...s.user, favoritePlaces: placeIds } };
+    });
+  }, []);
+
   const addList = useCallback<AppActions['addList']>(
     (list) => {
       const id = `l_${Date.now()}`;
@@ -632,6 +642,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       isListSaved,
       toggleFavorite,
       isFavorite,
+      syncFavorites,
       addList,
       updateList,
       removeList,
@@ -657,6 +668,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       isListSaved,
       toggleFavorite,
       isFavorite,
+      syncFavorites,
       addList,
       updateList,
       removeList,

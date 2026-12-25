@@ -19,6 +19,8 @@ const ICONS = {
   back: [{ p: 'M15 5l-7 7 7 7' }],
   chevronRight: [{ p: 'M9 5l7 7-7 7' }],
   chevronDown: [{ p: 'M6 9l6 6 6-6' }],
+  chevronUp: [{ p: 'M6 15l6-6 6 6' }],
+  minus: [{ p: 'M5 12h14' }],
   close: [{ p: 'M6 6l12 12M18 6L6 18' }],
   search: [{ c: [11, 11, 7] }, { p: 'M20 20l-3.5-3.5' }],
   bookmark: [{ p: 'M6 3h12v18l-6-4-6 4z' }],

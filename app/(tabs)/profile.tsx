@@ -6,8 +6,8 @@ import { ScreenLoader } from '@/components/ScreenLoader';
 import { achievementsService, reviewsService, statsService } from '@/api';
 import { useApiData, useScreenReady } from '@/api/useApiData';
 import { useRefresh } from '@/api/useRefresh';
+import { useFavorites } from '@/features/favorites/favoritesStore';
 import { achievements as seedAchievements } from '@/data/achievements';
-import { getPlaceById } from '@/data/places';
 import { userStats as seedStats } from '@/data/stats';
 import { ProfileView } from '@/features/profile/ProfileView';
 import { useApp } from '@/store/AppContext';
@@ -31,16 +31,21 @@ export default function ProfileScreen() {
   const achievements = useApiData(() => achievementsService.me(), seedAchievements);
   const stats = useApiData(() => statsService.me(), seedStats);
 
-  // Sobre a faixa bordô do topo: o ícone é claro para aparecer.
-  const refresh = useRefresh([myReviews, achievements, stats], { extra: refreshProfile, tintColor: colors.cream });
+  // Os favoritos vêm da store, já na ordem do perfil (o 1º é o destaque).
+  const fav = useFavorites();
+  const favorites = fav.items;
 
-  const favorites = useMemo(
-    () => user.favoritePlaces.map(getPlaceById).filter((p): p is NonNullable<typeof p> => !!p),
-    [user.favoritePlaces],
-  );
+  // Sobre a faixa bordô do topo: o ícone é claro para aparecer.
+  const refresh = useRefresh([myReviews, achievements, stats], {
+    extra: async () => {
+      await refreshProfile();
+      await fav.reload();
+    },
+    tintColor: colors.cream,
+  });
   const myLists = useMemo(() => lists.filter((l) => l.userId === user.id), [lists, user.id]);
 
-  const ready = useScreenReady(myReviews, achievements, stats);
+  const ready = useScreenReady(myReviews, achievements, stats, { ready: fav.loaded });
   if (!ready) {
     return (
       <View style={[styles.screen, { paddingTop: insets.top }]}>

@@ -123,7 +123,8 @@ function RootNavigator() {
         <Stack.Screen name="ranking" />
         <Stack.Screen name="location-search" />
         <Stack.Screen name="filter-options" options={{ animation: 'slide_from_bottom' }} />
-        <Stack.Screen name="favorites" />
+        <Stack.Screen name="favorites/index" />
+        <Stack.Screen name="favorites/add" />
         <Stack.Screen
           name="report-place"
           options={{ presentation: 'modal', animation: 'slide_from_bottom' }}
