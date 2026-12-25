@@ -307,12 +307,15 @@ model FavoritePlace {
   id        String   @id @default(cuid())
   userId    String
   placeId   String
+  /// Ordem na seção do perfil (1 = destaque). Mantida sem buracos: remover recompacta.
+  position  Int      @default(0)
   createdAt DateTime @default(now())
 
   user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
   place Place @relation(fields: [placeId], references: [id], onDelete: Cascade)
 
   @@unique([userId, placeId])
+  @@index([userId, position])
 }
 
 model List {

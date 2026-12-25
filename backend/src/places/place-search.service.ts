@@ -138,7 +138,7 @@ export class PlaceSearchService {
                COALESCE((SELECT 0.9 FROM unnest("aliases") a WHERE a LIKE ${like} LIMIT 1), 0)
              ) AS score
         FROM "Place"
-       WHERE ("hiddenReason" IS NULL OR "hiddenReason" <> 'closed_permanently')
+       WHERE ("hiddenReason" IS NULL OR "hiddenReason" NOT IN ('closed_permanently', 'duplicate'))
          AND ("normalizedName" % ${term}
           OR "normalizedName" LIKE ${like}
           OR EXISTS (SELECT 1 FROM unnest("aliases") a WHERE a LIKE ${like} OR a % ${term}))

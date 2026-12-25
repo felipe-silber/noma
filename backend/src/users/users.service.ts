@@ -41,6 +41,7 @@ export class UsersService {
       this.prisma.favoritePlace.findMany({
         where: { userId },
         select: { placeId: true },
+        orderBy: [{ position: 'asc' }, { createdAt: 'desc' }],
       }),
     ]);
 

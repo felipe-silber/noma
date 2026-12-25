@@ -51,5 +51,8 @@ export function showcaseWhere(): Prisma.PlaceWhereInput {
 export function searchableWhere(): Prisma.PlaceWhereInput {
   // Duplicata também some da busca: o lugar verdadeiro é o outro, e achar os dois
   // era o mesmo problema dos dois pinos empilhados.
-  return { NOT: { hiddenReason: { in: ['closed_permanently', 'duplicate'] } } };
+  // `hiddenReason: null` precisa entrar de forma explícita: `NOT ... IN (...)` em
+  // SQL descarta os nulos (NULL não é "diferente de" nada), e quase todo lugar
+  // tem o motivo nulo. Sem isto a busca por `contains` devolvia zero lugares.
+  return { OR: [{ hiddenReason: null }, { hiddenReason: { notIn: ['closed_permanently', 'duplicate'] } }] };
 }
