@@ -6,7 +6,7 @@
  */
 import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PlaceImage } from '@/components/RestaurantImage';
 import { ScreenLoader } from '@/components/ScreenLoader';
@@ -224,7 +224,7 @@ export default function HomeScreen() {
               <SectionHeader
                 title="Atividade dos amigos"
                 style={styles.pad}
-                onAction={() => router.push('/friends-reviews')}
+                onAction={() => router.push('/friends-activity' as Href)}
               />
               <View style={styles.pad}>
                 {activity.map((a, i) => {

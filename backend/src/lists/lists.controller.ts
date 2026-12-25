@@ -83,6 +83,13 @@ export class ListsController {
     return this.listsService.unlike(id, userId);
   }
 
+  // Antes de ':id', senão "friends" seria lido como id.
+  @Get('friends')
+  @ApiOperation({ summary: 'Listas públicas de quem eu sigo, as mais novas primeiro' })
+  friends(@Query() pagination: PaginationDto, @CurrentUser('userId') userId: string) {
+    return this.listsService.friendsLists(userId, pagination);
+  }
+
   @Get('recommended')
   @Public()
   @UseGuards(OptionalFirebaseAuthGuard)

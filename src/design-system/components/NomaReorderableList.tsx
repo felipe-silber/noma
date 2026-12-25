@@ -1,26 +1,9 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
-import { Gesture } from 'react-native-gesture-handler';
-import Animated, {
-  runOnJS,
-  useAnimatedStyle,
-  useSharedValue,
-} from 'react-native-reanimated';
+import { usePanGesture, type NativeGesture, type PanGesture } from 'react-native-gesture-handler';
+import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
 import * as Haptics from 'expo-haptics';
 import { styled } from '../runtime';
-
-/**
- * Ref de um componente que o arraste precisa bloquear — na prática, o
- * ScrollView que contém a lista.
- *
- * Tem que ser um `ScrollView` do `react-native-gesture-handler`. O do React
- * Native não é registrado, e `blocksExternalGesture` sobre ele vira no-op
- * silencioso: a rolagem segue ganhando a disputa pelo gesto vertical.
- *
- * Tipado largo porque as declarações dos dois pacotes não se encontram,
- * embora em tempo de execução seja o mesmo objeto.
- */
-type GestureRef = React.RefObject<unknown>;
 
 export interface ReorderRenderArgs<T> {
   item: T;
@@ -32,7 +15,7 @@ export interface ReorderRenderArgs<T> {
    * aplique à linha inteira: a linha tem outros toques (abrir, remover) e o
    * arraste os engoliria.
    */
-  drag: ReturnType<typeof Gesture.Pan>;
+  drag: PanGesture;
 }
 
 interface Props<T> {
@@ -46,8 +29,13 @@ interface Props<T> {
   rowHeight: number;
   renderItem: (args: ReorderRenderArgs<T>) => React.ReactNode;
   onReorder: (next: T[]) => void;
-  /** Ref do ScrollView que contém a lista. Ver `GestureRef`. */
-  scrollRef?: GestureRef;
+  /**
+   * Gesto nativo do ScrollView (do `react-native-gesture-handler`) que contém
+   * a lista — obtenha com `onGestureUpdate_CAN_CAUSE_INFINITE_RERENDER`
+   * passando um `setState`. O arraste o bloqueia: sem isso a rolagem rouba o
+   * toque assim que o dedo se move, e a linha volta para o lugar.
+   */
+  scrollGesture?: NativeGesture | null;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -78,7 +66,7 @@ export function NomaReorderableList<T>({
   rowHeight,
   renderItem,
   onReorder,
-  scrollRef,
+  scrollGesture,
   style,
 }: Props<T>) {
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
@@ -110,7 +98,7 @@ export function NomaReorderableList<T>({
           isActive={activeIndex === index}
           onActivate={setActiveIndex}
           onCommit={commit}
-          scrollRef={scrollRef}
+          scrollGesture={scrollGesture}
           render={(active, drag) => renderItem({ item, index, isActive: active, drag })}
         />
       ))}
@@ -125,8 +113,8 @@ interface RowProps {
   isActive: boolean;
   onActivate: (i: number) => void;
   onCommit: (from: number, to: number) => void;
-  scrollRef?: GestureRef;
-  render: (isActive: boolean, drag: ReturnType<typeof Gesture.Pan>) => React.ReactNode;
+  scrollGesture?: NativeGesture | null;
+  render: (isActive: boolean, drag: PanGesture) => React.ReactNode;
 }
 
 function Row({
@@ -136,7 +124,7 @@ function Row({
   isActive,
   onActivate,
   onCommit,
-  scrollRef,
+  scrollGesture,
   render,
 }: RowProps) {
   const offset = useSharedValue(0);
@@ -151,39 +139,46 @@ function Row({
   const commitRef = useRef(onCommit);
   commitRef.current = onCommit;
 
-  const drag = useMemo(() => {
-    const pan = Gesture.Pan()
-      // Segurar a alça antes de arrastar. Sem isto o arraste concorre com a
-      // rolagem logo no primeiro movimento, e a rolagem vence (o
-      // `blocksExternalGesture` abaixo não alcança o ScrollView do gesture
-      // handler 3): a linha não saía do lugar. Com o toque parado por um
-      // instante o arraste ativa primeiro, e a rolagem é cancelada.
-      .activateAfterLongPress(LONG_PRESS_MS)
-      .onStart(() => {
-        runOnJS(startDrag)(activateRef.current, live.current.index);
-      })
-      .onUpdate((e) => {
+  /*
+   * API v3 do gesture handler (`usePanGesture`), não a legada `Gesture.Pan()`.
+   * O app usa o gesture handler 3, cujo `ScrollView` é v3: a relação de
+   * bloqueio da API legada (`blocksExternalGesture(ref)`) não chega nele, a
+   * rolagem ativava por cima do arraste e o cancelava — a linha dava um
+   * tranco e voltava para o lugar.
+   *
+   * Callbacks no JS (`runOnJS`): leem refs que mudam a cada render, e um
+   * worklet as congelaria na primeira cópia (índice velho após reordenar).
+   * Para dezenas de linhas o custo é irrelevante.
+   *
+   * Config memoizada: um objeto novo reconfiguraria o handler nativo a cada
+   * render — inclusive no render que marca a linha como ativa.
+   */
+  const config = useMemo(
+    () => ({
+      runOnJS: true,
+      // Segurar a alça antes de arrastar; um movimento antes disso falha o
+      // arraste e libera a rolagem.
+      activateAfterLongPress: LONG_PRESS_MS,
+      block: scrollGesture ?? undefined,
+      onActivate: () => startDrag(activateRef.current, live.current.index),
+      onUpdate: (e: { translationY: number }) => {
         offset.value = e.translationY;
-      })
-      .onEnd(() => {
+      },
+      onDeactivate: (e: { translationY: number }) => {
         const { index: from, count: total, rowHeight: h } = live.current;
-        const moved = Math.round(offset.value / h);
-        const to = Math.max(0, Math.min(total - 1, from + moved));
-        // Zera antes de commitar: a lista reordenada já coloca a linha na
-        // posição certa, e sem isto ela aplicaria o deslocamento duas vezes.
+        const to = Math.max(0, Math.min(total - 1, from + Math.round(e.translationY / h)));
+        // Zera antes de commitar: a lista reordenada já põe a linha no lugar
+        // certo, e sem isto o deslocamento seria aplicado duas vezes.
         offset.value = 0;
-        runOnJS(commitRef.current)(from, to);
-      })
-      .onFinalize(() => {
+        commitRef.current(from, to);
+      },
+      onFinalize: () => {
         offset.value = 0;
-      });
-
-    return scrollRef
-      ? pan.blocksExternalGesture(scrollRef as Parameters<typeof pan.blocksExternalGesture>[0])
-      : pan;
-    // Dependências vazias de propósito — ver o bloco no topo do arquivo.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+      },
+    }),
+    [scrollGesture, offset],
+  );
+  const drag = usePanGesture(config);
 
   /*
    * As linhas vizinhas NÃO abrem espaço durante o arraste: só a puxada se
@@ -210,7 +205,6 @@ function Row({
   );
 }
 
-/** Fora do worklet: `Haptics` e `setState` não rodam na thread de UI. */
 /** Tempo segurando a alça até o arraste começar. */
 const LONG_PRESS_MS = 180;
 

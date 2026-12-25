@@ -91,6 +91,35 @@ export class ListsService {
     return lists.map((l) => mapList(l));
   }
 
+  /**
+   * Listas públicas criadas por quem a pessoa segue, as mais novas primeiro: é o
+   * "criou a lista" da atividade dos amigos. Sem login (ou sem seguir ninguém) é
+   * vazio. Quem bloqueou, ou foi bloqueado, não entra.
+   */
+  async friendsLists(userId: string | undefined, pagination: PaginationDto) {
+    if (!userId) return buildPaginatedResult([], 0, pagination.page, pagination.limit);
+    const [following, hidden] = await Promise.all([
+      this.prisma.userFollow.findMany({ where: { followerId: userId }, select: { followingId: true } }),
+      this.moderation.hiddenUserIds(userId),
+    ]);
+    const friendIds = following.map((f) => f.followingId).filter((id) => !hidden.includes(id));
+    if (friendIds.length === 0) return buildPaginatedResult([], 0, pagination.page, pagination.limit);
+
+    const where = { isPublic: true, userId: { in: friendIds } };
+    const [lists, total] = await Promise.all([
+      this.prisma.list.findMany({
+        where,
+        include: { ...listInclude, user: true },
+        orderBy: { createdAt: 'desc' },
+        skip: pagination.skip,
+        take: pagination.limit,
+      }),
+      this.prisma.list.count({ where }),
+    ]);
+    const data = lists.map((l) => ({ ...mapList(l), creator: mapUser(l.user) }));
+    return buildPaginatedResult(data, total, pagination.page, pagination.limit);
+  }
+
   async recommended(userId: string | undefined, pagination: PaginationDto) {
     const hidden = await this.moderation.hiddenUserIds(userId);
     const excluded = userId ? [userId, ...hidden] : hidden;

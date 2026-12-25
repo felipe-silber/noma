@@ -56,6 +56,11 @@ export const listsService = {
     return apiClient.post(`/lists/${id}/save`);
   },
 
+  /** Listas públicas de quem eu sigo, as mais novas primeiro (atividade dos amigos). */
+  friends(page = 1, limit = 30): Promise<Paginated<RecommendedList>> {
+    return apiClient.get('/lists/friends', { page, limit });
+  },
+
   recommended(page = 1, limit = 20): Promise<Paginated<RecommendedList>> {
     return apiClient.get('/lists/recommended', { page, limit });
   },
