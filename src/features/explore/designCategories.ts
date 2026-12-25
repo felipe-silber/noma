@@ -1,5 +1,5 @@
 /**
- * As 12 categorias do handoff (filtros do mapa e grade do Explorar) e como
+ * As categorias do handoff (as 12 originais + cozinhas do banco que ficavam de fora) (filtros do mapa e grade do Explorar) e como
  * cada uma casa com os dados de um lugar (categoria, cozinha, nome).
  */
 import type { Place } from '@/types';
@@ -36,15 +36,21 @@ export const DESIGN_CATEGORIES: DesignCategory[] = [
   { key: 'vinhos', label: 'Vinhos', icon: 'wine', match: (p) => p.category === 'wine_bar' || has(p, 'vinhos') },
   { key: 'arabe', label: 'Árabe', icon: 'cloche', match: (p) => name(p, /[aá]rab|libanes|esfiha|sírio|sirio|kebab|shawarma/) || has(p, 'mediterranea') },
   { key: 'vegetariano', label: 'Vegetariano', icon: 'egg', match: (p) => has(p, 'vegetariana') || name(p, /vegan|veget/) },
+  { key: 'brasileira', label: 'Brasileira', icon: 'cloche', match: (p) => has(p, 'brasileira') },
+  { key: 'asiatica', label: 'Asiática', icon: 'sushi', match: (p) => has(p, 'asiatica') || has(p, 'japonesa') },
+  { key: 'latina', label: 'Latina', icon: 'cloche', match: (p) => has(p, 'mexicana') || has(p, 'peruana') },
 ];
 
 /**
  * A categoria do Explorar que representa uma cozinha, para dar a ela o mesmo
- * ícone e a mesma cor. Cozinhas sem categoria própria (brasileira, mexicana,
- * peruana...) usam a "Contemporânea", a mais genérica.
+ * ícone e a mesma cor. Cozinhas sem categoria própria usam a "Contemporânea", a mais genérica.
  */
 const CUISINE_CATEGORY: Record<string, DesignCategoryKey> = {
   japonesa: 'japones',
+  brasileira: 'brasileira',
+  asiatica: 'asiatica',
+  mexicana: 'latina',
+  peruana: 'latina',
   italiana: 'italiana',
   vegetariana: 'vegetariano',
   vinhos: 'vinhos',

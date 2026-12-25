@@ -19,6 +19,7 @@ import {
 } from '@/ui';
 import { DESIGN_CATEGORIES } from './designCategories';
 import { DEFAULT_FILTERS, applyMapFilters, priceHistogram, type MapFilters } from './mapFilters';
+import { styled } from '@/design-system';
 
 const RATINGS: { value: MapFilters['minRating']; label: string }[] = [
   { value: 0, label: 'Qualquer' },
@@ -174,7 +175,7 @@ function ToggleRow({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = styled(() => ({
   flex1: { flex: 1 },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingTop: 4 },
   title: { fontFamily: fonts.heading, fontSize: 26, color: colors.ink },
@@ -199,4 +200,4 @@ const styles = StyleSheet.create({
   footer: { flexDirection: 'row', gap: 10, paddingHorizontal: 20, paddingTop: 14 },
   clear: { flex: 1 },
   apply: { flex: 2 },
-});
+}));

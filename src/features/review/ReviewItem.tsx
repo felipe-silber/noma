@@ -11,6 +11,7 @@ import { useApp } from '@/store/AppContext';
 import type { Review } from '@/types';
 import { colors, fonts, radius } from '@/theme';
 import { Avatar, Icon, Stars, formatScore, timeAgo } from '@/ui';
+import { styled } from '@/design-system';
 
 const videoSource = (url: string) => (/instagram\.com/i.test(url) ? 'Instagram' : 'TikTok');
 
@@ -124,7 +125,7 @@ export function ReviewItem({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = styled(() => ({
   flex1: { flex: 1 },
   wrap: { paddingVertical: 20, gap: 12 },
   divider: { borderBottomWidth: 1, borderBottomColor: colors.divider },
@@ -137,7 +138,7 @@ const styles = StyleSheet.create({
   friendText: { fontFamily: fonts.bodySemi, fontSize: 11, color: colors.brand },
   date: { fontFamily: fonts.body, fontSize: 12, color: colors.inkMuted },
   score: { alignItems: 'flex-end', gap: 3 },
-  scoreText: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.brand },
+  scoreText: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.ink },
   text: { fontFamily: fonts.headingMedium, fontSize: 15, lineHeight: 23, color: colors.inkSoft },
   photos: { gap: 6 },
   photo: { width: 84, height: 84, borderRadius: radius.field, backgroundColor: colors.photo },
@@ -147,4 +148,4 @@ const styles = StyleSheet.create({
   footBold: { fontFamily: fonts.bodySemi, color: colors.ink },
   tiktok: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   tiktokText: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.brand },
-});
+}));

@@ -6,6 +6,7 @@ import { useApp } from '@/store/AppContext';
 import { colors, fonts } from '@/theme';
 import { Field, PrimaryButton, TextLink } from '@/ui';
 import { AuthScaffold, AuthSwitch } from '@/features/auth/AuthScaffold';
+import { styled } from '@/design-system';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -87,7 +88,7 @@ export default function LoginScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = styled(() => ({
   forgot: { alignSelf: 'flex-end' },
   error: { fontFamily: fonts.bodyMedium, fontSize: 14, color: colors.tomato },
-});
+}));

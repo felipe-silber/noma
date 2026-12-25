@@ -34,6 +34,7 @@ import {
   formatPrice,
   formatScore,
 } from '@/ui';
+import { styled } from '@/design-system';
 
 const HIST = [2, 4, 7, 11, 15, 18, 20, 19, 16, 14, 12, 10, 8, 7, 6, 5, 4, 3, 3, 2, 2, 1, 1, 1, 2, 1];
 
@@ -154,7 +155,7 @@ export default function Playground() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = styled(() => ({
   screen: { flex: 1, backgroundColor: colors.cream },
   scroll: { paddingHorizontal: space.screenX, gap: 18 },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
@@ -166,4 +167,4 @@ const styles = StyleSheet.create({
   price: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.brand },
   sheetBody: { padding: 20, gap: 16 },
   sheetTitle: { fontFamily: fonts.heading, fontSize: 26, color: colors.ink },
-});
+}));

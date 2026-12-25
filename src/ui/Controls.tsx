@@ -13,6 +13,7 @@ import * as Haptics from 'expo-haptics';
 import { colors, fonts, glass, shadow } from '@/theme';
 import { Glass } from './Glass';
 import { Icon, type IconName } from './icons';
+import { styled } from '@/design-system';
 
 /* ── Chip ─────────────────────────────────────────────────────────────── */
 
@@ -31,7 +32,7 @@ export interface ChipProps {
 
 /** Pílula; selecionada = tint com texto creme; não selecionada = branca com borda. */
 export function Chip({ label, selected, onPress, icon, star, height = 40, style, fill }: ChipProps) {
-  const fg = selected ? colors.cream : colors.ink;
+  const fg = selected ? colors.onFill : colors.ink;
   return (
     <Pressable
       onPress={() => {
@@ -144,7 +145,7 @@ export function Segmented<K extends string>({
     <Glass variant="light" radius={height / 2} style={[styles.seg, { height }, style]}>
       {segments.map((s) => {
         const on = s.key === value;
-        const fg = on ? colors.cream : colors.inkSoft;
+        const fg = on ? colors.onFill : colors.inkSoft;
         const content = (
           <>
             {s.icon ? <Icon name={s.icon} size={16} color={fg} /> : null}
@@ -216,7 +217,7 @@ export function Divider({ style }: { style?: StyleProp<ViewStyle> }) {
   return <View style={[styles.divider, style]} />;
 }
 
-const styles = StyleSheet.create({
+const styles = styled(() => ({
   flex1: { flex: 1 },
   chip: {
     flexDirection: 'row',
@@ -229,9 +230,9 @@ const styles = StyleSheet.create({
   chipFill: { paddingHorizontal: 6 },
   chipOn: { ...shadow({ color: colors.brand, opacity: 0.25, radius: 12, y: 4 }, 3) },
   chipOff: {
-    backgroundColor: 'rgba(255,255,255,0.75)',
+    backgroundColor: colors.glassFill,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.95)',
+    borderColor: colors.glassFillEdge,
     ...shadow({ color: colors.ink, opacity: 0.08, radius: 12, y: 4 }, 2),
   },
   chipLabel: { fontFamily: fonts.bodySemi, fontSize: 14 },
@@ -278,4 +279,4 @@ const styles = StyleSheet.create({
   sectionTitle: { flexShrink: 1, fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, color: colors.ink },
   sectionAction: { fontFamily: fonts.bodyMedium, fontSize: 14, color: colors.brand },
   divider: { height: 1, backgroundColor: colors.divider },
-});
+}));

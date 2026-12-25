@@ -6,6 +6,7 @@ import { colors, fonts } from '@/theme';
 import { RoundButton } from './Buttons';
 import { Glass } from './Glass';
 import type { IconName } from './icons';
+import { styled } from '@/design-system';
 
 /**
  * Topo das telas internas: voltar de vidro à esquerda, título numa pílula de
@@ -62,7 +63,7 @@ export function TopBar({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = styled(() => ({
   bar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingBottom: 8 },
   overlay: { position: 'absolute', left: 0, right: 0, top: 0, zIndex: 10 },
   side: { flex: 1, flexDirection: 'row' },
@@ -71,4 +72,4 @@ const styles = StyleSheet.create({
   pillTall: { height: 48 },
   title: { fontFamily: fonts.bodySemi, fontSize: 16, color: colors.ink, textAlign: 'center' },
   subtitle: { fontFamily: fonts.body, fontSize: 12, color: colors.inkMuted, textAlign: 'center' },
-});
+}));

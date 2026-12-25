@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { PanResponder, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { colors, fonts, shadow } from '@/theme';
+import { styled } from '@/design-system';
 
 export const PRICE_MAX = 250;
 export const PRICE_STEP = 10;
@@ -132,7 +133,7 @@ export function PriceRangeSlider({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = styled(() => ({
   wrap: { gap: 10 },
   hist: { height: 44, flexDirection: 'row', alignItems: 'flex-end', gap: 3, paddingHorizontal: INSET },
   bar: { flex: 1, borderTopLeftRadius: 3, borderTopRightRadius: 3, borderBottomLeftRadius: 1, borderBottomRightRadius: 1 },
@@ -145,7 +146,7 @@ const styles = StyleSheet.create({
     borderRadius: 2,
     backgroundColor: 'rgba(93,18,35,0.12)',
   },
-  fill: { position: 'absolute', height: 6, borderRadius: 3, backgroundColor: colors.brand },
+  fill: { position: 'absolute', height: 6, borderRadius: 3, backgroundColor: colors.fill },
   thumb: {
     position: 'absolute',
     top: 3,
@@ -159,4 +160,4 @@ const styles = StyleSheet.create({
   },
   scale: { flexDirection: 'row', justifyContent: 'space-between' },
   scaleText: { fontFamily: fonts.body, fontSize: 12, color: colors.inkMuted },
-});
+}));

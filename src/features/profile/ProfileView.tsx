@@ -38,7 +38,9 @@ import {
   formatDate,
   formatScore,
   tabBarClearance,
+  ScoreStar,
 } from '@/ui';
+import { styled } from '@/design-system';
 
 const BAND = 190;
 const AVATAR = 110;
@@ -247,7 +249,7 @@ export function ProfileView(p: ProfileViewProps) {
             </View>
 
             {/* Lugares favoritos (cartão vazio no próprio perfil; oculta no de outra pessoa sem nenhum) */}
-            <ProfileFavoritesSection items={p.favorites} isOwner={isMe} />
+            <ProfileFavoritesSection items={p.favorites} isOwner={isMe} userId={user.id} />
 
             {/* Conquistas */}
             {achievements.length > 0 ? (
@@ -268,7 +270,7 @@ export function ProfileView(p: ProfileViewProps) {
             ) : null}
 
             {/* Listas */}
-            <ProfileListsSection count={p.lists.length} isOwner={isMe}>
+            <ProfileListsSection count={p.lists.length} isOwner={isMe} userId={user.id}>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
                 {p.lists.map((l) => (
                   <ListCard
@@ -307,7 +309,7 @@ export function ProfileView(p: ProfileViewProps) {
                         <Text style={styles.rvName} numberOfLines={1}>
                           {r.place?.name ?? 'Lugar'}
                         </Text>
-                        <Text style={styles.rvScore}>{formatScore(r.overallRating)}</Text>
+                        <ScoreStar value={r.overallRating} style={styles.rvScore} />
                       </View>
                       <Text style={styles.rvDate}>{formatDate(r.visitDate || r.createdAt)}</Text>
                       {r.reviewText ? (
@@ -390,12 +392,12 @@ function AchievementMini({ item }: { item: AchievementProgress }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = styled(() => ({
   screen: { flex: 1, backgroundColor: colors.cream },
   flex1: { flex: 1 },
   pad: { paddingHorizontal: 20, gap: 16 },
   pressed: { opacity: 0.75 },
-  band: { backgroundColor: colors.brand, overflow: 'hidden' },
+  band: { backgroundColor: colors.brandDeep, overflow: 'hidden' },
   head: { alignItems: 'center', paddingHorizontal: 24, gap: 6, marginBottom: 20 },
   name: { marginTop: 8, fontFamily: fonts.heading, fontSize: 26, lineHeight: 31, color: colors.ink, textAlign: 'center' },
   handle: { fontFamily: fonts.body, fontSize: 14, color: colors.inkMuted },
@@ -442,14 +444,14 @@ const styles = StyleSheet.create({
   rvThumbEmpty: { borderRadius: 16, backgroundColor: colors.photo },
   rvTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   rvName: { flex: 1, fontFamily: fonts.bodySemi, fontSize: 15, color: colors.ink },
-  rvScore: { fontFamily: fonts.heading, fontSize: 16, color: colors.brand },
+  rvScore: { fontFamily: fonts.heading, fontSize: 16, color: colors.ink },
   rvDate: { fontFamily: fonts.body, fontSize: 12, color: colors.inkMuted },
   rvText: { marginTop: 3, fontFamily: fonts.headingMedium, fontSize: 14, lineHeight: 20, color: colors.inkSoft },
   top: { position: 'absolute', left: 16, right: 16, top: 0, flexDirection: 'row', justifyContent: 'space-between' },
-  ach: { width: 130, borderRadius: 20, borderWidth: 2, overflow: 'hidden', backgroundColor: colors.white },
+  ach: { width: 130, borderRadius: 20, borderWidth: 2, overflow: 'hidden', backgroundColor: colors.surface },
   achArt: { height: 100, overflow: 'hidden' },
   achVeil: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.cream, opacity: 0.5 },
   achBody: { padding: 12, gap: 2 },
   achTitle: { fontFamily: fonts.heading, fontSize: 15, color: colors.ink },
   achTier: { fontFamily: fonts.bodySemi, fontSize: 10, letterSpacing: 0.8 },
-});
+}));

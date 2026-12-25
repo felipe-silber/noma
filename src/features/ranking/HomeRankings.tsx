@@ -10,6 +10,7 @@ import { colors, fonts, space } from '@/theme';
 import { Chip, Glass, PrimaryButton, SectionHeader } from '@/ui';
 import { RankRow } from './RankRow';
 import { METRICAS, getRanking, type RankItem } from './ranking';
+import { styled } from '@/design-system';
 
 export function HomeRankings() {
   const [metrica, setMetrica] = useState(METRICAS.lugares[0].key);
@@ -67,7 +68,7 @@ export function HomeRankings() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = styled(() => ({
   section: { gap: 14 },
   pad: { paddingHorizontal: space.screenX },
   chips: { paddingHorizontal: space.screenX, gap: 8 },
@@ -75,4 +76,4 @@ const styles = StyleSheet.create({
   card: { overflow: 'hidden' },
   spinner: { paddingVertical: 32 },
   none: { padding: 24, textAlign: 'center', fontFamily: fonts.body, fontSize: 14, color: colors.inkMuted },
-});
+}));

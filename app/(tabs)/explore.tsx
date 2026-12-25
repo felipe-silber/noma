@@ -20,7 +20,7 @@ import {
   useWindowDimensions,
   type RefreshControlProps,
 } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PlaceImage } from '@/components/RestaurantImage';
@@ -65,7 +65,9 @@ import {
   formatScore,
   tabBarBottom,
   tabBarClearance,
+  ScoreStar,
 } from '@/ui';
+import { styled } from '@/design-system';
 
 type Mode = 'list' | 'map';
 
@@ -169,7 +171,7 @@ function ExploreBody() {
             <Icon
               name={m === 'list' ? 'list' : 'map'}
               size={20}
-              color={mode === 'list' ? (on ? colors.brand : colors.onBrand) : on ? colors.cream : colors.ink}
+              color={mode === 'list' ? (on ? colors.brand : colors.onBrand) : on ? colors.onFill : colors.ink}
             />
           </Pressable>
         );
@@ -338,7 +340,7 @@ function SelectedCard({
             <Text style={styles.selectedName} numberOfLines={1}>
               {place.name}
             </Text>
-            {rating > 0 ? <Text style={styles.selectedScore}>{formatScore(rating)}</Text> : null}
+            {rating > 0 ? <ScoreStar value={rating} style={styles.selectedScore} /> : null}
           </View>
           <Text style={styles.selectedSub} numberOfLines={1}>
             {placeLine(place, location)}
@@ -470,7 +472,7 @@ function ExploreList({
               <SectionHeader
                 title="Listas para você"
                 style={styles.pad}
-                onAction={() => router.push({ pathname: '/search', params: { tab: 'lists' } })}
+                onAction={() => router.push('/lists-discover' as Href)}
               />
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
                 {lists.map((l) => (
@@ -507,7 +509,7 @@ function ExploreList({
               <SectionHeader
                 title="Pessoas para seguir"
                 style={styles.pad}
-                onAction={() => router.push({ pathname: '/search', params: { tab: 'people' } })}
+                onAction={() => router.push('/people' as Href)}
               />
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
                 {people.map(({ user, reason: r }) => (
@@ -540,7 +542,7 @@ function ExploreList({
                         </Text>
                         {reason(p) ? <Text style={styles.trendReason}>{reason(p)}</Text> : null}
                       </View>
-                      <Text style={styles.trendScore}>{formatScore(p.averageOverallRating || p.rating)}</Text>
+                      <ScoreStar value={p.averageOverallRating || p.rating} style={styles.trendScore} />
                     </Pressable>
                   ))}
                 </Glass>
@@ -584,13 +586,13 @@ function PersonCard({ user, reason }: { user: User; reason: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = styled(() => ({
   screen: { flex: 1, backgroundColor: colors.cream },
   flex1: { flex: 1 },
   pad: { paddingHorizontal: space.screenX },
   pressed: { opacity: 0.75 },
   header: {
-    backgroundColor: colors.brand,
+    backgroundColor: colors.fill,
     borderBottomLeftRadius: 32,
     borderBottomRightRadius: 32,
     paddingHorizontal: space.screenX,
@@ -606,7 +608,7 @@ const styles = StyleSheet.create({
   toggle: { height: 52, padding: 4, flexDirection: 'row', gap: 2 },
   toggleItem: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   toggleOnLight: { backgroundColor: colors.onBrand },
-  toggleOnBrand: { backgroundColor: colors.brand },
+  toggleOnBrand: { backgroundColor: colors.fill },
   sections: { gap: 30, marginTop: 28 },
   section: { gap: 14 },
   row: { paddingHorizontal: space.screenX, gap: 12 },
@@ -627,21 +629,21 @@ const styles = StyleSheet.create({
   trendName: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.ink },
   trendSub: { marginTop: 2, fontFamily: fonts.body, fontSize: 12, color: colors.inkMuted },
   trendReason: { marginTop: 3, fontFamily: fonts.body, fontSize: 12, color: colors.inkSoft },
-  trendScore: { fontFamily: fonts.heading, fontSize: 17, color: colors.brand },
+  trendScore: { fontFamily: fonts.heading, fontSize: 17, color: colors.ink },
   // Mapa
   mapTop: { position: 'absolute', left: 0, right: 0, top: 0, gap: 12 },
   chips: { paddingHorizontal: 16, gap: 8 },
   filterChip: { height: 40, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 6 },
   filterText: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.ink },
-  badge: { minWidth: 18, height: 18, paddingHorizontal: 5, borderRadius: 9, backgroundColor: colors.brand, alignItems: 'center', justifyContent: 'center' },
-  badgeText: { fontFamily: fonts.bodySemi, fontSize: 11, color: colors.cream },
+  badge: { minWidth: 18, height: 18, paddingHorizontal: 5, borderRadius: 9, backgroundColor: colors.fill, alignItems: 'center', justifyContent: 'center' },
+  badgeText: { fontFamily: fonts.bodySemi, fontSize: 11, color: colors.onFill },
   locate: { position: 'absolute', right: 16 },
   selected: { position: 'absolute', left: 16, right: 16 },
   selectedInner: { padding: 12, flexDirection: 'row', alignItems: 'center', gap: 14 },
   selectedThumb: { width: 84, height: 84 },
   selectedTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   selectedName: { flex: 1, fontFamily: fonts.heading, fontSize: 18, color: colors.ink },
-  selectedScore: { fontFamily: fonts.heading, fontSize: 17, color: colors.brand },
+  selectedScore: { fontFamily: fonts.heading, fontSize: 17, color: colors.ink },
   selectedSub: { marginTop: 3, fontFamily: fonts.body, fontSize: 12, color: colors.inkMuted },
   selectedFriends: { marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 8 },
   selectedFriendsText: { flex: 1, fontFamily: fonts.body, fontSize: 12, color: colors.inkSoft },
@@ -650,4 +652,4 @@ const styles = StyleSheet.create({
   emptyTitle: { fontFamily: fonts.heading, fontSize: 18, color: colors.ink },
   emptyText: { marginTop: 4, fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: colors.inkSoft },
   emptyLink: { marginTop: 10, fontFamily: fonts.bodySemi, fontSize: 14, color: colors.brand },
-});
+}));

@@ -58,6 +58,7 @@ import {
   formatScore,
   type IconName,
 } from '@/ui';
+import { styled } from '@/design-system';
 
 const HERO = 380;
 
@@ -288,7 +289,7 @@ export default function PlaceScreen() {
             </View>
           </View>
 
-          <FriendsCard went={friends} saved={savedBy} />
+          <FriendsCard went={friends} saved={savedBy} placeId={place.id} />
 
           {/* Somente Rota e Ligar (regra do produto). */}
           <View style={styles.actions}>
@@ -378,7 +379,7 @@ export default function PlaceScreen() {
               <View style={styles.mapRoadH} />
               <View style={styles.mapRoadV} />
               <View style={styles.mapPin}>
-                <Icon name="pin" size={22} color={colors.cream} strokeWidth={2.2} />
+                <Icon name="pin" size={22} color={colors.onFill} strokeWidth={2.2} />
               </View>
               <Glass variant="light" radius={14} style={styles.mapHint}>
                 <Text style={styles.mapHintText}>Ver no mapa</Text>
@@ -487,7 +488,7 @@ function InfoRow({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = styled(() => ({
   screen: { flex: 1, backgroundColor: colors.cream },
   center: { justifyContent: 'center' },
   flex1: { flex: 1 },
@@ -538,7 +539,7 @@ const styles = StyleSheet.create({
   closedText: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: colors.inkSoft },
   scoreRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   scoreLeft: { flexDirection: 'row', alignItems: 'flex-end', gap: 10 },
-  score: { fontFamily: fonts.heading, fontSize: 52, lineHeight: 54, color: colors.brand, letterSpacing: -1 },
+  score: { fontFamily: fonts.heading, fontSize: 52, lineHeight: 54, color: colors.ink, letterSpacing: -1 },
   scoreMeta: { gap: 2, paddingBottom: 6 },
   scoreLabel: {
     fontFamily: fonts.bodyMedium,
@@ -582,7 +583,7 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: colors.brand,
+    backgroundColor: colors.fill,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 3,
@@ -602,4 +603,4 @@ const styles = StyleSheet.create({
   credits: { fontFamily: fonts.body, fontSize: 11, lineHeight: 16, color: colors.inkMuted },
   top: { position: 'absolute', left: 16, right: 16, top: 0, flexDirection: 'row', justifyContent: 'space-between' },
   bar: { position: 'absolute', left: 16, right: 16, height: 64, padding: 6, flexDirection: 'row', alignItems: 'center', gap: 6 },
-});
+}));

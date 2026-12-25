@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { colors, fonts, shadow } from '@/theme';
 import type { PlaceCategory } from '@/types';
+import { styled } from '@/design-system';
 
 /**
  * Pino do mapa (Explorar-Mapa): pílula branca com a nota; quando um amigo
@@ -51,7 +52,7 @@ export function NomaMapCluster({ count }: { count: number }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = styled(() => ({
   // A caixa abraça a pílula, com folga só para a sombra. Ela É a área de toque
   // do marcador no MapKit: a caixa fixa de 96×54 que existia antes (do tamanho
   // do pino selecionado) era invisível, se sobrepunha aos vizinhos num bairro
@@ -63,7 +64,7 @@ const styles = StyleSheet.create({
     height: 30,
     paddingHorizontal: 10,
     borderRadius: 15,
-    backgroundColor: colors.white,
+    backgroundColor: colors.surface,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
@@ -72,7 +73,7 @@ const styles = StyleSheet.create({
     ...shadow({ color: colors.ink, opacity: 0.16, radius: 10, y: 3 }, 4),
   },
   pillOn: {
-    backgroundColor: colors.brand,
+    backgroundColor: colors.fill,
     borderColor: colors.brandLight,
     ...shadow({ color: colors.brand, opacity: 0.35, radius: 14, y: 5 }, 8),
   },
@@ -85,10 +86,10 @@ const styles = StyleSheet.create({
   cluster: {
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors.white,
+    backgroundColor: colors.surface,
     borderWidth: 2,
     borderColor: colors.brand,
     ...shadow({ color: colors.ink, opacity: 0.16, radius: 10, y: 3 }, 4),
   },
   clusterText: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.brand },
-});
+}));

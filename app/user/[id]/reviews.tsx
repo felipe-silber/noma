@@ -20,7 +20,8 @@ import { ScreenLoader } from '@/components/ScreenLoader';
 import { useApp } from '@/store/AppContext';
 import { colors, fonts } from '@/theme';
 import type { Review } from '@/types';
-import { Chip, EmptyState, Glass, Label, Stars, TopBar, formatCount, formatDate, formatScore } from '@/ui';
+import { Chip, EmptyState, Glass, Label, Stars, TopBar, formatCount, formatDate, formatScore, ScoreStar } from '@/ui';
+import { styled } from '@/design-system';
 
 const SORTS = ['Mais recentes', 'Maiores notas', 'Menores notas'] as const;
 
@@ -72,11 +73,11 @@ export default function UserReviewsScreen() {
 
   return (
     <View style={styles.screen}>
-      <TopBar title={title} />
+      <TopBar overlay title={title} />
       <ScrollView
         showsVerticalScrollIndicator={false}
         refreshControl={refresh.control}
-        contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 40 }]}
+        contentContainerStyle={[styles.scroll, { paddingTop: insets.top + 72, paddingBottom: insets.bottom + 40 }]}
       >
         <View style={styles.head}>
           <Label>Perfil</Label>
@@ -153,7 +154,7 @@ function ReviewRow({ review: r, last }: { review: Review; last: boolean }) {
           <Text style={styles.name} numberOfLines={1}>
             {r.place?.name ?? 'Lugar'}
           </Text>
-          <Text style={styles.score}>{formatScore(r.overallRating)}</Text>
+          <ScoreStar value={r.overallRating} style={styles.score} />
         </View>
         <View style={styles.meta}>
           <Stars value={r.overallRating} size={13} />
@@ -169,7 +170,7 @@ function ReviewRow({ review: r, last }: { review: Review; last: boolean }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = styled(() => ({
   screen: { flex: 1, backgroundColor: colors.cream },
   scroll: { paddingTop: 8, gap: 18 },
   head: { paddingHorizontal: 20, gap: 6 },
@@ -187,8 +188,8 @@ const styles = StyleSheet.create({
   body: { flex: 1, minWidth: 0, gap: 5 },
   top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 },
   name: { flex: 1, fontFamily: fonts.bodySemi, fontSize: 15, color: colors.ink },
-  score: { fontFamily: fonts.heading, fontSize: 18, color: colors.brand },
+  score: { fontFamily: fonts.heading, fontSize: 18, color: colors.ink },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   date: { fontFamily: fonts.body, fontSize: 12, color: colors.inkMuted },
-  excerpt: { fontFamily: fonts.headingMedium, fontSize: 14, lineHeight: 20, color: '#3a1a20' },
-});
+  excerpt: { fontFamily: fonts.headingMedium, fontSize: 14, lineHeight: 20, color: colors.inkSoft },
+}));

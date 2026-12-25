@@ -52,6 +52,7 @@ import {
   formatDate,
   formatScore,
 } from '@/ui';
+import { styled } from '@/design-system';
 
 const HERO = 360;
 
@@ -207,7 +208,7 @@ export default function ReviewDetailScreen() {
             <View style={styles.scoreLeft}>
               <Text style={styles.scoreBig}>{formatScore(review.overallRating)}</Text>
               <View style={styles.scoreMeta}>
-                <Stars value={review.overallRating} size={13} color={colors.white} off={colors.starOffOnPhoto} />
+                <Stars value={review.overallRating} size={13} color={colors.star} off={colors.starOffOnPhoto} />
                 <Text style={styles.scoreLabel}>Nota geral</Text>
               </View>
             </View>
@@ -349,7 +350,7 @@ export default function ReviewDetailScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = styled(() => ({
   screen: { flex: 1, backgroundColor: colors.cream },
   center: { justifyContent: 'center' },
   flex1: { flex: 1 },
@@ -407,4 +408,4 @@ const styles = StyleSheet.create({
   bar: { position: 'absolute', left: 16, right: 16, height: 64, padding: 6, flexDirection: 'row', alignItems: 'center', gap: 6 },
   heart: { minWidth: 52, height: 52, paddingHorizontal: 6, borderRadius: 26, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 4 },
   likes: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.brand },
-});
+}));

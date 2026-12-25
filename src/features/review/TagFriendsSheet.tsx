@@ -13,6 +13,7 @@ import { useApp } from '@/store/AppContext';
 import type { Companion, User } from '@/types';
 import { colors, fonts, glass, shadow } from '@/theme';
 import { Avatar, Glass, Icon, Label, PrimaryButton, RoundButton, Sheet } from '@/ui';
+import { styled } from '@/design-system';
 
 export function TagFriendsSheet({
   visible,
@@ -143,7 +144,7 @@ export function TagFriendsSheet({
                   {on ? (
                     <View style={styles.check}>
                       <LinearGradient colors={glass.tint.gradient} style={[StyleSheet.absoluteFill, styles.checkRadius]} />
-                      <Icon name="check" size={16} color={colors.cream} strokeWidth={2.6} />
+                      <Icon name="check" size={16} color={colors.onFill} strokeWidth={2.6} />
                     </View>
                   ) : (
                     <View style={styles.uncheck} />
@@ -169,7 +170,7 @@ export function TagFriendsSheet({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = styled(() => ({
   flex1: { flex: 1 },
   pressed: { opacity: 0.7 },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingTop: 4 },
@@ -193,7 +194,7 @@ const styles = StyleSheet.create({
   sub: { marginTop: 2, fontFamily: fonts.body, fontSize: 12, color: colors.inkMuted },
   check: { width: 28, height: 28, borderRadius: 14, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   checkRadius: { borderRadius: 14 },
-  uncheck: { width: 28, height: 28, borderRadius: 14, borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.white },
+  uncheck: { width: 28, height: 28, borderRadius: 14, borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.surface },
   note: { fontFamily: fonts.body, fontSize: 12, lineHeight: 17, color: colors.inkMuted },
   footer: { paddingHorizontal: 20, paddingTop: 12 },
-});
+}));

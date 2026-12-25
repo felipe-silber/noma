@@ -24,6 +24,7 @@ import { formatDistance } from '@/utils/format';
 import { haversineKm } from '@/utils/geo';
 import { colors, fonts, space } from '@/theme';
 import { Glass, Icon, Label, TopBar, placeSubtitle } from '@/ui';
+import { styled } from '@/design-system';
 
 /** Até onde "você está em" vale (km). */
 const HERE_KM = 0.12;
@@ -243,7 +244,7 @@ function Suggest({ onPress, hintOnly }: { onPress?: () => void; hintOnly?: boole
   );
 }
 
-const styles = StyleSheet.create({
+const styles = styled(() => ({
   screen: { flex: 1, backgroundColor: colors.cream },
   flex1: { flex: 1 },
   pressed: { opacity: 0.7 },
@@ -269,4 +270,4 @@ const styles = StyleSheet.create({
   attr: { marginTop: 6, fontFamily: fonts.body, fontSize: 11, color: colors.inkMuted },
   suggest: { marginTop: 8, textAlign: 'center', fontFamily: fonts.body, fontSize: 15, color: colors.inkSoft },
   suggestLink: { fontFamily: fonts.bodySemi, color: colors.brand, textDecorationLine: 'underline' },
-});
+}));

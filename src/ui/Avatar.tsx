@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
 import { colors, fonts } from '@/theme';
+import { styled } from '@/design-system';
 
 function initials(name?: string | null): string {
   if (!name) return '';
@@ -88,7 +89,7 @@ export function AvatarStack({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = styled(() => ({
   base: {
     backgroundColor: colors.lineSoft,
     alignItems: 'center',
@@ -99,4 +100,4 @@ const styles = StyleSheet.create({
   stack: { flexDirection: 'row', alignItems: 'center' },
   more: { borderWidth: 2, borderColor: colors.cream, backgroundColor: colors.sand },
   moreText: { fontFamily: fonts.bodySemi, color: colors.brand },
-});
+}));

@@ -27,6 +27,7 @@ import { useToast } from '@/store/ToastContext';
 import type { Achievement, Place, PlaceList, Review, User, UserStats } from '@/types';
 import { colors } from '@/theme';
 import { EmptyState, TopBar } from '@/ui';
+import { styled } from '@/design-system';
 
 const NO_ACHIEVEMENTS: Achievement[] = [];
 
@@ -159,7 +160,7 @@ export default function UserProfileScreen() {
       { refetch: refetchFollowers, loading: followersLoading },
     ],
     // Sobre a faixa bordô do topo, como no perfil próprio.
-    { tintColor: colors.cream },
+    { tintColor: colors.onFill },
   );
 
   // Perfil, avaliações, conquistas, favoritos, listas e seguidores: as quatro
@@ -254,7 +255,7 @@ export default function UserProfileScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = styled(() => ({
   screen: { flex: 1, backgroundColor: colors.cream },
   center: { flex: 1, justifyContent: 'center' },
-});
+}));

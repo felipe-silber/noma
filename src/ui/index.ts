@@ -11,7 +11,7 @@ export { SocialLinks, InstagramLogo, TikTokLogo, cleanHandle } from './SocialIco
 export { RoundButton, RoundButtonGroup, PrimaryButton, SecondaryButton, TextLink } from './Buttons';
 export { Chip, Switch, Segmented, Label, SectionHeader, Divider } from './Controls';
 export type { Segment } from './Controls';
-export { Stars, StarInput, PartialStar, Score, RatingRows, CommunityBars } from './Stars';
+export { Stars, ScoreStar, StarInput, PartialStar, Score, RatingRows, CommunityBars } from './Stars';
 export { Field } from './Field';
 export { Avatar, AvatarStack } from './Avatar';
 export { Sheet } from './Sheet';
@@ -33,3 +33,4 @@ export {
   placeRating,
 } from './Cards';
 export * from './format';
+export { ListPage } from './ListPage';

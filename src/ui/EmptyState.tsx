@@ -6,6 +6,7 @@ import { BiteMark } from './Brand';
 import { PrimaryButton, SecondaryButton } from './Buttons';
 import { Glass } from './Glass';
 import { Icon, type IconName } from './icons';
+import { styled } from '@/design-system';
 
 /** O "o" mordido grande com um selo de vidro e o ícone do contexto. */
 export function EmptyIllustration({ icon, size = 190 }: { icon: IconName; size?: number }) {
@@ -75,10 +76,10 @@ export function EmptyState({ icon, title, text, action, secondary, style, compac
   );
 }
 
-const styles = StyleSheet.create({
+const styles = styled(() => ({
   wrap: { alignItems: 'center', gap: 18, paddingHorizontal: 24 },
   copy: { alignItems: 'center', gap: 8, maxWidth: 300 },
   title: { fontFamily: fonts.heading, fontSize: 26, lineHeight: 30, color: colors.ink, textAlign: 'center' },
   text: { fontFamily: fonts.body, fontSize: 15, lineHeight: 22, color: colors.inkBody, textAlign: 'center' },
   actions: { alignItems: 'center', gap: 10 },
-});
+}));

@@ -16,6 +16,7 @@ import { RankRow } from '@/features/ranking/RankRow';
 import { METRICAS, PERIODOS, getRanking, type RankItem, type RankPeriodo, type RankTipo } from '@/features/ranking/ranking';
 import { colors, fonts, space } from '@/theme';
 import { Chip, EmptyState, Glass, Icon, Label, Segmented, Switch, TopBar } from '@/ui';
+import { styled } from '@/design-system';
 
 export default function RankingScreen() {
   const insets = useSafeAreaInsets();
@@ -72,11 +73,11 @@ export default function RankingScreen() {
 
   return (
     <View style={styles.screen}>
-      <TopBar title="Ranking" />
+      <TopBar overlay title="Ranking" />
       <ScrollView
         showsVerticalScrollIndicator={false}
         refreshControl={refresh.control}
-        contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}
+        contentContainerStyle={{ paddingTop: insets.top + 72, paddingBottom: insets.bottom + 40 }}
       >
         <View style={styles.head}>
           <Label>{caption}</Label>
@@ -157,7 +158,7 @@ export default function RankingScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = styled(() => ({
   screen: { flex: 1, backgroundColor: colors.cream },
   flex1: { flex: 1 },
   pad: { paddingHorizontal: space.screenX },
@@ -172,4 +173,4 @@ const styles = StyleSheet.create({
   spinner: { marginTop: 40 },
   empty: { marginTop: 20 },
   list: { marginTop: 18 },
-});
+}));

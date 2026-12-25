@@ -40,7 +40,9 @@ import {
   Segmented,
   formatDate,
   formatScore,
+  ScoreStar,
 } from '@/ui';
+import { styled } from '@/design-system';
 
 const COVER = 330;
 
@@ -71,7 +73,7 @@ function ListDetailBody() {
     };
   }, [own, user]);
 
-  const { data: list, initialLoading, refetch, loading: listLoading } = useApiData<ListDetail | undefined>(
+  const { data: list, initialLoading, refetch, loading: listLoading, error: listError } = useApiData<ListDetail | undefined>(
     () => listsService.detail(listId),
     fallback,
     [listId],
@@ -92,9 +94,17 @@ function ListDetailBody() {
       <View style={[styles.screen, styles.center]}>
         <EmptyState
           icon="list"
-          title="Lista não encontrada"
-          text="Ela pode ter sido removida pelo autor."
-          action={{ label: 'Voltar', onPress: () => router.back() }}
+          title={listError ? 'Não foi possível carregar a lista' : 'Lista não encontrada'}
+          text={
+            listError
+              ? 'Verifique sua conexão e tente de novo.'
+              : 'Ela pode ter sido removida pelo autor.'
+          }
+          action={
+            listError
+              ? { label: 'Tentar de novo', onPress: refetch }
+              : { label: 'Voltar', onPress: () => router.back() }
+          }
         />
       </View>
     );
@@ -363,7 +373,7 @@ function PlaceItem({ place, index, ranked, last }: { place: Place & { note?: str
           <Text style={styles.itemName} numberOfLines={1}>
             {place.name}
           </Text>
-          {rating > 0 ? <Text style={styles.itemScore}>{formatScore(rating)}</Text> : null}
+          {rating > 0 ? <ScoreStar value={rating} style={styles.itemScore} /> : null}
         </View>
         <Text style={styles.itemSub} numberOfLines={1}>
           {line}
@@ -378,7 +388,7 @@ function PlaceItem({ place, index, ranked, last }: { place: Place & { note?: str
   );
 }
 
-const styles = StyleSheet.create({
+const styles = styled(() => ({
   screen: { flex: 1, backgroundColor: colors.cream },
   center: { justifyContent: 'center' },
   flex1: { flex: 1 },
@@ -412,11 +422,11 @@ const styles = StyleSheet.create({
   itemBody: { flex: 1, gap: 3 },
   itemTop: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   itemName: { flex: 1, fontFamily: fonts.bodySemi, fontSize: 16, color: colors.ink },
-  itemScore: { fontFamily: fonts.heading, fontSize: 16, color: colors.brand },
+  itemScore: { fontFamily: fonts.heading, fontSize: 16, color: colors.ink },
   itemSub: { fontFamily: fonts.body, fontSize: 12, color: colors.inkMuted },
   note: { fontFamily: fonts.headingItalic, fontSize: 14, lineHeight: 20, color: colors.inkSoft, marginTop: 2 },
   mapWrap: { height: 420, borderRadius: 24, overflow: 'hidden', backgroundColor: colors.sand },
   top: { position: 'absolute', left: 16, right: 16, top: 0, flexDirection: 'row', justifyContent: 'space-between' },
   bar: { position: 'absolute', left: 16, right: 16, height: 64, padding: 6, flexDirection: 'row', alignItems: 'center', gap: 6 },
   mapBtn: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
-});
+}));

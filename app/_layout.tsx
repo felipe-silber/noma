@@ -100,6 +100,11 @@ function RootNavigator() {
         <Stack.Screen name="search" options={{ animation: 'fade' }} />
         <Stack.Screen name="followers" />
         <Stack.Screen name="friends-activity" />
+        <Stack.Screen name="recommended" />
+        <Stack.Screen name="highlights" />
+        <Stack.Screen name="lists-discover" />
+        <Stack.Screen name="people" />
+        <Stack.Screen name="my-lists" />
         <Stack.Screen name="welcome" options={{ animation: 'fade', gestureEnabled: false }} />
         {/* Telas de conteúdo: transição padrão da plataforma. */}
         <Stack.Screen name="place/[id]" />

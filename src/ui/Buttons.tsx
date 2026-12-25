@@ -12,6 +12,7 @@ import * as Haptics from 'expo-haptics';
 import { colors, fonts } from '@/theme';
 import { Glass } from './Glass';
 import { Icon, type IconName } from './icons';
+import { styled } from '@/design-system';
 
 const pressed = (p: boolean) => ({ opacity: p ? 0.86 : 1, transform: [{ scale: p ? 0.98 : 1 }] });
 
@@ -139,10 +140,10 @@ export function PrimaryButton({
     >
       <Glass variant="tint" radius={height / 2} style={[styles.btn, { height }, compact && styles.compact]}>
         {loading ? (
-          <ActivityIndicator color={colors.cream} />
+          <ActivityIndicator color={colors.onFill} />
         ) : (
           <>
-            {icon ? <Icon name={icon} size={18} color={colors.cream} strokeWidth={2.2} /> : null}
+            {icon ? <Icon name={icon} size={18} color={colors.onFill} strokeWidth={2.2} /> : null}
             <Text style={[styles.primaryLabel, { fontSize }]} numberOfLines={1} maxFontSizeMultiplier={1.4}>
               {label}
             </Text>
@@ -225,7 +226,7 @@ export function TextLink({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = styled(() => ({
   round: { alignItems: 'center', justifyContent: 'center' },
   badge: {
     position: 'absolute',
@@ -249,9 +250,9 @@ const styles = StyleSheet.create({
   },
   compact: { paddingHorizontal: 26 },
   selfStart: { alignSelf: 'center' },
-  primaryLabel: { fontFamily: fonts.bodySemi, color: colors.cream },
+  primaryLabel: { fontFamily: fonts.bodySemi, color: colors.onFill },
   secondaryLabel: { fontFamily: fonts.bodySemi, color: colors.ink },
   disabled: { opacity: 0.5 },
   link: { fontFamily: fonts.bodyMedium },
   underline: { textDecorationLine: 'underline', fontFamily: fonts.bodySemi },
-});
+}));

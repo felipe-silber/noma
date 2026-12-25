@@ -14,6 +14,7 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, shadow } from '@/theme';
+import { styled } from '@/design-system';
 
 export interface SheetProps {
   visible: boolean;
@@ -101,7 +102,7 @@ export function Sheet({ visible, onClose, children, size = 'auto', style, access
         ]}
       >
         <LinearGradient
-          colors={['rgba(255,255,255,0.97)', 'rgba(251,248,245,0.95)']}
+          colors={[colors.sheetFrom, colors.sheetTo]}
           start={{ x: 0.3, y: 0 }}
           end={{ x: 0.7, y: 1 }}
           style={[StyleSheet.absoluteFill, styles.radius]}
@@ -121,7 +122,7 @@ export function Sheet({ visible, onClose, children, size = 'auto', style, access
   );
 }
 
-const styles = StyleSheet.create({
+const styles = styled(() => ({
   flex1: { flex: 1 },
   scrim: { backgroundColor: 'rgba(42,10,18,0.36)' },
   sheet: {
@@ -132,7 +133,7 @@ const styles = StyleSheet.create({
     ...shadow({ color: colors.ink, opacity: 0.18, radius: 40, y: 12 }, 16),
   },
   radius: { borderRadius: 36 },
-  edge: { borderWidth: 1, borderColor: 'rgba(255,255,255,0.96)' },
+  edge: { borderWidth: 1, borderColor: colors.sheetEdge },
   handleZone: { alignItems: 'center', paddingTop: 12, paddingBottom: 10 },
   handle: { width: 40, height: 5, borderRadius: 3, backgroundColor: 'rgba(93,18,35,0.18)' },
-});
+}));

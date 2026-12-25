@@ -17,13 +17,16 @@ import { useApiData } from '@/api/useApiData';
 import { moderationService } from '@/api/services/moderationService';
 import { useApp } from '@/store/AppContext';
 import { colors, fonts, shadow } from '@/theme';
-import { Avatar, Icon, Label, TopBar, type IconName } from '@/ui';
+import { Avatar, Icon, Label, Segmented, TopBar, type IconName } from '@/ui';
+import { useTheme } from '@/store/ThemeContext';
+import { styled } from '@/design-system';
 
 const PROVIDER_LABEL = { 'apple.com': 'Apple', 'google.com': 'Google', password: 'E-mail' } as const;
 
 export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
   const { user, signOut } = useApp();
+  const { mode, setMode } = useTheme();
   const providers = linkedProviders();
   // A entrada da moderação só existe para contas em ADMIN_USER_IDS.
   const { data: admin } = useApiData(() => moderationService.adminStatus(), { isAdmin: false });
@@ -62,6 +65,20 @@ export default function SettingsScreen() {
             <Icon name="chevronRight" size={18} color={colors.inkMuted} />
           </View>
         </Pressable>
+
+        <View style={styles.group}>
+          <Label style={styles.groupLabel}>Aparência</Label>
+          <Segmented
+            value={mode}
+            onChange={setMode}
+            segments={[
+              { key: 'light', label: 'Claro' },
+              { key: 'dark', label: 'Escuro' },
+              { key: 'system', label: 'Automático' },
+            ]}
+          />
+          <Text style={styles.appearanceHint}>Automático segue o tema do seu celular.</Text>
+        </View>
 
         <Group title="Conta">
           <Row
@@ -198,14 +215,15 @@ function Row({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = styled(() => ({
+  appearanceHint: { marginTop: 8, marginLeft: 4, fontFamily: fonts.body, fontSize: 12, color: colors.inkMuted },
   screen: { flex: 1, backgroundColor: colors.cream },
   flex1: { flex: 1 },
   pressed: { opacity: 0.7 },
   scroll: { paddingHorizontal: 20, paddingTop: 8, gap: 20 },
   card: {
     borderRadius: 24,
-    backgroundColor: colors.white,
+    backgroundColor: colors.surface,
     paddingHorizontal: 16,
     ...shadow({ color: colors.ink, opacity: 0.08, radius: 22, y: 8 }, 2),
   },
@@ -231,4 +249,4 @@ const styles = StyleSheet.create({
   footer: { alignItems: 'center', gap: 4 },
   version: { fontFamily: fonts.body, fontSize: 12, color: colors.inkMuted },
   delete: { fontFamily: fonts.body, fontSize: 12, color: colors.inkMuted, textDecorationLine: 'underline' },
-});
+}));

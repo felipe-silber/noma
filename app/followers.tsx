@@ -16,6 +16,7 @@ import { useApp } from '@/store/AppContext';
 import type { User } from '@/types';
 import { colors, fonts, glass, space } from '@/theme';
 import { Avatar, Chip, EmptyState, Glass, Icon, TopBar } from '@/ui';
+import { styled } from '@/design-system';
 
 export default function FollowersScreen() {
   const insets = useSafeAreaInsets();
@@ -50,13 +51,13 @@ export default function FollowersScreen() {
 
   return (
     <View style={styles.screen}>
-      <TopBar title="Seguidores" subtitle={`${data.length} ${data.length === 1 ? 'pessoa' : 'pessoas'}`} />
+      <TopBar overlay title="Seguidores" subtitle={`${data.length} ${data.length === 1 ? 'pessoa' : 'pessoas'}`} />
       <FlatList
         data={shown}
         keyExtractor={(u) => u.id}
         keyboardShouldPersistTaps="handled"
         refreshControl={refresh.control}
-        contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + 40 }]}
+        contentContainerStyle={[styles.list, { paddingTop: insets.top + 72, paddingBottom: insets.bottom + 40 }]}
         ListHeaderComponent={
           <View style={styles.header}>
             <Glass variant="light" radius={26} style={styles.search}>
@@ -78,7 +79,7 @@ export default function FollowersScreen() {
               <Glass variant="light" radius={22} style={styles.find}>
                 <View style={styles.findIcon}>
                   <LinearGradient colors={glass.tint.gradient} style={[StyleSheet.absoluteFill, styles.findRadius]} />
-                  <Icon name="users" size={20} color={colors.cream} />
+                  <Icon name="users" size={20} color={colors.onFill} />
                 </View>
                 <View style={styles.flex1}>
                   <Text style={styles.findTitle}>Encontrar amigos</Text>
@@ -161,7 +162,7 @@ function FollowerRow({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = styled(() => ({
   screen: { flex: 1, backgroundColor: colors.cream },
   flex1: { flex: 1 },
   pressed: { opacity: 0.7 },
@@ -179,4 +180,4 @@ const styles = StyleSheet.create({
   divider: { borderBottomWidth: 1, borderBottomColor: colors.divider },
   name: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.ink },
   meta: { fontFamily: fonts.body, fontSize: 12, color: colors.inkMuted },
-});
+}));

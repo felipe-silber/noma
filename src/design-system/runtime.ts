@@ -1,6 +1,7 @@
 import { StyleSheet } from 'react-native';
-import { elevationLight } from './tokens/elevation';
-import { lightTheme } from './themes/light';
+import { elevationDark, elevationLight } from './tokens/elevation';
+import { darkTheme, lightTheme } from './themes/light';
+import { setActiveColorScheme } from '../theme/colors';
 import type { Theme } from './themes/types';
 
 export type ColorScheme = 'light' | 'dark';
@@ -14,12 +15,17 @@ export interface ActiveTheme extends Theme {
 }
 
 const LIGHT: ActiveTheme = { ...lightTheme, elevation: elevationLight };
+const DARK: ActiveTheme = { ...darkTheme, elevation: elevationDark };
 
 let active: ActiveTheme = LIGHT;
 
-/** O app é só claro (o design não define escuro). Mantido para compatibilidade. */
-export function setActiveScheme(_scheme: ColorScheme): void {
-  active = LIGHT;
+/**
+ * Troca o esquema ativo (tema semântico, `colors`, `glass`). Chame antes de
+ * remontar a árvore: estilos já construídos só mudam quando o componente relê.
+ */
+export function setActiveScheme(scheme: ColorScheme): void {
+  active = scheme === 'dark' ? DARK : LIGHT;
+  setActiveColorScheme(scheme);
 }
 
 export function getTheme(): ActiveTheme {

@@ -15,6 +15,7 @@ import { useGoogleSignIn } from '@/firebase/useGoogleSignIn';
 import { colors, fonts } from '@/theme';
 import { CornerMark, Glass, Icon, Wordmark } from '@/ui';
 import { LegalNote } from '@/features/auth/AuthScaffold';
+import { styled } from '@/design-system';
 
 export default function EntradaScreen() {
   const insets = useSafeAreaInsets();
@@ -57,7 +58,7 @@ export default function EntradaScreen() {
       <CornerMark size={560} right={-200} top={-120} color={colors.brandLight} />
       <View style={[styles.body, { paddingTop: insets.top, paddingBottom: insets.bottom + 24 }]}>
         <View style={styles.brand}>
-          <Wordmark width={220} color={colors.onBrand} />
+          <Wordmark width={270} color={colors.onBrand} />
           <Text style={styles.tagline}>Onde comer, por quem já provou.</Text>
         </View>
 
@@ -116,8 +117,8 @@ export default function EntradaScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.brand, overflow: 'hidden' },
+const styles = styled(() => ({
+  screen: { flex: 1, backgroundColor: colors.brandDeep, overflow: 'hidden' },
   body: { flex: 1, paddingHorizontal: 24 },
   brand: { flex: 1, justifyContent: 'center', gap: 22 },
   tagline: {
@@ -145,4 +146,4 @@ const styles = StyleSheet.create({
   signup: { marginTop: 10, textAlign: 'center', fontFamily: fonts.body, fontSize: 15, color: colors.onBrandMuted },
   signupLink: { fontFamily: fonts.bodySemi, color: colors.white, textDecorationLine: 'underline' },
   dim: { opacity: 0.6 },
-});
+}));

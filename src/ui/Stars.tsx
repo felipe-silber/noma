@@ -1,9 +1,10 @@
 import React, { useRef } from 'react';
-import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import * as Haptics from 'expo-haptics';
 import { colors, fonts } from '@/theme';
 import { formatScore } from './format';
+import { styled } from '@/design-system';
 
 /** Toque: quanto o dedo pode andar e quanto tempo pode ficar. Arraste: quanto anda antes de valer. */
 const TAP_SLOP = 8;
@@ -24,7 +25,7 @@ function StarShape({ size, color }: { size: number; color: string }) {
 export function PartialStar({
   fraction,
   size,
-  color = colors.brand,
+  color = colors.star,
   off = colors.starOff,
 }: {
   fraction: number;
@@ -197,13 +198,33 @@ export function StarInput({
 export function Score({
   value,
   size = 18,
-  color = colors.brand,
+  color = colors.ink,
 }: {
   value: number;
   size?: number;
   color?: string;
 }) {
   return <Text style={[styles.score, { fontSize: size, color }]}>{formatScore(value)}</Text>;
+}
+
+/** Nota numérica da regra única: estrela amarela + número na cor do texto ("★ 4,8"). */
+export function ScoreStar({
+  value,
+  style,
+  size,
+}: {
+  value: number;
+  style?: StyleProp<TextStyle>;
+  /** Tamanho da estrela; padrão ≈ 0,85× o corpo do número. */
+  size?: number;
+}) {
+  const fs = (StyleSheet.flatten(style) as TextStyle | undefined)?.fontSize ?? 14;
+  return (
+    <View style={styles.scoreStarRow} accessible accessibilityLabel={`Nota ${formatScore(value)}`}>
+      <PartialStar fraction={1} size={size ?? Math.round(fs * 0.85)} />
+      <Text style={style}>{formatScore(value)}</Text>
+    </View>
+  );
 }
 
 /**
@@ -238,7 +259,7 @@ export function RatingRows({
           <Stars
             value={v}
             size={starSize}
-            color={light ? colors.white : colors.brand}
+            color={colors.star}
             off={light ? 'rgba(255,255,255,0.3)' : colors.starOff}
           />
           <Text style={[styles.rowValue, light && { color: colors.white }]}>{formatScore(v)}</Text>
@@ -278,7 +299,8 @@ export function CommunityBars({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = styled(() => ({
+  scoreStarRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   row: { flexDirection: 'row', alignItems: 'center' },
   spread: { justifyContent: 'space-between' },
   input: { paddingVertical: 6 },
@@ -298,7 +320,7 @@ const styles = StyleSheet.create({
   barRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   barLabel: { width: 76, fontFamily: fonts.body, fontSize: 14, color: colors.inkSoft },
   barTrack: { flex: 1, height: 6, borderRadius: 3, backgroundColor: colors.track, overflow: 'hidden' },
-  barFill: { height: '100%', borderRadius: 3, backgroundColor: colors.brand },
+  barFill: { height: '100%', borderRadius: 3, backgroundColor: colors.fill },
   barValue: {
     width: 30,
     textAlign: 'right',
@@ -307,4 +329,4 @@ const styles = StyleSheet.create({
     color: colors.ink,
     fontVariant: ['tabular-nums'],
   },
-});
+}));

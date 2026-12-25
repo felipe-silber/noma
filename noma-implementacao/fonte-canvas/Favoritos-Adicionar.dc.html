@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Adicionar favorito</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&amp;family=Inter:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#5d1223}a:hover{color:#3e0b17}
+.glass,.glass-light,.glass-dark{position:relative;isolation:isolate}
+.glass{background:linear-gradient(150deg,rgba(255,255,255,0.30),rgba(255,255,255,0.08) 58%,rgba(255,255,255,0.16));-webkit-backdrop-filter:blur(24px) saturate(190%);backdrop-filter:blur(24px) saturate(190%);border:1px solid rgba(255,255,255,0.48);box-shadow:inset 0 1px 0 rgba(255,255,255,0.75),inset 0 -1px 1px rgba(255,255,255,0.22),0 10px 30px rgba(42,10,18,0.22)}
+.glass-light{background:linear-gradient(160deg,rgba(255,255,255,0.86),rgba(255,255,255,0.54));-webkit-backdrop-filter:blur(26px) saturate(190%);backdrop-filter:blur(26px) saturate(190%);border:1px solid rgba(255,255,255,0.96);box-shadow:inset 0 1px 0 #fff,inset 0 -1px 0 rgba(93,18,35,0.05),0 12px 32px rgba(42,10,18,0.12),0 2px 6px rgba(42,10,18,0.05)}
+.glass-dark{background:linear-gradient(160deg,rgba(42,10,18,0.58),rgba(42,10,18,0.36));-webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%);border:1px solid rgba(255,255,255,0.24);box-shadow:inset 0 1px 0 rgba(255,255,255,0.32),0 10px 30px rgba(20,4,8,0.3)}
+.glass::before,.glass-light::before,.glass-dark::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;background:radial-gradient(130% 90% at 18% 0%,rgba(255,255,255,0.5),rgba(255,255,255,0) 52%)}
+.glass-tint{background:linear-gradient(165deg,#7a2236,#5d1223 72%);box-shadow:inset 0 1px 0 rgba(255,255,255,0.38),inset 0 -2px 4px rgba(0,0,0,0.18),0 8px 20px rgba(93,18,35,0.30);color:#FBF8F5}
+.lbl{margin:0;font-size:12px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#7a5a60}
+.fld{width:100%;box-sizing:border-box;border:0;background:transparent;font-family:Inter,system-ui,sans-serif;font-size:15px;color:#2a0a12;outline:none}
+.row{display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;padding:0 20px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.ph-w::placeholder{color:rgba(255,255,255,0.82)}
+</style>
+</helmet>
+<div style="width: 390px; height: 940px; position: relative; overflow: hidden; background: #FBF8F5; font-family: Inter, system-ui, sans-serif; color: #2a0a12">
+<div style="position: absolute; inset: 0; overflow: hidden">
+<div style="display: flex; flex-direction: column; gap: 18px; padding: 76px 0 120px">
+<div style="padding: 0 20px; display: flex; flex-direction: column; gap: 4px">
+<h1 style="margin: 0; font-family: Fraunces, Georgia, serif; font-weight: 600; font-size: 30px; line-height: 1.1; letter-spacing: -0.01em">Adicionar favorito</h1>
+<p style="margin: 0; font-size: 14px; color: #4a2a30">{{ hint }}</p>
+</div>
+<div style="padding: 0 20px"><div class="glass-light" style="height: 52px; border-radius: 99px; padding: 0 18px; display: flex; align-items: center; gap: 10px; color: #7a5a60"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#7a5a60" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg><span style="font-size: 15px">Buscar um lugar</span></div></div>
+<div class="row"><sc-for list="{{ tabs }}" as="X" hint-placeholder-count="3"><button type="button" aria-pressed="{{ X.on }}" onClick="{{ X.pick }}" style="height: 38px; box-sizing: border-box; padding: 0 15px; border-radius: 99px; flex-shrink: 0; display: flex; align-items: center; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; background: {{ X.bg }}; color: {{ X.fg }}; border: {{ X.bd }}; box-shadow: {{ X.sh }}">{{ X.label }}</button></sc-for></div>
+<div style="padding: 0 20px"><div class="glass-light" style="border-radius: 24px; overflow: hidden">
+<div style="display: flex; align-items: center; gap: 12px; padding: 11px 10px 11px 12px; border-top: 0">
+<div data-picture-slot style="width: 52px; height: 52px; border-radius: 16px; background: #E3D0C8; flex-shrink: 0; font-size: 11px; color: #7a5a60; display: flex; align-items: center; justify-content: center;">Foto</div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600">[Lugar A]</span><span style="font-size: 12px; color: #7a5a60">[Cozinha] · [Bairro]</span><span style="font-size: 11px; color: #8a6a70">{{ sub }}</span></div>
+<button type="button" role="checkbox" aria-checked="{{ r0on }}" aria-label="Selecionar" onClick="{{ r0t }}" style="width: 40px; height: 40px; flex-shrink: 0; border: 0; border-radius: 50%; background: {{ r0bg }}; opacity: {{ r0op }}; display: flex; align-items: center; justify-content: center; cursor: pointer"><span style="display: {{ r0pd }}"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#5d1223" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"></path></svg></span><span style="display: {{ r0cd }}"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#FBF8F5" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span></button>
+</div>
+<div style="display: flex; align-items: center; gap: 12px; padding: 11px 10px 11px 12px; border-top: 1px solid #EFE6E1">
+<div data-picture-slot style="width: 52px; height: 52px; border-radius: 16px; background: #E3D0C8; flex-shrink: 0; font-size: 11px; color: #7a5a60; display: flex; align-items: center; justify-content: center;">Foto</div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600">[Lugar B]</span><span style="font-size: 12px; color: #7a5a60">[Cozinha] · [Bairro]</span><span style="font-size: 11px; color: #8a6a70">{{ sub }}</span></div>
+<button type="button" role="checkbox" aria-checked="{{ r1on }}" aria-label="Selecionar" onClick="{{ r1t }}" style="width: 40px; height: 40px; flex-shrink: 0; border: 0; border-radius: 50%; background: {{ r1bg }}; opacity: {{ r1op }}; display: flex; align-items: center; justify-content: center; cursor: pointer"><span style="display: {{ r1pd }}"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#5d1223" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"></path></svg></span><span style="display: {{ r1cd }}"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#FBF8F5" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span></button>
+</div>
+<div style="display: flex; align-items: center; gap: 12px; padding: 11px 10px 11px 12px; border-top: 1px solid #EFE6E1">
+<div data-picture-slot style="width: 52px; height: 52px; border-radius: 16px; background: #E3D0C8; flex-shrink: 0; font-size: 11px; color: #7a5a60; display: flex; align-items: center; justify-content: center;">Foto</div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600">[Lugar C]</span><span style="font-size: 12px; color: #7a5a60">[Cozinha] · [Bairro]</span><span style="font-size: 11px; color: #8a6a70">{{ sub }}</span></div>
+<button type="button" role="checkbox" aria-checked="{{ r2on }}" aria-label="Selecionar" onClick="{{ r2t }}" style="width: 40px; height: 40px; flex-shrink: 0; border: 0; border-radius: 50%; background: {{ r2bg }}; opacity: {{ r2op }}; display: flex; align-items: center; justify-content: center; cursor: pointer"><span style="display: {{ r2pd }}"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#5d1223" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"></path></svg></span><span style="display: {{ r2cd }}"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#FBF8F5" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span></button>
+</div>
+<div style="display: flex; align-items: center; gap: 12px; padding: 11px 10px 11px 12px; border-top: 1px solid #EFE6E1">
+<div data-picture-slot style="width: 52px; height: 52px; border-radius: 16px; background: #E3D0C8; flex-shrink: 0; font-size: 11px; color: #7a5a60; display: flex; align-items: center; justify-content: center;">Foto</div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600">[Lugar D]</span><span style="font-size: 12px; color: #7a5a60">[Cozinha] · [Bairro]</span><span style="font-size: 11px; color: #8a6a70">{{ sub }}</span></div>
+<button type="button" role="checkbox" aria-checked="{{ r3on }}" aria-label="Selecionar" onClick="{{ r3t }}" style="width: 40px; height: 40px; flex-shrink: 0; border: 0; border-radius: 50%; background: {{ r3bg }}; opacity: {{ r3op }}; display: flex; align-items: center; justify-content: center; cursor: pointer"><span style="display: {{ r3pd }}"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#5d1223" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"></path></svg></span><span style="display: {{ r3cd }}"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#FBF8F5" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span></button>
+</div>
+<div style="display: flex; align-items: center; gap: 12px; padding: 11px 10px 11px 12px; border-top: 1px solid #EFE6E1">
+<div data-picture-slot style="width: 52px; height: 52px; border-radius: 16px; background: #E3D0C8; flex-shrink: 0; font-size: 11px; color: #7a5a60; display: flex; align-items: center; justify-content: center;">Foto</div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600">[Lugar E]</span><span style="font-size: 12px; color: #7a5a60">[Cozinha] · [Bairro]</span><span style="font-size: 11px; color: #8a6a70">{{ sub }}</span></div>
+<button type="button" role="checkbox" aria-checked="{{ r4on }}" aria-label="Selecionar" onClick="{{ r4t }}" style="width: 40px; height: 40px; flex-shrink: 0; border: 0; border-radius: 50%; background: {{ r4bg }}; opacity: {{ r4op }}; display: flex; align-items: center; justify-content: center; cursor: pointer"><span style="display: {{ r4pd }}"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#5d1223" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"></path></svg></span><span style="display: {{ r4cd }}"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#FBF8F5" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span></button>
+</div>
+<div style="display: flex; align-items: center; gap: 12px; padding: 11px 10px 11px 12px; border-top: 1px solid #EFE6E1">
+<div data-picture-slot style="width: 52px; height: 52px; border-radius: 16px; background: #E3D0C8; flex-shrink: 0; font-size: 11px; color: #7a5a60; display: flex; align-items: center; justify-content: center;">Foto</div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600">[Lugar F]</span><span style="font-size: 12px; color: #7a5a60">[Cozinha] · [Bairro]</span><span style="font-size: 11px; color: #8a6a70">{{ sub }}</span></div>
+<button type="button" role="checkbox" aria-checked="{{ r5on }}" aria-label="Selecionar" onClick="{{ r5t }}" style="width: 40px; height: 40px; flex-shrink: 0; border: 0; border-radius: 50%; background: {{ r5bg }}; opacity: {{ r5op }}; display: flex; align-items: center; justify-content: center; cursor: pointer"><span style="display: {{ r5pd }}"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#5d1223" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"></path></svg></span><span style="display: {{ r5cd }}"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#FBF8F5" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg></span></button>
+</div>
+</div></div>
+</div>
+</div>
+<header style="position: absolute; left: 16px; right: 16px; top: 16px; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 10px"><a href="Favoritos-Gerenciar.dc.html" aria-label="Voltar" class="glass-light" style="width: 44px; height: 44px; flex-shrink: 0; box-sizing: border-box; border-radius: 50%; display: flex; align-items: center; justify-content: center; text-decoration: none"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#2a0a12" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></a><div class="glass-light" style="height: 44px; box-sizing: border-box; padding: 0 18px; border-radius: 99px; display: flex; align-items: center"><span style="font-size: 16px; font-weight: 600">Favoritos</span></div><span aria-hidden="true" style="width: 44px"></span></header>
+<div aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: 0; height: 120px; background: linear-gradient(rgba(251,248,245,0), rgba(251,248,245,0.72))"></div>
+<div class="glass-light" style="position: absolute; left: 16px; right: 16px; bottom: 24px; height: 64px; box-sizing: border-box; border-radius: 99px; padding: 6px; display: flex; z-index: 6"><a href="{{ ctaHref }}" style="flex: 1; height: 52px; border-radius: 99px; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 15px; font-weight: 600; background: {{ ctaBg }}; color: {{ ctaFg }}">{{ ctaLabel }}</a></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":940}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { tab: 0, sel: [] };
+  }
+  renderVals() {
+    const REMAIN = 2; // 4 de 6 já usados
+    const s = this.state;
+    const TINT = 'linear-gradient(165deg,#7a2236,#5d1223 72%)';
+    const TABS = ['Salvos', 'Visitados', 'Sugeridos'];
+    const SUB = ['salvo em [data]', 'visitado em [data]', 'amigos amam: [n]'];
+    const tabs = TABS.map((l, i) => {
+      const on = i === s.tab;
+      return { label: l, on: on ? 'true' : 'false', pick: () => this.setState({ tab: i }),
+        bg: on ? TINT : 'rgba(255,255,255,0.75)', fg: on ? '#FBF8F5' : '#2a0a12', bd: on ? '0' : '1px solid rgba(255,255,255,0.95)',
+        sh: on ? 'inset 0 1px 0 rgba(255,255,255,0.35), 0 4px 12px rgba(93,18,35,0.25)' : 'inset 0 1px 0 #fff, 0 4px 12px rgba(42,10,18,0.08)' };
+    });
+    const k = s.sel.length;
+    const full = k >= REMAIN;
+    const PLUS = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#5d1223" stroke-width="2.3" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>';
+    const CHECK = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#FBF8F5" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>';
+    const out = {
+      tabs, sub: SUB[s.tab],
+      hint: 'Você ainda pode adicionar ' + REMAIN + ' lugares (4 de 6 usados).',
+      ctaLabel: k === 0 ? 'Escolha até ' + REMAIN + ' lugares' : 'Adicionar ' + k + (k === 1 ? ' favorito' : ' favoritos'),
+      ctaHref: k === 0 ? '#' : 'Favoritos-Gerenciar.dc.html',
+      ctaBg: k === 0 ? 'rgba(93,18,35,0.10)' : TINT,
+      ctaFg: k === 0 ? '#8a6a70' : '#FBF8F5',
+    };
+    for (let i = 0; i < 6; i++) {
+      const on = s.sel.includes(i);
+      const blocked = !on && full;
+      out['r' + i + 'on'] = on ? 'true' : 'false';
+      out['r' + i + 'bg'] = on ? TINT : 'rgba(93,18,35,0.08)';
+      out['r' + i + 'bd'] = '0';
+      out['r' + i + 'op'] = blocked ? '0.35' : '1';
+      out['r' + i + 'pd'] = on ? 'none' : 'flex';
+      out['r' + i + 'cd'] = on ? 'flex' : 'none';
+      out['r' + i + 't'] = () => {
+        if (blocked) return;
+        this.setState({ sel: on ? s.sel.filter((x) => x !== i) : s.sel.concat([i]) });
+      };
+    }
+    return out;
+  }
+}
+</script>
+</body>
+</html>

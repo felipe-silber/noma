@@ -10,6 +10,7 @@ import { Chip, Glass, Icon, TopBar } from '@/ui';
 import { useFavorites } from '../favoritesStore';
 import { placeMeta } from '../components/FavoriteRow';
 import { FAVORITES_MAX, type CandidateTab, type FavoriteCandidate } from '../types';
+import { styled } from '@/design-system';
 
 const TABS: { key: CandidateTab; label: string }[] = [
   { key: 'saved', label: 'Salvos' },
@@ -144,9 +145,9 @@ export function FavoritesAddScreen() {
                   accessibilityRole="checkbox"
                   accessibilityLabel={`${on ? 'Desmarcar' : 'Escolher'} ${item.name}`}
                   accessibilityState={{ checked: on, disabled: blocked }}
-                  style={[styles.toggle, { backgroundColor: on ? colors.brand : 'rgba(93,18,35,0.08)', opacity: blocked ? 0.35 : 1 }]}
+                  style={[styles.toggle, { backgroundColor: on ? colors.brand : colors.brandWash, opacity: blocked ? 0.35 : 1 }]}
                 >
-                  <Icon name={on ? 'check' : 'plus'} size={20} color={on ? colors.cream : colors.brand} strokeWidth={on ? 2.6 : 2.3} />
+                  <Icon name={on ? 'check' : 'plus'} size={20} color={on ? colors.onFill : colors.brand} strokeWidth={on ? 2.6 : 2.3} />
                 </Pressable>
               </View>
             );
@@ -160,9 +161,9 @@ export function FavoritesAddScreen() {
           disabled={k === 0 || saving}
           onPress={confirm}
           accessibilityRole="button"
-          style={[styles.cta, { backgroundColor: k === 0 ? 'rgba(93,18,35,0.10)' : colors.brand }]}
+          style={[styles.cta, { backgroundColor: k === 0 ? colors.brandWash : colors.brand }]}
         >
-          <Text style={[styles.ctaText, { color: k === 0 ? colors.inkFaint : colors.cream }]}>
+          <Text style={[styles.ctaText, { color: k === 0 ? colors.inkFaint : colors.onFill }]}>
             {k === 0
               ? `Escolha até ${remainingLabel}`
               : `Adicionar ${k} ${k === 1 ? 'favorito' : 'favoritos'}`}
@@ -173,7 +174,7 @@ export function FavoritesAddScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = styled(() => ({
   screen: { flex: 1, backgroundColor: colors.cream },
   body: { flex: 1, gap: 18, paddingTop: 4 },
   head: { paddingHorizontal: 20, gap: 4 },
@@ -186,7 +187,7 @@ const styles = StyleSheet.create({
   tabsRow: { paddingHorizontal: 20, gap: 12 },
   listContent: { paddingHorizontal: 20 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11, paddingLeft: 4, paddingRight: 4 },
-  rowDivider: { borderTopWidth: 1, borderTopColor: '#EFE6E1' },
+  rowDivider: { borderTopWidth: 1, borderTopColor: colors.divider },
   photo: { width: 52, height: 52 },
   rowText: { flex: 1, minWidth: 0, gap: 2 },
   name: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.ink },
@@ -197,4 +198,4 @@ const styles = StyleSheet.create({
   bar: { position: 'absolute', left: 16, right: 16, padding: 6 },
   cta: { height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
   ctaText: { fontFamily: fonts.bodySemi, fontSize: 15 },
-});
+}));

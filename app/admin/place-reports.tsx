@@ -17,6 +17,7 @@ import { ScreenLoader } from '@/components/ScreenLoader';
 import { useToast } from '@/store/ToastContext';
 import { colors, fonts } from '@/theme';
 import { EmptyState, Glass, PrimaryButton, SecondaryButton, TopBar } from '@/ui';
+import { styled } from '@/design-system';
 
 const TYPE_LABEL = { closed: 'Fechou', wrong_info: 'Informação errada', other: 'Outra coisa' } as const;
 
@@ -87,13 +88,14 @@ export default function PlaceReportsScreen() {
   return (
     <View style={styles.screen}>
       <TopBar
+        overlay
         title="Sugestões de lugares"
         subtitle={`${items.length} ${items.length === 1 ? 'aberta' : 'abertas'}`}
       />
       <FlatList
         data={items}
         keyExtractor={(r) => r.id}
-        contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + 40 }]}
+        contentContainerStyle={[styles.list, { paddingTop: insets.top + 72, paddingBottom: insets.bottom + 40 }]}
         refreshControl={refresh.control}
         ListEmptyComponent={
           state.error ? (
@@ -152,13 +154,13 @@ export default function PlaceReportsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = styled(() => ({
   screen: { flex: 1, backgroundColor: colors.cream },
   list: { paddingHorizontal: 16, paddingTop: 8, gap: 12 },
   card: { padding: 16, gap: 6 },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   tag: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, backgroundColor: colors.brandTint },
-  tagClosed: { backgroundColor: colors.brand },
+  tagClosed: { backgroundColor: colors.fill },
   tagText: { fontFamily: fonts.bodySemi, fontSize: 12, color: colors.brand },
   tagTextClosed: { color: colors.white },
   age: { fontFamily: fonts.body, fontSize: 12, color: colors.inkMuted },
@@ -169,4 +171,4 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', gap: 10, marginTop: 8 },
   flex1: { flex: 1 },
   sending: { fontFamily: fonts.body, fontSize: 12, color: colors.inkMuted, textAlign: 'center' },
-});
+}));

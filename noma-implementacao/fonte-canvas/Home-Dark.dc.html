@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Home · Dark</title>
+<script src="./support.js"></script>
+</head>
+<body style="background:#16080c">
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&amp;family=Inter:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#E9A3B1}a:hover{color:#F1B8C3}
+.row{display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;padding:0 20px}
+.glass,.glass-light,.glass-dark{position:relative;isolation:isolate}
+.glass{background:linear-gradient(150deg,rgba(255,255,255,0.30),rgba(255,255,255,0.08) 58%,rgba(255,255,255,0.16));-webkit-backdrop-filter:blur(24px) saturate(190%);backdrop-filter:blur(24px) saturate(190%);border:1px solid rgba(255,255,255,0.48);box-shadow:inset 0 1px 0 rgba(255,255,255,0.75),inset 0 -1px 1px rgba(255,255,255,0.22),0 10px 30px rgba(0,0,0,0.396)}
+.glass-light{background:linear-gradient(160deg,rgba(62,30,38,0.80),rgba(38,18,24,0.64));-webkit-backdrop-filter:blur(26px) saturate(170%);backdrop-filter:blur(26px) saturate(170%);border:1px solid rgba(255,255,255,0.14);box-shadow:inset 0 1px 0 rgba(255,255,255,0.16),inset 0 -1px 0 rgba(0,0,0,0.25),0 12px 32px rgba(0,0,0,0.45),0 2px 6px rgba(0,0,0,0.3)}
+.glass-dark{background:linear-gradient(160deg,rgba(42,10,18,0.58),rgba(42,10,18,0.36));-webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%);border:1px solid rgba(255,255,255,0.24);box-shadow:inset 0 1px 0 rgba(255,255,255,0.32),0 10px 30px rgba(20,4,8,0.3)}
+.glass::before,.glass-light::before,.glass-dark::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;background:radial-gradient(130% 90% at 18% 0%,rgba(255,255,255,0.22),rgba(255,255,255,0) 52%)}
+.glass-tint{background:linear-gradient(165deg,#8A2A41,#6A1A2E 72%);box-shadow:inset 0 1px 0 rgba(255,255,255,0.32),inset 0 -2px 4px rgba(0,0,0,0.25),0 8px 20px rgba(0,0,0,0.45);color:#FBF8F5}
+</style>
+</helmet>
+<div style="width: 390px; height: 2186px; position: relative; overflow: hidden; background: #16080C; font-family: Inter, system-ui, sans-serif; color: #F7ECE8">
+<div style="display: flex; flex-direction: column; gap: 30px; padding: 16px 0 140px">
+
+<div style="padding: 0 20px; display: flex; align-items: center; justify-content: space-between">
+<svg role="img" aria-label="noma" viewBox="0 30 582 126" width="86" height="19" fill="none" stroke="#E9A3B1" stroke-width="22" stroke-linecap="round" stroke-linejoin="round">
+<mask id="home-bite" maskUnits="userSpaceOnUse" stroke="none" x="0" y="0" width="600" height="200"><rect width="600" height="200" fill="#fff"></rect><circle cx="248" cy="74" r="17" fill="#000"></circle><circle cx="233.5" cy="52.5" r="17" fill="#000"></circle><circle cx="211" cy="39" r="17" fill="#000"></circle></mask>
+<path d="M20 51V140M20 91A40 40 0 0 1 100 91V140"></path><circle cx="192.5" cy="95.5" r="44.5" mask="url(#home-bite)"></circle><circle cx="192.5" cy="95.5" r="15" fill="#E9A3B1" stroke="none"></circle>
+<path d="M285 51V140M285 86A35 35 0 0 1 355 86V140M355 86A35 35 0 0 1 425 86V140"></path><circle cx="517.5" cy="95.5" r="44.5"></circle><path d="M562 51V140"></path></svg>
+<div style="display: flex; gap: 8px">
+<div data-picture-slot style="width: 44px; height: 44px; border-radius: 50%; background: #42292E; flex-shrink: 0; font-size: 11px; color: #B79AA0; display: flex; align-items: center; justify-content: center; font-size: 9px;">Foto</div>
+</div>
+</div>
+
+<div style="padding: 0 20px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<p style="margin: 0; font-size: 14px; color: #B79AA0">Boa noite, [Nome]</p>
+<h1 style="margin: 0; font-family: Fraunces, Georgia, serif; font-size: 32px; line-height: 1.1; font-weight: 600; letter-spacing: -0.01em">Onde vamos comer hoje?</h1>
+</div>
+<a href="Busca-Dark.dc.html" class="glass-light" style="height: 52px; box-sizing: border-box; border-radius: 99px; padding: 0 18px; text-decoration: none; display: flex; align-items: center; gap: 10px"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#B79AA0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg><span style="font-size: 15px; color: #B79AA0">Restaurante, prato, bairro…</span></a>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 14px">
+<div style="padding: 0 20px; display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-family: Fraunces, Georgia, serif; font-size: 22px; font-weight: 600">Destaques da semana</h2><a href="Destaques-Semana.dc.html" style="font-size: 14px; font-weight: 500; text-decoration: none">Ver tudo ›</a></div>
+<div class="row"><a href="Estabelecimento-Dark.dc.html" style="position: relative; width: 300px; height: 360px; flex-shrink: 0; border-radius: 28px; overflow: hidden; text-decoration: none; display: block">
+<div data-picture-slot style="width: 300px; height: 360px; border-radius: 28px; background: #6E2A35; flex-shrink: 0; font-size: 11px; color: #B79AA0; display: flex; align-items: center; justify-content: center; position: absolute; inset: 0; color: #E9CFCB;">Foto do lugar</div>
+<span class="glass" style="position: absolute; left: 14px; top: 14px; height: 30px; box-sizing: border-box; padding: 0 12px; border-radius: 99px; display: flex; align-items: center; font-size: 12px; font-weight: 600; color: #FFFFFF">Mais avaliado da semana</span>
+<div class="glass" style="position: absolute; left: 12px; right: 12px; bottom: 12px; border-radius: 22px; padding: 14px 16px; display: flex; justify-content: space-between; align-items: flex-end; gap: 10px">
+<div style="min-width: 0; display: flex; flex-direction: column; gap: 3px"><span style="font-family: Fraunces, Georgia, serif; font-size: 20px; font-weight: 600; color: #FFFFFF">[Nome do lugar]</span><span style="font-size: 12px; color: rgba(255,255,255,0.88)">[Cozinha] · [Bairro]</span></div>
+<span style="display: inline-flex; align-items: center; gap: 4px; font-size: 15px; font-weight: 600; color: #FFFFFF"><svg aria-hidden="true" viewBox="0 0 24 24" width="12" height="12"><path d="M12 3.5l2.5 5.2 5.7.8-4.1 4 1 5.6L12 16.4 6.9 19.1l1-5.6-4.1-4 5.7-.8z" fill="#F2C94C"></path></svg>4,7</span>
+</div>
+</a>
+<a href="Estabelecimento-Dark.dc.html" style="position: relative; width: 300px; height: 360px; flex-shrink: 0; border-radius: 28px; overflow: hidden; text-decoration: none; display: block">
+<div data-picture-slot style="width: 300px; height: 360px; border-radius: 28px; background: #4F5B32; flex-shrink: 0; font-size: 11px; color: #B79AA0; display: flex; align-items: center; justify-content: center; position: absolute; inset: 0; color: #E9CFCB;">Foto do lugar</div>
+<span class="glass" style="position: absolute; left: 14px; top: 14px; height: 30px; box-sizing: border-box; padding: 0 12px; border-radius: 99px; display: flex; align-items: center; font-size: 12px; font-weight: 600; color: #FFFFFF">Novidade</span>
+<div class="glass" style="position: absolute; left: 12px; right: 12px; bottom: 12px; border-radius: 22px; padding: 14px 16px; display: flex; justify-content: space-between; align-items: flex-end; gap: 10px">
+<div style="min-width: 0; display: flex; flex-direction: column; gap: 3px"><span style="font-family: Fraunces, Georgia, serif; font-size: 20px; font-weight: 600; color: #FFFFFF">[Nome do lugar]</span><span style="font-size: 12px; color: rgba(255,255,255,0.88)">[Cozinha] · [Bairro]</span></div>
+<span style="display: inline-flex; align-items: center; gap: 4px; font-size: 15px; font-weight: 600; color: #FFFFFF"><svg aria-hidden="true" viewBox="0 0 24 24" width="12" height="12"><path d="M12 3.5l2.5 5.2 5.7.8-4.1 4 1 5.6L12 16.4 6.9 19.1l1-5.6-4.1-4 5.7-.8z" fill="#F2C94C"></path></svg>4,6</span>
+</div>
+</a>
+<a href="Estabelecimento-Dark.dc.html" style="position: relative; width: 300px; height: 360px; flex-shrink: 0; border-radius: 28px; overflow: hidden; text-decoration: none; display: block">
+<div data-picture-slot style="width: 300px; height: 360px; border-radius: 28px; background: #A9502F; flex-shrink: 0; font-size: 11px; color: #B79AA0; display: flex; align-items: center; justify-content: center; position: absolute; inset: 0; color: #E9CFCB;">Foto do lugar</div>
+<span class="glass" style="position: absolute; left: 14px; top: 14px; height: 30px; box-sizing: border-box; padding: 0 12px; border-radius: 99px; display: flex; align-items: center; font-size: 12px; font-weight: 600; color: #FFFFFF">Em alta</span>
+<div class="glass" style="position: absolute; left: 12px; right: 12px; bottom: 12px; border-radius: 22px; padding: 14px 16px; display: flex; justify-content: space-between; align-items: flex-end; gap: 10px">
+<div style="min-width: 0; display: flex; flex-direction: column; gap: 3px"><span style="font-family: Fraunces, Georgia, serif; font-size: 20px; font-weight: 600; color: #FFFFFF">[Nome do lugar]</span><span style="font-size: 12px; color: rgba(255,255,255,0.88)">[Cozinha] · [Bairro]</span></div>
+<span style="display: inline-flex; align-items: center; gap: 4px; font-size: 15px; font-weight: 600; color: #FFFFFF"><svg aria-hidden="true" viewBox="0 0 24 24" width="12" height="12"><path d="M12 3.5l2.5 5.2 5.7.8-4.1 4 1 5.6L12 16.4 6.9 19.1l1-5.6-4.1-4 5.7-.8z" fill="#F2C94C"></path></svg>4,5</span>
+</div>
+</a>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 14px">
+<div style="padding: 0 20px; display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-family: Fraunces, Georgia, serif; font-size: 22px; font-weight: 600">Recomendados para você</h2><a href="Recomendados.dc.html" style="font-size: 14px; font-weight: 500; text-decoration: none">Ver tudo ›</a></div>
+<div class="row"><a href="Estabelecimento-Dark.dc.html" style="width: 160px; flex-shrink: 0; text-decoration: none; display: flex; flex-direction: column; gap: 8px">
+<div data-picture-slot style="width: 160px; height: 160px; border-radius: 20px; background: #442A2F; flex-shrink: 0; font-size: 11px; color: #B79AA0; display: flex; align-items: center; justify-content: center;">Foto</div>
+<span style="font-size: 15px; font-weight: 600; color: #F7ECE8">[Nome do lugar]</span>
+<span style="margin-top: -6px; font-size: 12px; line-height: 1.35; color: #B79AA0">Porque você ama contemporânea</span>
+</a>
+<a href="Estabelecimento-Dark.dc.html" style="width: 160px; flex-shrink: 0; text-decoration: none; display: flex; flex-direction: column; gap: 8px">
+<div data-picture-slot style="width: 160px; height: 160px; border-radius: 20px; background: #4C2E35; flex-shrink: 0; font-size: 11px; color: #B79AA0; display: flex; align-items: center; justify-content: center;">Foto</div>
+<span style="font-size: 15px; font-weight: 600; color: #F7ECE8">[Nome do lugar]</span>
+<span style="margin-top: -6px; font-size: 12px; line-height: 1.35; color: #B79AA0">Perto de você</span>
+</a>
+<a href="Estabelecimento-Dark.dc.html" style="width: 160px; flex-shrink: 0; text-decoration: none; display: flex; flex-direction: column; gap: 8px">
+<div data-picture-slot style="width: 160px; height: 160px; border-radius: 20px; background: #442A2F; flex-shrink: 0; font-size: 11px; color: #B79AA0; display: flex; align-items: center; justify-content: center;">Foto</div>
+<span style="font-size: 15px; font-weight: 600; color: #F7ECE8">[Nome do lugar]</span>
+<span style="margin-top: -6px; font-size: 12px; line-height: 1.35; color: #B79AA0">Seus amigos adoraram</span>
+</a>
+<a href="Estabelecimento-Dark.dc.html" style="width: 160px; flex-shrink: 0; text-decoration: none; display: flex; flex-direction: column; gap: 8px">
+<div data-picture-slot style="width: 160px; height: 160px; border-radius: 20px; background: #4C2E35; flex-shrink: 0; font-size: 11px; color: #B79AA0; display: flex; align-items: center; justify-content: center;">Foto</div>
+<span style="font-size: 15px; font-weight: 600; color: #F7ECE8">[Nome do lugar]</span>
+<span style="margin-top: -6px; font-size: 12px; line-height: 1.35; color: #B79AA0">Combina com o seu paladar</span>
+</a>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 4px">
+<div style="padding: 0 20px; display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-family: Fraunces, Georgia, serif; font-size: 22px; font-weight: 600">Atividade dos amigos</h2><a href="Atividade-Amigos-Dark.dc.html" style="font-size: 14px; font-weight: 500; text-decoration: none">Ver tudo ›</a></div>
+<div style="padding: 0 20px; display: flex; flex-direction: column"><a href="Avaliacao-Detalhe-Dark.dc.html" style="padding: 14px 0; border-bottom: 1px solid #472B31; text-decoration: none; display: flex; align-items: center; gap: 12px">
+<div data-picture-slot style="width: 40px; height: 40px; border-radius: 50%; background: #42292E; flex-shrink: 0; font-size: 11px; color: #B79AA0; display: flex; align-items: center; justify-content: center;">Foto</div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; line-height: 1.4; color: #D9C3C7"><strong style="color:#F7ECE8">[Amigo]</strong> avaliou <strong style="color:#F7ECE8">[Nome do lugar]</strong></span><span style="font-size: 12px; color: #B79AA0">[há 2 h]</span></div>
+<span style="display: flex; align-items: center; gap: 4px; font-family: Fraunces, Georgia, serif; font-size: 18px; font-weight: 600; color: #F7ECE8"><svg aria-hidden="true" viewBox="0 0 24 24" width="14" height="14" style="display:block;flex-shrink:0"><path d="M12 2.8l2.75 5.6 6.15.9-4.45 4.35 1.05 6.1L12 16.85 6.5 19.75l1.05-6.1L3.1 9.3l6.15-.9z" fill="#F2C94C"></path></svg>4,5</span>
+</a>
+<a href="Avaliacao-Detalhe-Dark.dc.html" style="padding: 14px 0; border-bottom: 1px solid #472B31; text-decoration: none; display: flex; align-items: center; gap: 12px">
+<div data-picture-slot style="width: 40px; height: 40px; border-radius: 50%; background: #42292E; flex-shrink: 0; font-size: 11px; color: #B79AA0; display: flex; align-items: center; justify-content: center;">Foto</div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; line-height: 1.4; color: #D9C3C7"><strong style="color:#F7ECE8">[Amigo]</strong> salvou <strong style="color:#F7ECE8">[Nome do lugar]</strong></span><span style="font-size: 12px; color: #B79AA0">[há 2 h]</span></div>
+<div data-picture-slot style="width: 44px; height: 44px; border-radius: 12px; background: #442A2F; flex-shrink: 0; font-size: 11px; color: #B79AA0; display: flex; align-items: center; justify-content: center;">Foto</div>
+</a>
+<a href="Avaliacao-Detalhe-Dark.dc.html" style="padding: 14px 0; border-bottom: 1px solid #472B31; text-decoration: none; display: flex; align-items: center; gap: 12px">
+<div data-picture-slot style="width: 40px; height: 40px; border-radius: 50%; background: #42292E; flex-shrink: 0; font-size: 11px; color: #B79AA0; display: flex; align-items: center; justify-content: center;">Foto</div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 14px; line-height: 1.4; color: #D9C3C7"><strong style="color:#F7ECE8">[Amigo]</strong> marcou você em <strong style="color:#F7ECE8">[Nome do lugar]</strong></span><span style="font-size: 12px; color: #B79AA0">[há 2 h]</span></div>
+<div data-picture-slot style="width: 44px; height: 44px; border-radius: 12px; background: #442A2F; flex-shrink: 0; font-size: 11px; color: #B79AA0; display: flex; align-items: center; justify-content: center;">Foto</div>
+</a>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 14px">
+<div style="padding: 0 20px; display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-family: Fraunces, Georgia, serif; font-size: 22px; font-weight: 600">Listas em alta</h2><a href="Listas-Descobrir.dc.html" style="font-size: 14px; font-weight: 500; text-decoration: none">Ver tudo ›</a></div>
+<div class="row"><a href="Lista-Detalhe-Dark.dc.html" style="width: 240px; flex-shrink: 0; text-decoration: none; display: flex; flex-direction: column; gap: 10px">
+<div style="position: relative; height: 150px; border-radius: 20px; overflow: hidden"><svg aria-hidden="true" viewBox="0 0 200 150" preserveAspectRatio="xMidYMid slice" style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block"><defs><linearGradient id="cvg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7a2236"></stop><stop offset="1" stop-color="#4a0d1b"></stop></linearGradient><mask id="cvm" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="150"><rect width="200" height="150" fill="#fff"></rect><circle cx="133.6" cy="62.9" r="9.3" fill="#000"></circle><circle cx="125.4" cy="49.6" r="9.3" fill="#000"></circle><circle cx="112.1" cy="41.4" r="9.3" fill="#000"></circle></mask></defs><rect width="200" height="150" fill="url(#cvg)"></rect><circle cx="192" cy="142" r="84" fill="#fff" fill-opacity="0.05"></circle><circle cx="192" cy="142" r="54" fill="#fff" fill-opacity="0.06"></circle><circle cx="8" cy="-4" r="48" fill="#fff" fill-opacity="0.04"></circle><circle cx="100" cy="75" r="30" mask="url(#cvm)" fill="none" stroke="#FBF8F5" stroke-width="7.1"></circle><circle cx="100" cy="75" r="9" fill="#E3A33B"></circle></svg></div>
+<span style="font-family: Fraunces, Georgia, serif; font-size: 17px; font-weight: 600; color: #F7ECE8">Primeiro encontro</span>
+<span style="margin-top: -6px; font-size: 12px; color: #B79AA0">por @[usuario] · [n] lugares · [n] salvos</span>
+</a>
+<a href="Lista-Detalhe-Dark.dc.html" style="width: 240px; flex-shrink: 0; text-decoration: none; display: flex; flex-direction: column; gap: 10px">
+<div style="position: relative; height: 150px; border-radius: 20px; overflow: hidden"><svg aria-hidden="true" viewBox="0 0 200 150" preserveAspectRatio="xMidYMid slice" style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block"><defs><linearGradient id="cvg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7a2236"></stop><stop offset="1" stop-color="#4a0d1b"></stop></linearGradient><mask id="cvm" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="150"><rect width="200" height="150" fill="#fff"></rect><circle cx="133.6" cy="62.9" r="9.3" fill="#000"></circle><circle cx="125.4" cy="49.6" r="9.3" fill="#000"></circle><circle cx="112.1" cy="41.4" r="9.3" fill="#000"></circle></mask></defs><rect width="200" height="150" fill="url(#cvg)"></rect><circle cx="192" cy="142" r="84" fill="#fff" fill-opacity="0.05"></circle><circle cx="192" cy="142" r="54" fill="#fff" fill-opacity="0.06"></circle><circle cx="8" cy="-4" r="48" fill="#fff" fill-opacity="0.04"></circle><circle cx="100" cy="75" r="30" mask="url(#cvm)" fill="none" stroke="#FBF8F5" stroke-width="7.1"></circle><circle cx="100" cy="75" r="9" fill="#E3A33B"></circle></svg></div>
+<span style="font-family: Fraunces, Georgia, serif; font-size: 17px; font-weight: 600; color: #F7ECE8">Happy hour depois do trabalho</span>
+<span style="margin-top: -6px; font-size: 12px; color: #B79AA0">por @[usuario] · [n] lugares · [n] salvos</span>
+</a>
+<a href="Lista-Detalhe-Dark.dc.html" style="width: 240px; flex-shrink: 0; text-decoration: none; display: flex; flex-direction: column; gap: 10px">
+<div style="position: relative; height: 150px; border-radius: 20px; overflow: hidden"><svg aria-hidden="true" viewBox="0 0 200 150" preserveAspectRatio="xMidYMid slice" style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block"><defs><linearGradient id="cvg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7a2236"></stop><stop offset="1" stop-color="#4a0d1b"></stop></linearGradient><mask id="cvm" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="150"><rect width="200" height="150" fill="#fff"></rect><circle cx="133.6" cy="62.9" r="9.3" fill="#000"></circle><circle cx="125.4" cy="49.6" r="9.3" fill="#000"></circle><circle cx="112.1" cy="41.4" r="9.3" fill="#000"></circle></mask></defs><rect width="200" height="150" fill="url(#cvg)"></rect><circle cx="192" cy="142" r="84" fill="#fff" fill-opacity="0.05"></circle><circle cx="192" cy="142" r="54" fill="#fff" fill-opacity="0.06"></circle><circle cx="8" cy="-4" r="48" fill="#fff" fill-opacity="0.04"></circle><circle cx="100" cy="75" r="30" mask="url(#cvm)" fill="none" stroke="#FBF8F5" stroke-width="7.1"></circle><circle cx="100" cy="75" r="9" fill="#E3A33B"></circle></svg></div>
+<span style="font-family: Fraunces, Georgia, serif; font-size: 17px; font-weight: 600; color: #F7ECE8">Brunch de domingo</span>
+<span style="margin-top: -6px; font-size: 12px; color: #B79AA0">por @[usuario] · [n] lugares · [n] salvos</span>
+</a>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 14px">
+<div style="padding: 0 20px; display: flex; justify-content: space-between; align-items: baseline"><h2 style="margin: 0; font-family: Fraunces, Georgia, serif; font-size: 22px; font-weight: 600">Rankings</h2><a href="Ranking-Dark.dc.html" style="font-size: 14px; font-weight: 500; text-decoration: none">Ver tudo ›</a></div>
+<div class="row"><sc-for list="{{ hChips }}" as="X" hint-placeholder-count="4"><button type="button" aria-pressed="{{ X.on }}" onClick="{{ X.pick }}" style="height: 38px; box-sizing: border-box; padding: 0 15px; border-radius: 99px; flex-shrink: 0; display: flex; align-items: center; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; background: {{ X.bg }}; color: {{ X.fg }}; border: {{ X.bd }}; box-shadow: {{ X.sh }}">{{ X.label }}</button></sc-for></div>
+<div style="padding: 0 20px"><div class="glass-light" style="border-radius: 24px; overflow: hidden">
+<a href="{{ h0href }}" style="padding: 11px 14px; display: flex; align-items: center; gap: 12px; text-decoration: none; ">
+<span style="width: 28px; height: 28px; flex-shrink: 0; border-radius: 50%; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-family: Fraunces, Georgia, serif; font-size: 15px; font-weight: 600; background: {{ h0bg }}; color: {{ h0fg }}">1</span>
+<div data-picture-slot style="width: 48px; height: 48px; border-radius: 14px; background: #4A2D33; flex-shrink: 0; font-size: 11px; color: #B79AA0; display: flex; align-items: center; justify-content: center;">Foto</div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600; color: #F7ECE8">{{ h0name }}</span><span style="font-size: 12px; color: #B79AA0">{{ h0sub }}</span></div>
+<div style="display: flex; flex-direction: column; align-items: flex-end; gap: 1px"><span style="font-family: Fraunces, Georgia, serif; font-size: 16px; font-weight: 600; color: #E9A3B1">{{ h0val }}</span><span style="font-size: 11px; color: #B79AA0">{{ h0unit }}</span></div>
+</a>
+<a href="{{ h1href }}" style="padding: 11px 14px; display: flex; align-items: center; gap: 12px; text-decoration: none; border-top: 1px solid #472B31;">
+<span style="width: 28px; height: 28px; flex-shrink: 0; border-radius: 50%; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-family: Fraunces, Georgia, serif; font-size: 15px; font-weight: 600; background: {{ h1bg }}; color: {{ h1fg }}">2</span>
+<div data-picture-slot style="width: 48px; height: 48px; border-radius: 14px; background: #4A2D33; flex-shrink: 0; font-size: 11px; color: #B79AA0; display: flex; align-items: center; justify-content: center;">Foto</div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600; color: #F7ECE8">{{ h1name }}</span><span style="font-size: 12px; color: #B79AA0">{{ h1sub }}</span></div>
+<div style="display: flex; flex-direction: column; align-items: flex-end; gap: 1px"><span style="font-family: Fraunces, Georgia, serif; font-size: 16px; font-weight: 600; color: #E9A3B1">{{ h1val }}</span><span style="font-size: 11px; color: #B79AA0">{{ h1unit }}</span></div>
+</a>
+<a href="{{ h2href }}" style="padding: 11px 14px; display: flex; align-items: center; gap: 12px; text-decoration: none; border-top: 1px solid #472B31;">
+<span style="width: 28px; height: 28px; flex-shrink: 0; border-radius: 50%; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-family: Fraunces, Georgia, serif; font-size: 15px; font-weight: 600; background: {{ h2bg }}; color: {{ h2fg }}">3</span>
+<div data-picture-slot style="width: 48px; height: 48px; border-radius: 14px; background: #4A2D33; flex-shrink: 0; font-size: 11px; color: #B79AA0; display: flex; align-items: center; justify-content: center;">Foto</div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600; color: #F7ECE8">{{ h2name }}</span><span style="font-size: 12px; color: #B79AA0">{{ h2sub }}</span></div>
+<div style="display: flex; flex-direction: column; align-items: flex-end; gap: 1px"><span style="font-family: Fraunces, Georgia, serif; font-size: 16px; font-weight: 600; color: #E9A3B1">{{ h2val }}</span><span style="font-size: 11px; color: #B79AA0">{{ h2unit }}</span></div>
+</a>
+<a href="{{ h3href }}" style="padding: 11px 14px; display: flex; align-items: center; gap: 12px; text-decoration: none; border-top: 1px solid #472B31;">
+<span style="width: 28px; height: 28px; flex-shrink: 0; border-radius: 50%; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-family: Fraunces, Georgia, serif; font-size: 15px; font-weight: 600; background: {{ h3bg }}; color: {{ h3fg }}">4</span>
+<div data-picture-slot style="width: 48px; height: 48px; border-radius: 14px; background: #4A2D33; flex-shrink: 0; font-size: 11px; color: #B79AA0; display: flex; align-items: center; justify-content: center;">Foto</div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600; color: #F7ECE8">{{ h3name }}</span><span style="font-size: 12px; color: #B79AA0">{{ h3sub }}</span></div>
+<div style="display: flex; flex-direction: column; align-items: flex-end; gap: 1px"><span style="font-family: Fraunces, Georgia, serif; font-size: 16px; font-weight: 600; color: #E9A3B1">{{ h3val }}</span><span style="font-size: 11px; color: #B79AA0">{{ h3unit }}</span></div>
+</a>
+<a href="{{ h4href }}" style="padding: 11px 14px; display: flex; align-items: center; gap: 12px; text-decoration: none; border-top: 1px solid #472B31;">
+<span style="width: 28px; height: 28px; flex-shrink: 0; border-radius: 50%; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-family: Fraunces, Georgia, serif; font-size: 15px; font-weight: 600; background: {{ h4bg }}; color: {{ h4fg }}">5</span>
+<div data-picture-slot style="width: 48px; height: 48px; border-radius: 14px; background: #4A2D33; flex-shrink: 0; font-size: 11px; color: #B79AA0; display: flex; align-items: center; justify-content: center;">Foto</div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600; color: #F7ECE8">{{ h4name }}</span><span style="font-size: 12px; color: #B79AA0">{{ h4sub }}</span></div>
+<div style="display: flex; flex-direction: column; align-items: flex-end; gap: 1px"><span style="font-family: Fraunces, Georgia, serif; font-size: 16px; font-weight: 600; color: #E9A3B1">{{ h4val }}</span><span style="font-size: 11px; color: #B79AA0">{{ h4unit }}</span></div>
+</a>
+</div></div>
+<div style="padding: 0 20px"><a href="Ranking-Dark.dc.html" class="glass-tint" style="height: 52px; border-radius: 99px; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 15px; font-weight: 600; color: #FBF8F5">Ver ranking completo<svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#FBF8F5" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"></path></svg></a></div>
+</div>
+
+</div>
+
+<div aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: 0; height: 120px; background: linear-gradient(rgba(22,8,12,0), rgba(22,8,12,0.72))"></div>
+<nav class="glass-light" aria-label="Navegação principal" style="position: absolute; left: 14px; right: 14px; bottom: 24px; height: 68px; box-sizing: border-box; border-radius: 99px; padding: 6px; display: flex; align-items: center; z-index: 6"><a href="Home-Dark.dc.html" aria-current="page" style="flex: 1; height: 56px; border-radius: 99px; background: linear-gradient(180deg, rgba(233,163,177,0.224), rgba(233,163,177,0.122)); box-shadow: inset 0 1px 0 rgba(255,255,255,0.95), inset 0 0 0 1px rgba(0,0,0,0.112); text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: #E9A3B1; font-size: 11px; font-weight: 600"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="rgba(233,163,177,0.16)" stroke="#E9A3B1" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-4v-6h-6v6H5a1 1 0 0 1-1-1z"></path></svg>Início</a><a href="Explorar-Dark.dc.html" style="flex: 1; height: 56px; border-radius: 99px;  text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: #C7AEB3; font-size: 11px; font-weight: 500"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#C7AEB3" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"></circle><path d="M15.5 8.5l-2 5-5 2 2-5z"></path></svg>Explorar</a><a href="Criar-Menu-Dark.dc.html" aria-label="Criar" class="glass-tint" style="width: 52px; height: 52px; margin: 0 4px; flex-shrink: 0; border-radius: 50%; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="#FBF8F5" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"></path></svg></a><a href="Salvos-Dark.dc.html" style="flex: 1; height: 56px; border-radius: 99px;  text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: #C7AEB3; font-size: 11px; font-weight: 500"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#C7AEB3" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"></path></svg>Salvos</a><a href="Perfil-Dark.dc.html" style="flex: 1; height: 56px; border-radius: 99px;  text-decoration: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: #C7AEB3; font-size: 11px; font-weight: 500"><svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#C7AEB3" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 4-6 8-6s8 2 8 6"></path></svg>Perfil</a></nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":2186}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { m: 0 };
+  }
+  renderVals() {
+
+const NAMES = {
+  l: ['[Nome do lugar]', '[Cozinha] · [Bairro]', 'Estabelecimento'],
+  s: ['[Nome da lista]', 'por @[usuario] · [n] lugares', 'Lista-Detalhe'],
+  p: ['[Nome]', '@[usuario] · [n] avaliações', 'Perfil-Amigo'],
+};
+const MV = ['▲ 2', '—', '▲ 1', '▼ 1', 'novo', '▲ 3', '▼ 2', '—', '▲ 1', '▼ 1'];
+const fmtN = (n) => n >= 1000 ? (n / 1000).toFixed(1).replace('.', ',') + ' mil' : String(Math.round(n));
+
+    const TINT = 'linear-gradient(165deg,#82263D,#6A1A2E 72%)';
+    const M = [
+      { label: 'Mais visitados', val: (i) => fmtN(2400 - i * 210), unit: 'visitas' },
+      { label: 'Mais bem avaliados', val: (i) => '★ ' + [4.9, 4.9, 4.8, 4.8, 4.7][i].toFixed(1).replace('.', ','), unit: 'nota' },
+      { label: 'Mais salvos', val: (i) => fmtN(3200 - i * 280), unit: 'salvos' },
+      { label: 'Em alta', val: (i) => '+' + (128 - i * 14) + '%', unit: 'na semana' },
+    ];
+    const cur = M[this.state.m];
+    const chips = M.map((x, i) => {
+      const on = i === this.state.m;
+      return {
+        label: x.label, on: on ? 'true' : 'false', pick: () => this.setState({ m: i }),
+        bg: on ? TINT : 'rgba(66,34,42,0.75)', fg: on ? '#FBF8F5' : '#F7ECE8', bd: on ? '0' : '1px solid rgba(255,255,255,0.14)',
+        sh: on ? 'inset 0 1px 0 rgba(255,255,255,0.35), 0 4px 12px rgba(0,0,0,0.4)' : 'inset 0 1px 0 #fff, 0 4px 12px rgba(0,0,0,0.144)',
+      };
+    });
+    const MED = ['#D9A93A', '#A9B1B9', '#C98552'];
+    const out = { hChips: chips };
+    for (let i = 0; i < 5; i++) {
+      out['h' + i + 'href'] = 'Estabelecimento-Dark.dc.html';
+      out['h' + i + 'bg'] = i < 3 ? MED[i] : 'rgba(233,163,177,0.08)';
+      out['h' + i + 'fg'] = i < 3 ? '#FFFFFF' : '#E9A3B1';
+      out['h' + i + 'name'] = NAMES.l[0];
+      out['h' + i + 'sub'] = NAMES.l[1];
+      out['h' + i + 'val'] = cur.val(i);
+      out['h' + i + 'unit'] = cur.unit;
+    }
+    return out;
+  }
+}
+</script>
+</body>
+</html>

@@ -5,7 +5,7 @@
  */
 import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams, type Href } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { savedService } from '@/api';
 import { useApiData, useScreenReady } from '@/api/useApiData';
@@ -21,15 +21,16 @@ import { colors, fonts, space } from '@/theme';
 import {
   Chip,
   EmptyState,
-  Glass,
   Icon,
   ListCover,
   PlaceTile,
   PrimaryButton,
+  TextLink,
   RoundButton,
   Segmented,
   tabBarClearance,
 } from '@/ui';
+import { styled } from '@/design-system';
 
 type Tab = 'places' | 'lists';
 type Filter = 'all' | 'want' | 'been' | 'near';
@@ -91,28 +92,33 @@ export default function SavedScreen() {
     );
   }
 
+  const head = (
+    <View style={[styles.head, { paddingTop: insets.top + 16 }]}>
+      <View style={styles.titleRow}>
+        <Text style={styles.title} accessibilityRole="header">
+          Salvos
+        </Text>
+        {!empty ? (
+          <RoundButton icon="search" accessibilityLabel="Buscar" onPress={() => router.push('/search')} />
+        ) : null}
+      </View>
+      <Segmented
+        value={tab}
+        onChange={setTab}
+        segments={[
+          { key: 'places', label: `Lugares · ${places.length}`, icon: 'bookmark' },
+          { key: 'lists', label: `Listas · ${listCount}`, icon: 'listRanked' },
+        ]}
+      />
+    </View>
+  );
+
   return (
     <View style={styles.screen}>
-      <View style={[styles.head, { paddingTop: insets.top + 16 }]}>
-        <View style={styles.titleRow}>
-          <Text style={styles.title} accessibilityRole="header">
-            Salvos
-          </Text>
-          {!empty ? (
-            <RoundButton icon="search" accessibilityLabel="Buscar" onPress={() => router.push('/search')} />
-          ) : null}
-        </View>
-        <Segmented
-          value={tab}
-          onChange={setTab}
-          segments={[
-            { key: 'places', label: `Lugares · ${places.length}`, icon: 'bookmark' },
-            { key: 'lists', label: `Listas · ${listCount}`, icon: 'listRanked' },
-          ]}
-        />
-      </View>
 
       {empty ? (
+        <>
+        {head}
         <View style={styles.emptyWrap}>
           {tab === 'places' ? (
             <EmptyState
@@ -131,12 +137,14 @@ export default function SavedScreen() {
             />
           )}
         </View>
+        </>
       ) : (
         <ScrollView
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{ paddingBottom: tabBarClearance(insets.bottom) }}
           refreshControl={refresh.control}
         >
+          {head}
           {tab === 'places' ? (
             <>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
@@ -145,18 +153,6 @@ export default function SavedScreen() {
                 ))}
               </ScrollView>
               <View style={styles.pad}>
-                <Pressable
-                  onPress={() => router.navigate({ pathname: '/(tabs)/explore', params: { view: 'map', saved: '1' } })}
-                  accessibilityRole="button"
-                >
-                  <Glass variant="light" radius={20} style={styles.mapRow}>
-                    <View style={styles.mapIcon}>
-                      <Icon name="pin" size={20} color={colors.brand} />
-                    </View>
-                    <Text style={styles.mapText}>Ver salvos no mapa</Text>
-                    <Icon name="chevronRight" size={18} color={colors.inkMuted} />
-                  </Glass>
-                </Pressable>
                 {shown.length === 0 ? (
                   <Text style={styles.none}>Nenhum lugar com esse filtro.</Text>
                 ) : (
@@ -176,7 +172,12 @@ export default function SavedScreen() {
             </>
           ) : (
             <View style={[styles.pad, styles.lists]}>
-              {myLists.length > 0 ? <Text style={styles.group}>Minhas listas</Text> : null}
+              {myLists.length > 0 ? (
+                <View style={styles.groupRow}>
+                  <Text style={[styles.group, styles.groupInRow]}>Minhas listas</Text>
+                  <TextLink label="Ver todas ›" onPress={() => router.push('/my-lists' as Href)} />
+                </View>
+              ) : null}
               {myLists.map((l) => (
                 <ListRow
                   key={l.id}
@@ -234,7 +235,7 @@ function ListRow({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = styled(() => ({
   screen: { flex: 1, backgroundColor: colors.cream },
   flex1: { flex: 1 },
   pressed: { opacity: 0.75 },
@@ -244,16 +245,15 @@ const styles = StyleSheet.create({
   emptyWrap: { flex: 1, justifyContent: 'center', paddingBottom: 110 },
   chips: { paddingHorizontal: space.screenX, gap: 8, paddingBottom: 16 },
   pad: { paddingHorizontal: space.screenX },
-  mapRow: { height: 56, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 18 },
-  mapIcon: { width: 34, height: 34, borderRadius: 10, backgroundColor: colors.brandWash, alignItems: 'center', justifyContent: 'center' },
-  mapText: { flex: 1, fontFamily: fonts.bodySemi, fontSize: 15, color: colors.ink },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, rowGap: 20 },
   none: { padding: 24, textAlign: 'center', fontFamily: fonts.body, fontSize: 14, color: colors.inkMuted },
   lists: { gap: 4 },
   group: { fontFamily: fonts.bodySemi, fontSize: 12, letterSpacing: 0.96, textTransform: 'uppercase', color: colors.inkMuted, marginBottom: 6 },
   groupGap: { marginTop: 18 },
+  groupRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 },
+  groupInRow: { marginBottom: 0 },
   listRow: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 10 },
   listTitle: { fontFamily: fonts.heading, fontSize: 17, lineHeight: 22, color: colors.ink },
   listMeta: { marginTop: 3, fontFamily: fonts.body, fontSize: 12, color: colors.inkMuted },
   create: { marginTop: 20 },
-});
+}));

@@ -9,6 +9,7 @@ import React from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import { colors } from '@/theme';
+import { styled } from '@/design-system';
 
 export function InstagramLogo({ size = 22, color = colors.brand }: { size?: number; color?: string }) {
   return (
@@ -75,7 +76,7 @@ export function SocialLinks({ instagram, tiktok }: { instagram?: string | null; 
   );
 }
 
-const styles = StyleSheet.create({
+const styles = styled(() => ({
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12, marginTop: 4 },
   btn: {
     width: 40,
@@ -86,4 +87,4 @@ const styles = StyleSheet.create({
     backgroundColor: colors.brandTint,
   },
   pressed: { opacity: 0.7 },
-});
+}));

@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Criar lista · Dark</title>
+<script src="./support.js"></script>
+</head>
+<body style="background:#16080c">
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&amp;family=Inter:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#E9A3B1}a:hover{color:#F1B8C3}
+.lbl{margin:0;font-size:12px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#B79AA0}
+.glass,.glass-light,.glass-dark{position:relative;isolation:isolate}
+.glass{background:linear-gradient(150deg,rgba(255,255,255,0.30),rgba(255,255,255,0.08) 58%,rgba(255,255,255,0.16));-webkit-backdrop-filter:blur(24px) saturate(190%);backdrop-filter:blur(24px) saturate(190%);border:1px solid rgba(255,255,255,0.48);box-shadow:inset 0 1px 0 rgba(255,255,255,0.75),inset 0 -1px 1px rgba(255,255,255,0.22),0 10px 30px rgba(0,0,0,0.396)}
+.glass-light{background:linear-gradient(160deg,rgba(62,30,38,0.80),rgba(38,18,24,0.64));-webkit-backdrop-filter:blur(26px) saturate(170%);backdrop-filter:blur(26px) saturate(170%);border:1px solid rgba(255,255,255,0.14);box-shadow:inset 0 1px 0 rgba(255,255,255,0.16),inset 0 -1px 0 rgba(0,0,0,0.25),0 12px 32px rgba(0,0,0,0.45),0 2px 6px rgba(0,0,0,0.3)}
+.glass-dark{background:linear-gradient(160deg,rgba(42,10,18,0.58),rgba(42,10,18,0.36));-webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%);border:1px solid rgba(255,255,255,0.24);box-shadow:inset 0 1px 0 rgba(255,255,255,0.32),0 10px 30px rgba(20,4,8,0.3)}
+.glass::before,.glass-light::before,.glass-dark::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;background:radial-gradient(130% 90% at 18% 0%,rgba(255,255,255,0.22),rgba(255,255,255,0) 52%)}
+.glass-tint{background:linear-gradient(165deg,#8A2A41,#6A1A2E 72%);box-shadow:inset 0 1px 0 rgba(255,255,255,0.32),inset 0 -2px 4px rgba(0,0,0,0.25),0 8px 20px rgba(0,0,0,0.45);color:#FBF8F5}
+.ph-w::placeholder{color:rgba(255,255,255,0.82)}
+</style>
+</helmet>
+<div style="width: 390px; height: 1500px; position: relative; overflow: hidden; background: #16080C; font-family: Inter, system-ui, sans-serif; color: #F7ECE8">
+<div style="position: absolute; left: 0; top: 0; width: 390px; height: 270px; overflow: hidden"><svg aria-hidden="true" viewBox="0 0 200 150" preserveAspectRatio="xMidYMid slice" style="position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block"><defs><linearGradient id="cvg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7a2236"></stop><stop offset="1" stop-color="#4a0d1b"></stop></linearGradient><mask id="cvm" maskUnits="userSpaceOnUse" x="0" y="0" width="200" height="150"><rect width="200" height="150" fill="#fff"></rect><circle cx="173.6" cy="43.9" r="9.3" fill="#000"></circle><circle cx="165.4" cy="30.6" r="9.3" fill="#000"></circle><circle cx="152.1" cy="22.4" r="9.3" fill="#000"></circle></mask></defs><rect width="200" height="150" fill="url(#cvg)"></rect><circle cx="192" cy="142" r="84" fill="#fff" fill-opacity="0.05"></circle><circle cx="192" cy="142" r="54" fill="#fff" fill-opacity="0.06"></circle><circle cx="8" cy="-4" r="48" fill="#fff" fill-opacity="0.04"></circle><circle cx="140" cy="56" r="30" mask="url(#cvm)" fill="none" stroke="#FBF8F5" stroke-opacity="0.3" stroke-width="7.1"></circle><circle cx="140" cy="56" r="9" fill="#E3A33B" fill-opacity="0.45"></circle></svg></div>
+<div style="position: absolute; left: 16px; right: 16px; top: 16px; display: flex; justify-content: space-between; align-items: center">
+<a href="Home-Dark.dc.html" aria-label="Fechar" class="glass" style="width: 44px; height: 44px; flex-shrink: 0; box-sizing: border-box; border-radius: 50%; display: flex; align-items: center; justify-content: center; text-decoration: none"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></a>
+<span class="glass" style="height: 36px; box-sizing: border-box; padding: 0 14px; border-radius: 99px; display: flex; align-items: center; font-size: 14px; font-weight: 600; color: #FFFFFF">Nova lista</span>
+<button type="button" aria-label="Trocar capa" class="glass" style="width: 44px; height: 44px; box-sizing: border-box; border-radius: 50%; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"></path><circle cx="12" cy="13" r="3.5"></circle></svg></button>
+</div>
+<span class="glass" style="position: absolute; left: 16px; top: 128px; height: 28px; box-sizing: border-box; padding: 0 10px; border-radius: 99px; display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; color: #FFFFFF"><svg aria-hidden="true" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"></path></svg>Capa padrão do noma</span>
+<label class="glass" style="position: absolute; left: 16px; right: 16px; top: 166px; height: 64px; box-sizing: border-box; border-radius: 22px; padding: 0 18px; display: flex; align-items: center; gap: 10px">
+<span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Nome da lista</span>
+<input class="ph-w" type="text" placeholder="Nome da lista" style="flex: 1; min-width: 0; border: 0; background: transparent; padding: 0; font-family: Fraunces, Georgia, serif; font-size: 22px; font-weight: 600; color: #FFFFFF; outline: none">
+<svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#FFFFFF" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"></path><path d="M13.5 6.5l4 4"></path></svg>
+</label>
+
+<div style="position: absolute; left: 0; right: 0; top: 250px; bottom: 0; border-radius: 30px 30px 0 0; background: #16080C; padding: 28px 20px 0; display: flex; flex-direction: column; gap: 26px">
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<label for="cl-desc" class="lbl">Descrição</label>
+<div class="glass-light" style="border-radius: 22px; padding: 14px 16px">
+<textarea id="cl-desc" rows="2" placeholder="Para quem é essa lista? Conte o clima dos lugares." style="width: 100%; box-sizing: border-box; border: 0; background: transparent; padding: 0; resize: none; font-family: Inter, system-ui, sans-serif; font-size: 15px; line-height: 1.5; color: #F7ECE8; outline: none"></textarea>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<p class="lbl">Tipo de lista</p>
+<div class="glass-light" role="radiogroup" aria-label="Tipo de lista" style="height: 52px; box-sizing: border-box; border-radius: 99px; padding: 4px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr))">
+<button type="button" role="radio" aria-checked="{{ ranked }}" onClick="{{ setRanked }}" style="border: 0; border-radius: 99px; background: {{ rankedBg }}; box-shadow: {{ rankedSh }}; color: {{ rankedFg }}; font-family: inherit; font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 6px"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 6h10M10 12h10M10 18h10M4 5v3M3.5 13.5h2l-2 2.5h2M3.5 18h2"></path></svg>Ranqueada</button>
+<button type="button" role="radio" aria-checked="{{ unranked }}" onClick="{{ setUnranked }}" style="border: 0; border-radius: 99px; background: {{ unrankedBg }}; box-shadow: {{ unrankedSh }}; color: {{ unrankedFg }}; font-family: inherit; font-size: 14px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 6px"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="7" height="7" rx="2"></rect><rect x="13" y="4" width="7" height="7" rx="2"></rect><rect x="4" y="13" width="7" height="7" rx="2"></rect><rect x="13" y="13" width="7" height="7" rx="2"></rect></svg>Sem ordem</button>
+</div>
+<p style="margin: 0; font-size: 13px; line-height: 1.45; color: #D9C3C7">{{ tipoHint }}</p>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between; align-items: baseline"><p class="lbl">Lugares · 4</p><span style="font-size: 12px; color: #B79AA0">{{ listHint }}</span></div>
+<div class="glass-light" style="border-radius: 24px; padding: 0 14px; display: flex; flex-direction: column">
+<div style="padding: 14px 0; border-bottom: 1px solid #472B31; display: flex; align-items: flex-start; gap: 12px">
+<sc-if value="{{ ranked }}" hint-placeholder-val="{{ true }}"><span style="width: 22px; flex-shrink: 0; padding-top: 18px; font-family: Fraunces, Georgia, serif; font-size: 20px; font-weight: 600; color: #E9A3B1; text-align: center">1</span></sc-if>
+<sc-if value="{{ unranked }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="width: 22px; flex-shrink: 0; padding-top: 26px; display: flex; justify-content: center"><span style="width: 7px; height: 7px; border-radius: 50%; background: #C9AFA8"></span></span></sc-if>
+<div data-picture-slot style="width: 60px; height: 60px; flex-shrink: 0; border-radius: 16px; background: #442A2F; font-size: 10px; color: #B79AA0; display: flex; align-items: center; justify-content: center">Foto</div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+<span style="font-size: 15px; font-weight: 600">[Nome do lugar]</span>
+<span style="font-size: 12px; color: #B79AA0">[Cozinha] · [Bairro]</span>
+<label style="margin-top: 4px"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Dica para o lugar 1</span><input type="text" placeholder="+ Adicionar uma dica" style="width: 100%; border: 0; background: transparent; padding: 0; font-family: Fraunces, Georgia, serif; font-style: italic; font-size: 14px; color: #D9C3C7; outline: none"></label>
+</div>
+<sc-if value="{{ ranked }}" hint-placeholder-val="{{ true }}"><button type="button" aria-label="Arrastar para reordenar" style="width: 36px; height: 44px; margin-top: 8px; border: 0; background: transparent; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="#8F747A"><circle cx="9" cy="6" r="1.6"></circle><circle cx="15" cy="6" r="1.6"></circle><circle cx="9" cy="12" r="1.6"></circle><circle cx="15" cy="12" r="1.6"></circle><circle cx="9" cy="18" r="1.6"></circle><circle cx="15" cy="18" r="1.6"></circle></svg></button></sc-if>
+<sc-if value="{{ unranked }}" hint-placeholder-val="{{ false }}"><button type="button" aria-label="Remover lugar" style="width: 36px; height: 44px; margin-top: 8px; border: 0; background: transparent; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#8F747A" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></sc-if>
+</div>
+<div style="padding: 14px 0; border-bottom: 1px solid #472B31; display: flex; align-items: flex-start; gap: 12px">
+<sc-if value="{{ ranked }}" hint-placeholder-val="{{ true }}"><span style="width: 22px; flex-shrink: 0; padding-top: 18px; font-family: Fraunces, Georgia, serif; font-size: 20px; font-weight: 600; color: #E9A3B1; text-align: center">2</span></sc-if>
+<sc-if value="{{ unranked }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="width: 22px; flex-shrink: 0; padding-top: 26px; display: flex; justify-content: center"><span style="width: 7px; height: 7px; border-radius: 50%; background: #C9AFA8"></span></span></sc-if>
+<div data-picture-slot style="width: 60px; height: 60px; flex-shrink: 0; border-radius: 16px; background: #4C2E35; font-size: 10px; color: #B79AA0; display: flex; align-items: center; justify-content: center">Foto</div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+<span style="font-size: 15px; font-weight: 600">[Nome do lugar]</span>
+<span style="font-size: 12px; color: #B79AA0">[Cozinha] · [Bairro]</span>
+<label style="margin-top: 4px"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Dica para o lugar 2</span><input type="text" placeholder="+ Adicionar uma dica" style="width: 100%; border: 0; background: transparent; padding: 0; font-family: Fraunces, Georgia, serif; font-style: italic; font-size: 14px; color: #D9C3C7; outline: none"></label>
+</div>
+<sc-if value="{{ ranked }}" hint-placeholder-val="{{ true }}"><button type="button" aria-label="Arrastar para reordenar" style="width: 36px; height: 44px; margin-top: 8px; border: 0; background: transparent; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="#8F747A"><circle cx="9" cy="6" r="1.6"></circle><circle cx="15" cy="6" r="1.6"></circle><circle cx="9" cy="12" r="1.6"></circle><circle cx="15" cy="12" r="1.6"></circle><circle cx="9" cy="18" r="1.6"></circle><circle cx="15" cy="18" r="1.6"></circle></svg></button></sc-if>
+<sc-if value="{{ unranked }}" hint-placeholder-val="{{ false }}"><button type="button" aria-label="Remover lugar" style="width: 36px; height: 44px; margin-top: 8px; border: 0; background: transparent; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#8F747A" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></sc-if>
+</div>
+<div style="padding: 14px 0; border-bottom: 1px solid #472B31; display: flex; align-items: flex-start; gap: 12px">
+<sc-if value="{{ ranked }}" hint-placeholder-val="{{ true }}"><span style="width: 22px; flex-shrink: 0; padding-top: 18px; font-family: Fraunces, Georgia, serif; font-size: 20px; font-weight: 600; color: #E9A3B1; text-align: center">3</span></sc-if>
+<sc-if value="{{ unranked }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="width: 22px; flex-shrink: 0; padding-top: 26px; display: flex; justify-content: center"><span style="width: 7px; height: 7px; border-radius: 50%; background: #C9AFA8"></span></span></sc-if>
+<div data-picture-slot style="width: 60px; height: 60px; flex-shrink: 0; border-radius: 16px; background: #523239; font-size: 10px; color: #B79AA0; display: flex; align-items: center; justify-content: center">Foto</div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+<span style="font-size: 15px; font-weight: 600">[Nome do lugar]</span>
+<span style="font-size: 12px; color: #B79AA0">[Cozinha] · [Bairro]</span>
+<label style="margin-top: 4px"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Dica para o lugar 3</span><input type="text" placeholder="+ Adicionar uma dica" style="width: 100%; border: 0; background: transparent; padding: 0; font-family: Fraunces, Georgia, serif; font-style: italic; font-size: 14px; color: #D9C3C7; outline: none"></label>
+</div>
+<sc-if value="{{ ranked }}" hint-placeholder-val="{{ true }}"><button type="button" aria-label="Arrastar para reordenar" style="width: 36px; height: 44px; margin-top: 8px; border: 0; background: transparent; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="#8F747A"><circle cx="9" cy="6" r="1.6"></circle><circle cx="15" cy="6" r="1.6"></circle><circle cx="9" cy="12" r="1.6"></circle><circle cx="15" cy="12" r="1.6"></circle><circle cx="9" cy="18" r="1.6"></circle><circle cx="15" cy="18" r="1.6"></circle></svg></button></sc-if>
+<sc-if value="{{ unranked }}" hint-placeholder-val="{{ false }}"><button type="button" aria-label="Remover lugar" style="width: 36px; height: 44px; margin-top: 8px; border: 0; background: transparent; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#8F747A" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></sc-if>
+</div>
+<div style="padding: 14px 0; display: flex; align-items: flex-start; gap: 12px">
+<sc-if value="{{ ranked }}" hint-placeholder-val="{{ true }}"><span style="width: 22px; flex-shrink: 0; padding-top: 18px; font-family: Fraunces, Georgia, serif; font-size: 20px; font-weight: 600; color: #E9A3B1; text-align: center">4</span></sc-if>
+<sc-if value="{{ unranked }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="width: 22px; flex-shrink: 0; padding-top: 26px; display: flex; justify-content: center"><span style="width: 7px; height: 7px; border-radius: 50%; background: #C9AFA8"></span></span></sc-if>
+<div data-picture-slot style="width: 60px; height: 60px; flex-shrink: 0; border-radius: 16px; background: #442A2F; font-size: 10px; color: #B79AA0; display: flex; align-items: center; justify-content: center">Foto</div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
+<span style="font-size: 15px; font-weight: 600">[Nome do lugar]</span>
+<span style="font-size: 12px; color: #B79AA0">[Cozinha] · [Bairro]</span>
+<label style="margin-top: 4px"><span style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Dica para o lugar 4</span><input type="text" placeholder="+ Adicionar uma dica" style="width: 100%; border: 0; background: transparent; padding: 0; font-family: Fraunces, Georgia, serif; font-style: italic; font-size: 14px; color: #D9C3C7; outline: none"></label>
+</div>
+<sc-if value="{{ ranked }}" hint-placeholder-val="{{ true }}"><button type="button" aria-label="Arrastar para reordenar" style="width: 36px; height: 44px; margin-top: 8px; border: 0; background: transparent; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="#8F747A"><circle cx="9" cy="6" r="1.6"></circle><circle cx="15" cy="6" r="1.6"></circle><circle cx="9" cy="12" r="1.6"></circle><circle cx="15" cy="12" r="1.6"></circle><circle cx="9" cy="18" r="1.6"></circle><circle cx="15" cy="18" r="1.6"></circle></svg></button></sc-if>
+<sc-if value="{{ unranked }}" hint-placeholder-val="{{ false }}"><button type="button" aria-label="Remover lugar" style="width: 36px; height: 44px; margin-top: 8px; border: 0; background: transparent; display: flex; align-items: center; justify-content: center"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#8F747A" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></sc-if>
+</div>
+</div>
+<a href="Lista-Adicionar-Lugar-Dark.dc.html" style="height: 52px; box-sizing: border-box; border-radius: 18px; border: 1.5px dashed #C9AFA8; background: rgba(255,255,255,0.4); text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 15px; font-weight: 600; color: #E9A3B1"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#E9A3B1" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>Adicionar lugar</a>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<p class="lbl">Quem pode ver e editar</p>
+<div class="glass-light" style="border-radius: 24px; padding: 2px 18px; display: flex; flex-direction: column">
+<div style="padding: 14px 0; display: flex; align-items: center; gap: 12px">
+<div style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600">Lista pública</span><span style="font-size: 12px; line-height: 1.4; color: #B79AA0">Aparece no seu perfil e pode ser salva por outras pessoas.</span></div>
+<button type="button" role="switch" aria-checked="true" aria-label="Lista pública" style="width: 52px; height: 32px; flex-shrink: 0; border: 1px solid rgba(255,255,255,0.5); border-radius: 99px; background: rgba(233,163,177,0.38); box-shadow: inset 0 1px 2px rgba(0,0,0,0.12); position: relative"><span style="position: absolute; top: 2px; right: 2px; width: 26px; height: 26px; border-radius: 50%; background: rgba(66,34,42,0.92); border: 1px solid rgba(255,255,255,0.14); box-shadow: inset 0 1px 0 #fff, 0 3px 8px rgba(0,0,0,0.45)"></span></button>
+</div>
+<div style="height: 1px; background: #3A2328"></div>
+<div style="padding: 14px 0; display: flex; align-items: center; gap: 12px">
+<div style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600">Lista colaborativa</span><span style="font-size: 12px; line-height: 1.4; color: #B79AA0">Amigos que você convidar também podem adicionar lugares.</span></div>
+<button type="button" role="switch" aria-checked="false" aria-label="Lista colaborativa" style="width: 52px; height: 32px; flex-shrink: 0; border: 1px solid rgba(255,255,255,0.5); border-radius: 99px; background: rgba(120,90,90,0.18); box-shadow: inset 0 1px 2px rgba(0,0,0,0.12); position: relative"><span style="position: absolute; top: 2px; left: 2px; width: 26px; height: 26px; border-radius: 50%; background: rgba(66,34,42,0.92); border: 1px solid rgba(255,255,255,0.14); box-shadow: inset 0 1px 0 #fff, 0 3px 8px rgba(0,0,0,0.45)"></span></button>
+</div>
+</div>
+</div>
+
+</div>
+<div aria-hidden="true" style="position: absolute; left: 0; right: 0; bottom: 0; height: 120px; background: linear-gradient(rgba(22,8,12,0), rgba(22,8,12,0.72))"></div>
+<div class="glass-light" style="position: absolute; left: 16px; right: 16px; bottom: 24px; height: 64px; box-sizing: border-box; border-radius: 99px; padding: 6px; display: flex">
+<a href="Lista-Detalhe-Dark.dc.html" class="glass-tint" style="flex: 1; height: 52px; border-radius: 99px; color: #FBF8F5; text-decoration: none; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 600">Criar lista</a>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1500}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { ranked: true };
+  }
+  renderVals() {
+    const r = this.state.ranked;
+    return {
+      ranked: r,
+      unranked: !r,
+      setRanked: () => this.setState({ ranked: true }),
+      setUnranked: () => this.setState({ ranked: false }),
+      rankedBg: r ? 'linear-gradient(165deg,#82263D,#6A1A2E 72%)' : 'transparent',
+      rankedFg: r ? '#FBF8F5' : '#D9C3C7',
+      unrankedBg: r ? 'transparent' : 'linear-gradient(165deg,#82263D,#6A1A2E 72%)',
+      unrankedFg: r ? '#D9C3C7' : '#FBF8F5',
+      rankedSh: r ? 'inset 0 1px 0 rgba(255,255,255,0.35), 0 4px 12px rgba(0,0,0,0.4)' : 'none',
+      unrankedSh: r ? 'none' : 'inset 0 1px 0 rgba(255,255,255,0.35), 0 4px 12px rgba(0,0,0,0.4)',
+      tipoHint: r ? 'Os lugares aparecem numerados, do 1º ao último. Segure e arraste para mudar a ordem.' : 'Os lugares aparecem como uma coleção, sem ordem de preferência.',
+      listHint: r ? 'Arraste para ordenar' : 'Toque no x para remover'
+    };
+  }
+}
+</script>
+</body>
+</html>

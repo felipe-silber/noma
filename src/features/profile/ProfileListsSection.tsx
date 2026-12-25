@@ -13,8 +13,10 @@ import { ProfileEmptyCard } from './ProfileEmptyCard';
 export function ProfileListsSection({
   count,
   isOwner,
+  userId,
   children,
 }: {
+  userId: string;
   count: number;
   isOwner: boolean;
   children?: React.ReactNode;
@@ -24,8 +26,10 @@ export function ProfileListsSection({
     <View style={styles.wrap}>
       <SectionHeader
         title="Listas"
-        action={count > 0 && isOwner ? 'Ver tudo ›' : null}
-        onAction={() => router.navigate({ pathname: '/(tabs)/saved', params: { tab: 'lists' } })}
+        action={count > 0 ? 'Ver tudo ›' : null}
+        onAction={() =>
+          isOwner ? router.push('/my-lists' as Href) : router.push({ pathname: '/user/[id]/lists', params: { id: userId } })
+        }
         style={styles.pad}
       />
       {count === 0 ? (

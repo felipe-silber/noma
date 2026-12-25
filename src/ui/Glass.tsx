@@ -25,7 +25,8 @@ import {
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import { requireOptionalNativeModule } from 'expo';
-import { glass, shadow, type GlassVariant } from '@/theme';
+import { getActiveColorScheme, glass, shadow, type GlassVariant } from '@/theme';
+import { styled } from '@/design-system';
 
 type NativeGlass = typeof import('expo-glass-effect');
 
@@ -52,6 +53,13 @@ const ANDROID_GRADIENT: Record<'light' | 'clear' | 'frost' | 'dark', readonly [s
   light: ['rgba(255,255,255,0.96)', 'rgba(255,255,255,0.88)'],
   clear: ['rgba(255,255,255,0.40)', 'rgba(255,255,255,0.24)', 'rgba(255,255,255,0.30)'],
   dark: ['rgba(42,10,18,0.78)', 'rgba(42,10,18,0.62)'],
+};
+
+/** Android no escuro: `light` e `frost` viram bordô-escuro mais denso. */
+const ANDROID_GRADIENT_DARK: Partial<typeof ANDROID_GRADIENT> = {
+  frost: ['rgba(58,28,36,0.92)', 'rgba(34,16,22,0.88)'],
+  light: ['rgba(62,30,38,0.66)', 'rgba(38,18,24,0.54)'],
+  clear: ['rgba(255,255,255,0.14)', 'rgba(255,255,255,0.06)', 'rgba(255,255,255,0.10)'],
 };
 
 export interface GlassProps extends ViewProps {
@@ -90,6 +98,7 @@ export function Glass({
     borderRadius: radius,
   };
 
+  const isDark = getActiveColorScheme() === 'dark';
   const recipe = glass[variant];
   const shadowStyle = shadowed ? shadow(recipe.shadow, variant === 'light' ? 6 : 8) : null;
   const fill: ViewStyle = { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: radius };
@@ -122,19 +131,19 @@ export function Glass({
         {useNative && NativeView ? (
           <NativeView
             glassEffectStyle={variant === 'light' ? 'regular' : 'clear'}
-            colorScheme="light"
+            colorScheme={isDark ? 'dark' : 'light'}
             tintColor={
               variant === 'light'
-                ? 'rgba(255,255,255,0.72)'
+                ? isDark ? 'rgba(62,30,38,0.28)' : 'rgba(255,255,255,0.72)'
                 : variant === 'frost'
-                  ? 'rgba(255,255,255,0.45)'
+                  ? isDark ? 'rgba(58,28,36,0.6)' : 'rgba(255,255,255,0.45)'
                   : 'rgba(42,10,18,0.34)'
             }
             style={fill}
           />
         ) : (
           <>
-            {variant === 'clear' ? <View style={[fill, { backgroundColor: glass.clear.backing }]} /> : null}
+            {variant === 'clear' ? <View style={[fill, { backgroundColor: isDark ? 'rgba(0,0,0,0.16)' : glass.clear.backing }]} /> : null}
             {!ANDROID || Number(Platform.Version) >= 31 ? (
               <BlurView
                 intensity={r.blur * (ANDROID ? 1.2 : 2.4)}
@@ -144,7 +153,7 @@ export function Glass({
               />
             ) : null}
             <LinearGradient
-              colors={ANDROID ? ANDROID_GRADIENT[variant] : (r.gradient as unknown as [string, string, ...string[]])}
+              colors={ANDROID ? ((isDark && ANDROID_GRADIENT_DARK[variant as 'light']) || ANDROID_GRADIENT[variant as 'light']) : (r.gradient as unknown as [string, string, ...string[]])}
               locations={variant === 'clear' ? [0, 0.58, 1] : undefined}
               start={{ x: 0.25, y: 0 }}
               end={{ x: 0.75, y: 1 }}
@@ -161,14 +170,14 @@ export function Glass({
           </>
         )}
         <View pointerEvents="none" style={[fill, styles.border, { borderColor: r.border }]} />
-        <View pointerEvents="none" style={[fill, styles.innerTop]} />
+        <View pointerEvents="none" style={[fill, styles.innerTop, isDark && { borderTopColor: 'rgba(255,255,255,0.16)' }]} />
         {children}
       </View>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = styled(() => ({
   clip: { overflow: 'hidden' },
   full: { flexGrow: 1 },
   border: { borderWidth: 1 },
@@ -176,4 +185,4 @@ const styles = StyleSheet.create({
     borderTopWidth: StyleSheet.hairlineWidth * 2,
     borderTopColor: 'rgba(255,255,255,0.75)',
   },
-});
+}));

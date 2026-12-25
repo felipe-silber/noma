@@ -13,6 +13,7 @@ import { ProfileView } from '@/features/profile/ProfileView';
 import { useApp } from '@/store/AppContext';
 import { colors } from '@/theme';
 import { EmptyState } from '@/ui';
+import { styled } from '@/design-system';
 
 function profileHint(error: string | null): string {
   if (error && /token|401|unauthorized/i.test(error)) return 'Sua sessão expirou. Saia e entre de novo para continuar.';
@@ -41,7 +42,7 @@ export default function ProfileScreen() {
       await refreshProfile();
       await fav.reload();
     },
-    tintColor: colors.cream,
+    tintColor: colors.onFill,
   });
   const myLists = useMemo(() => lists.filter((l) => l.userId === user.id), [lists, user.id]);
 
@@ -82,7 +83,7 @@ export default function ProfileScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = styled(() => ({
   screen: { flex: 1, backgroundColor: colors.cream },
   center: { justifyContent: 'center' },
-});
+}));

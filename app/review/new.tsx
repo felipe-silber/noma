@@ -38,6 +38,7 @@ import {
   StarInput,
   formatScore,
 } from '@/ui';
+import { styled } from '@/design-system';
 
 const TIKTOK_URL = /^https:\/\/([a-z0-9-]+\.)?(tiktok\.com|vm\.tiktok\.com|instagram\.com)\//i;
 const MAX_TEXT = 1000;
@@ -458,7 +459,7 @@ export default function NewReviewScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = styled(() => ({
   screen: { flex: 1, backgroundColor: colors.cream },
   flex1: { flex: 1 },
   pressed: { opacity: 0.75 },
@@ -527,7 +528,7 @@ const styles = StyleSheet.create({
   photoAdd: {
     flex: 1,
     borderRadius: radius.card,
-    backgroundColor: colors.white,
+    backgroundColor: colors.surface,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
@@ -546,4 +547,4 @@ const styles = StyleSheet.create({
   bar: { position: 'absolute', left: 16, right: 16, height: 64, padding: 6, justifyContent: 'center' },
   dateSheet: { padding: 20, gap: 16 },
   dateTitle: { fontFamily: fonts.heading, fontSize: 22, color: colors.ink },
-});
+}));

@@ -62,4 +62,11 @@ export const elevationLight = {
 } as const;
 
 
+/** Sombras do tema escuro: preto, mais densas — a borda é que separa o card. */
+export const elevationDark = {
+  none: {} as ViewStyle,
+  card: shadow({ ...CARD_LIGHT, opacity: 0.3 }, '#000000'),
+  floating: shadow({ ...FLOATING, opacity: 0.5 }, '#000000'),
+} as const;
+
 export type ElevationToken = keyof typeof elevationLight;

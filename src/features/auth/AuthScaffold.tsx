@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, fonts } from '@/theme';
 import { CornerMark, RoundButton } from '@/ui';
 import { useKeyboardInset } from '@/utils/useKeyboardInset';
+import { styled } from '@/design-system';
 
 /**
  * Moldura das telas de Acesso em fundo creme: "o" mordido claro no canto,
@@ -99,14 +100,14 @@ export function LegalNote({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = styled(() => ({
   screen: { flex: 1, backgroundColor: colors.cream, overflow: 'hidden' },
   flex1: { flex: 1 },
   scroll: { flexGrow: 1, paddingHorizontal: 24 },
   top: { flexDirection: 'row', alignItems: 'center', gap: 16 },
   progress: { flex: 1, flexDirection: 'row', gap: 6 },
   bar: { flex: 1, height: 4, borderRadius: 2, backgroundColor: colors.lineSoft },
-  barOn: { backgroundColor: colors.brand },
+  barOn: { backgroundColor: colors.fill },
   head: { marginTop: 32, gap: 10 },
   step: {
     fontFamily: fonts.bodySemi,
@@ -123,4 +124,4 @@ const styles = StyleSheet.create({
   switchLink: { fontFamily: fonts.bodySemi, color: colors.brand, textDecorationLine: 'underline' },
   legal: { textAlign: 'center', fontFamily: fonts.body, fontSize: 12, lineHeight: 18, color: colors.inkMuted },
   legalLink: { color: colors.brand, textDecorationLine: 'underline' },
-});
+}));

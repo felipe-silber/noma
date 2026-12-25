@@ -11,6 +11,7 @@ import { markWelcomePending } from '@/store/welcome';
 import { colors, fonts } from '@/theme';
 import { Field, Icon, PrimaryButton } from '@/ui';
 import { AuthScaffold, AuthSwitch, LegalNote } from '@/features/auth/AuthScaffold';
+import { styled } from '@/design-system';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const USERNAME_RE = /^[a-z0-9._]{3,30}$/;
@@ -221,7 +222,7 @@ export default function SignUpScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = styled(() => ({
   error: { fontFamily: fonts.bodyMedium, fontSize: 14, color: colors.tomato },
   rules: { gap: 10 },
   rule: { flexDirection: 'row', alignItems: 'center', gap: 10 },
@@ -237,4 +238,4 @@ const styles = StyleSheet.create({
   rulePending: { color: colors.inkMuted },
   avail: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   availText: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.success },
-});
+}));

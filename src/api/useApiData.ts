@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { USE_MOCKS } from './config';
 
 interface ApiDataState<T> {
@@ -52,6 +52,13 @@ export function useApiData<T>(
 
   const refetch = useCallback(() => setNonce((n) => n + 1), []);
 
+  // Dependências da última resposta BEM-SUCEDIDA. Se uma nova busca com as
+  // mesmas dependências falha (rede instável ao voltar para a tela, por
+  // exemplo), o dado que já está na tela é mantido em vez de ser trocado pelo
+  // placeholder — senão uma tela de detalhe vira "não encontrada" por um
+  // soluço de rede. Dependências diferentes (outro id) nunca reaproveitam.
+  const lastOkDeps = useRef<unknown[] | null>(null);
+
   useEffect(() => {
     let active = true;
     const key = [nonce, ...deps];
@@ -59,14 +66,18 @@ export function useApiData<T>(
     fetcher()
       .then((result) => {
         if (!active) return;
+        lastOkDeps.current = deps;
         setData(result);
         setUsingFallback(false);
         setError(null);
       })
       .catch((err: Error) => {
         if (!active) return;
-        setData(placeholder);
-        setUsingFallback(USE_MOCKS);
+        const sameAsLastOk = lastOkDeps.current !== null && sameKey(lastOkDeps.current, deps);
+        if (!sameAsLastOk) {
+          setData(placeholder);
+          setUsingFallback(USE_MOCKS);
+        }
         setError(err);
       })
       .finally(() => {

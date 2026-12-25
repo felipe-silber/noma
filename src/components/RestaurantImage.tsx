@@ -214,7 +214,7 @@ export function RestaurantImageFallback({
             <View style={[styles.fallbackRing, { width: ring, height: ring, borderRadius: ring / 2 }]}>
               <Icon size={icon} color={FALLBACK_INK} />
             </View>
-            {showWordmark ? <Wordmark width={Math.min(64, min * 0.22)} color={FALLBACK_INK_SOFT} /> : null}
+            {showWordmark ? <Wordmark width={Math.min(79, min * 0.27)} color={FALLBACK_INK_SOFT} /> : null}
           </View>
         </>
       ) : null}

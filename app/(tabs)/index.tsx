@@ -49,6 +49,7 @@ import {
   tabBarClearance,
   timeAgo,
 } from '@/ui';
+import { styled } from '@/design-system';
 
 type Activity =
   | { kind: 'review'; at: string; review: Review }
@@ -129,7 +130,7 @@ export default function HomeScreen() {
         <View style={styles.stack}>
           {/* Topo */}
           <View style={[styles.pad, styles.top]}>
-            <Wordmark width={86} />
+            <Wordmark width={106} />
             <View style={styles.topRight}>
               <RoundButton
                 icon="heart"
@@ -175,7 +176,7 @@ export default function HomeScreen() {
               <SectionHeader
                 title="Destaques da semana"
                 style={styles.pad}
-                onAction={() => router.push({ pathname: '/search', params: { sort: 'rating' } })}
+                onAction={() => router.push('/highlights' as Href)}
               />
               <ScrollView
                 horizontal
@@ -203,7 +204,7 @@ export default function HomeScreen() {
               <SectionHeader
                 title="Recomendados para você"
                 style={styles.pad}
-                onAction={() => router.push('/(tabs)/explore')}
+                onAction={() => router.push('/recommended' as Href)}
               />
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
                 {recommended.map(({ item, reasons }) => (
@@ -295,7 +296,7 @@ export default function HomeScreen() {
               <SectionHeader
                 title="Listas em alta"
                 style={styles.pad}
-                onAction={() => router.push({ pathname: '/search', params: { tab: 'lists' } })}
+                onAction={() => router.push('/lists-discover' as Href)}
               />
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
                 {lists.data.map((l) => (
@@ -321,7 +322,7 @@ export default function HomeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = styled(() => ({
   screen: { flex: 1, backgroundColor: colors.cream },
   stack: { gap: space.section },
   pad: { paddingHorizontal: space.screenX },
@@ -336,4 +337,4 @@ const styles = StyleSheet.create({
   section: { gap: 14 },
   sectionTight: { gap: 4 },
   row: { paddingHorizontal: space.screenX, gap: 12 },
-});
+}));

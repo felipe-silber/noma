@@ -7,6 +7,7 @@ import React, { useId } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Circle, Defs, Mask, Path, Rect } from 'react-native-svg';
 import { colors } from '@/theme';
+import { styled } from '@/design-system';
 
 export function Wordmark({ width = 86, color = colors.brand }: { width?: number; color?: string }) {
   const id = `bite-${useId().replace(/:/g, '')}`;
@@ -90,6 +91,6 @@ export function CornerMark({
   return <BiteMark size={size} color={color} style={[styles.abs, { right, top }]} />;
 }
 
-const styles = StyleSheet.create({
+const styles = styled(() => ({
   abs: { position: 'absolute' },
-});
+}));

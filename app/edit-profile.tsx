@@ -14,6 +14,7 @@ import { useToast } from '@/store/ToastContext';
 import { useKeyboardInset } from '@/utils/useKeyboardInset';
 import { colors, fonts, shadow } from '@/theme';
 import { Avatar, Chip, Glass, Icon, Label, PrimaryButton, TopBar } from '@/ui';
+import { styled } from '@/design-system';
 
 const USERNAME_RE = /^[a-z0-9._]{3,30}$/;
 const HANDLE_RE = /^[A-Za-z0-9._]{0,30}$/;
@@ -113,7 +114,7 @@ export default function EditProfileScreen() {
           <View>
             <Avatar uri={avatar} name={name} size={112} />
             <Glass variant="tint" radius={18} style={styles.camera}>
-              <Icon name="camera" size={16} color={colors.cream} />
+              <Icon name="camera" size={16} color={colors.onFill} />
             </Glass>
           </View>
           <Text style={styles.photoText}>Trocar foto</Text>
@@ -225,7 +226,7 @@ function Row({ label, children, last }: { label: string; children: React.ReactNo
   );
 }
 
-const styles = StyleSheet.create({
+const styles = styled(() => ({
   screen: { flex: 1, backgroundColor: colors.cream },
   flex1: { flex: 1 },
   scroll: { paddingHorizontal: 20, gap: 22, paddingTop: 8 },
@@ -234,7 +235,7 @@ const styles = StyleSheet.create({
   photoText: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.brand },
   card: {
     borderRadius: 24,
-    backgroundColor: colors.white,
+    backgroundColor: colors.surface,
     paddingHorizontal: 18,
     ...shadow({ color: colors.ink, opacity: 0.08, radius: 22, y: 8 }, 2),
   },
@@ -250,4 +251,4 @@ const styles = StyleSheet.create({
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   error: { fontFamily: fonts.bodyMedium, fontSize: 14, color: colors.tomato },
   bar: { position: 'absolute', left: 16, right: 16, height: 64, padding: 6, justifyContent: 'center' },
-});
+}));

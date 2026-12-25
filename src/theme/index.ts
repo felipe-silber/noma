@@ -15,9 +15,10 @@
 import type { TextStyle, ViewStyle } from 'react-native';
 import { Platform } from 'react-native';
 
-import { colors } from './colors';
+import { colors, getActiveColorScheme, setActiveColorScheme, type ColorScheme } from './colors';
 
-export { colors };
+export { colors, getActiveColorScheme, setActiveColorScheme };
+export type { ColorScheme };
 
 export const fonts = {
   heading: 'Fraunces-SemiBold',
@@ -49,7 +50,10 @@ export const text = {
     letterSpacing: 0.96,
     textTransform: 'uppercase',
     fontFamily: fonts.bodySemi,
-    color: colors.inkMuted,
+    /** Getter: a cor segue o tema ativo no momento do spread. */
+    get color() {
+      return colors.inkMuted;
+    },
   },
   caption: { fontSize: 11, fontFamily: fonts.body },
   small: { fontSize: 12, fontFamily: fonts.body, lineHeight: 16 },
@@ -91,18 +95,36 @@ export function shadow(s: ShadowSpec, androidElevation = 6): ViewStyle {
 }
 
 /** Liquid Glass — receitas (ver `docs/01-design-system.md`). */
-export const glass = {
+type Grad = readonly [string, string, ...string[]];
+interface Recipe {
+  blur: number;
+  tint: 'light' | 'dark';
+  gradient: Grad;
+  border: string;
+  shadow: ShadowSpec;
+  backing?: string;
+}
+interface GlassRecipes {
+  light: Recipe;
+  clear: Recipe & { backing: string };
+  frost: Recipe;
+  dark: Recipe;
+  tint: { gradient: Grad; highlight: string; border: string; shadow: ShadowSpec };
+  sheen: Grad;
+}
+
+const lightGlass: GlassRecipes = {
   light: {
     blur: 26,
-    tint: 'light' as const,
-    gradient: ['rgba(255,255,255,0.92)', 'rgba(255,255,255,0.72)'] as const,
+    tint: 'light',
+    gradient: ['rgba(255,255,255,0.92)', 'rgba(255,255,255,0.72)'],
     border: 'rgba(255,255,255,0.96)',
     shadow: { color: '#2a0a12', opacity: 0.12, radius: 32, y: 12 },
   },
   clear: {
     blur: 24,
-    tint: 'light' as const,
-    gradient: ['rgba(255,255,255,0.34)', 'rgba(255,255,255,0.14)', 'rgba(255,255,255,0.22)'] as const,
+    tint: 'light',
+    gradient: ['rgba(255,255,255,0.34)', 'rgba(255,255,255,0.14)', 'rgba(255,255,255,0.22)'],
     border: 'rgba(255,255,255,0.48)',
     shadow: { color: '#2a0a12', opacity: 0.22, radius: 30, y: 10 },
     /**
@@ -115,37 +137,86 @@ export const glass = {
   /** Vidro translúcido de verdade para a tab bar: deixa o conteúdo passar, ícones em tinta. */
   frost: {
     blur: 30,
-    tint: 'light' as const,
-    gradient: ['rgba(255,255,255,0.80)', 'rgba(255,255,255,0.58)'] as const,
+    tint: 'light',
+    gradient: ['rgba(255,255,255,0.80)', 'rgba(255,255,255,0.58)'],
     border: 'rgba(255,255,255,0.85)',
     shadow: { color: '#2a0a12', opacity: 0.14, radius: 32, y: 12 },
   },
   dark: {
     blur: 24,
-    tint: 'dark' as const,
-    gradient: ['rgba(42,10,18,0.68)', 'rgba(42,10,18,0.50)'] as const,
+    tint: 'dark',
+    gradient: ['rgba(42,10,18,0.68)', 'rgba(42,10,18,0.50)'],
     border: 'rgba(255,255,255,0.24)',
     shadow: { color: '#140408', opacity: 0.3, radius: 30, y: 10 },
   },
   tint: {
-    gradient: ['#7a2236', '#5d1223'] as const,
+    gradient: ['#7a2236', '#5d1223'],
     highlight: 'rgba(255,255,255,0.38)',
     border: 'rgba(255,255,255,0.18)',
     shadow: { color: '#5d1223', opacity: 0.3, radius: 20, y: 8 },
   },
   /** Brilho radial do canto superior esquerdo, comum às variantes translúcidas. */
-  sheen: ['rgba(255,255,255,0.5)', 'rgba(255,255,255,0)'] as const,
-} as const;
+  sheen: ['rgba(255,255,255,0.5)', 'rgba(255,255,255,0)'],
+};
+
+
+/**
+ * Vidro escuro: `light` e `frost` viram bordô-escuro translúcido com borda
+ * branca a 14% (`docs/01-design-system.md`). `clear`, `dark` e `tint` não mudam.
+ */
+const darkGlass: GlassRecipes = {
+  ...lightGlass,
+  light: {
+    blur: 26,
+    tint: 'dark',
+    gradient: ['rgba(62,30,38,0.42)', 'rgba(38,18,24,0.26)'],
+    border: 'rgba(255,255,255,0.14)',
+    shadow: { color: '#000000', opacity: 0.45, radius: 32, y: 12 },
+  },
+  frost: {
+    blur: 30,
+    tint: 'dark',
+    gradient: ['rgba(58,28,36,0.88)', 'rgba(34,16,22,0.82)'],
+    border: 'rgba(255,255,255,0.20)',
+    shadow: { color: '#000000', opacity: 0.45, radius: 32, y: 12 },
+  },
+  tint: {
+    ...lightGlass.tint,
+    gradient: ['#8A2A41', '#6A1A2E'],
+    shadow: { color: '#000000', opacity: 0.45, radius: 20, y: 8 },
+  },
+  sheen: ['rgba(255,255,255,0.22)', 'rgba(255,255,255,0)'],
+};
+
+/** Receitas de vidro do esquema ativo (lidas no acesso, como `colors`). */
+export const glass: GlassRecipes = new Proxy({} as GlassRecipes, {
+  get: (_t, prop: string) =>
+    ((getActiveColorScheme() === 'dark' ? darkGlass : lightGlass) as unknown as Record<string, unknown>)[prop],
+});
 
 export type GlassVariant = 'light' | 'clear' | 'frost' | 'dark' | 'tint';
 
-/** Sombras de card sólido (cards brancos sobre o creme). */
+/** Sombras de card sólido (cards brancos sobre o creme). Lidas no acesso. */
 export const elevation = {
-  card: shadow(glass.light.shadow, 4),
-  soft: shadow({ color: '#2a0a12', opacity: 0.06, radius: 14, y: 4 }, 2),
-  floating: shadow({ color: '#2a0a12', opacity: 0.16, radius: 32, y: 12 }, 10),
-  brand: shadow(glass.tint.shadow, 8),
-} as const;
+  get card() {
+    return shadow(glass.light.shadow, 4);
+  },
+  get soft() {
+    return shadow(
+      { color: getActiveColorScheme() === 'dark' ? '#000000' : '#2a0a12', opacity: getActiveColorScheme() === 'dark' ? 0.3 : 0.06, radius: 14, y: 4 },
+      2,
+    );
+  },
+  get floating() {
+    return shadow(
+      { color: getActiveColorScheme() === 'dark' ? '#000000' : '#2a0a12', opacity: getActiveColorScheme() === 'dark' ? 0.5 : 0.16, radius: 32, y: 12 },
+      10,
+    );
+  },
+  get brand() {
+    return shadow(glass.tint.shadow, 8);
+  },
+};
 
 /** Cores das conquistas e níveis (`docs/06-conquistas.md`). */
 export const tiers = {
@@ -186,6 +257,9 @@ export const categoryColors = {
   vinhos: '#3A2A3A',
   arabe: '#A9502F',
   vegetariano: '#4F5B32',
+  brasileira: '#3F6B3A',
+  asiatica: '#8C2F2F',
+  latina: '#B0702A',
 } as const;
 
 /** Brilho do ícone de categoria. */

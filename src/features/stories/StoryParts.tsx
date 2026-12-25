@@ -67,7 +67,7 @@ export function StoryFooter({ color }: { color: string }) {
   return (
     <View style={s.footer}>
       <Text style={[s.footerText, { color }]}>Avaliado no</Text>
-      <Wordmark width={220} color={color} />
+      <Wordmark width={270} color={color} />
     </View>
   );
 }

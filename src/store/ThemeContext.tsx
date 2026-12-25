@@ -1,29 +1,73 @@
-import React, { createContext, useContext, useEffect } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { Appearance, useColorScheme } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { setActiveScheme, type ColorScheme } from '@/design-system';
 
-/** Chave da antiga preferência de tema — limpa uma vez, já que não há mais escolha. */
-const LEGACY_STORAGE_KEY = 'noma:color-scheme';
+/** Preferência de aparência (`docs/04-modo-escuro.md`): `light | dark | system`. */
+export type ThemeMode = 'light' | 'dark' | 'system';
+
+const STORAGE_KEY = 'noma.theme';
 
 interface ThemeState {
-  /** Sempre `light`: o design do noma só define o tema claro. */
+  /** Esquema efetivo (já resolvido quando o modo é `system`). */
   scheme: ColorScheme;
+  /** Escolha do usuário. Padrão: `system`. */
+  mode: ThemeMode;
+  setMode: (mode: ThemeMode) => void;
+  /** `false` até a preferência salva ser lida — segure a splash para não piscar. */
   hydrated: boolean;
 }
 
-const VALUE: ThemeState = { scheme: 'light', hydrated: true };
+const ThemeContext = createContext<ThemeState | null>(null);
 
-const ThemeContext = createContext<ThemeState>(VALUE);
-
-setActiveScheme('light');
+function isMode(v: unknown): v is ThemeMode {
+  return v === 'light' || v === 'dark' || v === 'system';
+}
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
+  const [mode, setModeState] = useState<ThemeMode>('system');
+  const [hydrated, setHydrated] = useState(false);
+  const system = useColorScheme();
+
+  const scheme: ColorScheme = mode === 'system' ? (system === 'dark' ? 'dark' : 'light') : mode;
+
+  // O esquema ativo precisa estar certo ANTES de qualquer filho renderizar:
+  // os estilos do `styled()` são construídos na primeira leitura.
+  setActiveScheme(scheme);
+
   useEffect(() => {
-    AsyncStorage.removeItem(LEGACY_STORAGE_KEY).catch(() => {});
+    let mounted = true;
+    AsyncStorage.getItem(STORAGE_KEY)
+      .then((stored) => {
+        if (mounted && isMode(stored)) {
+          setModeState(stored);
+          Appearance.setColorScheme(stored === 'system' ? 'unspecified' : stored);
+        }
+      })
+      .catch(() => {})
+      .finally(() => mounted && setHydrated(true));
+    return () => {
+      mounted = false;
+    };
   }, []);
-  return <ThemeContext.Provider value={VALUE}>{children}</ThemeContext.Provider>;
+
+  const setMode = useCallback((next: ThemeMode) => {
+    setModeState(next);
+    // Alinha teclado, alertas e vidro nativo ao tema escolhido.
+    Appearance.setColorScheme(next === 'system' ? 'unspecified' : next);
+    AsyncStorage.setItem(STORAGE_KEY, next).catch(() => {});
+  }, []);
+
+  const value = useMemo<ThemeState>(
+    () => ({ scheme, mode, setMode, hydrated }),
+    [scheme, mode, setMode, hydrated],
+  );
+
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
 
 export function useTheme(): ThemeState {
-  return useContext(ThemeContext);
+  const ctx = useContext(ThemeContext);
+  if (!ctx) throw new Error('useTheme must be used within ThemeProvider');
+  return ctx;
 }

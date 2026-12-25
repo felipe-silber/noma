@@ -9,6 +9,7 @@ import Svg, { Path } from 'react-native-svg';
 import { colors, fonts } from '@/theme';
 import { MEDAL, RankPhoto } from './RankRow';
 import type { RankItem, RankTipo } from './ranking';
+import { styled } from '@/design-system';
 
 function Crown() {
   return (
@@ -57,7 +58,7 @@ export function RankPodium({ items, tipo, onPress }: { items: RankItem[]; tipo: 
   );
 }
 
-const styles = StyleSheet.create({
+const styles = styled(() => ({
   panel: { marginHorizontal: 20, paddingTop: 34, paddingBottom: 22, paddingHorizontal: 8, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 12 },
   radius: { borderRadius: 28 },
   col: { flex: 1, alignItems: 'center', gap: 6 },
@@ -79,4 +80,4 @@ const styles = StyleSheet.create({
   name: { marginTop: 16, fontFamily: fonts.bodySemi, fontSize: 13, color: colors.ink, textAlign: 'center' },
   value: { fontFamily: fonts.heading, fontSize: 15, color: colors.brand },
   valueFirst: { fontSize: 18 },
-});
+}));

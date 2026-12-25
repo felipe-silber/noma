@@ -5,9 +5,11 @@
  */
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
 import type { User } from '@/types';
 import { colors, fonts } from '@/theme';
 import { AvatarStack, Glass, Icon, type IconName } from '@/ui';
+import { styled } from '@/design-system';
 
 function Column({ icon, label, people, onPress }: { icon: IconName; label: string; people: User[]; onPress?: () => void }) {
   const n = people.length;
@@ -40,17 +42,19 @@ function Column({ icon, label, people, onPress }: { icon: IconName; label: strin
   );
 }
 
-export function FriendsCard({ went, saved }: { went: User[]; saved: User[] }) {
+export function FriendsCard({ went, saved, placeId }: { went: User[]; saved: User[]; placeId: string }) {
+  const open = (tab: 'went' | 'saved') => () =>
+    router.push({ pathname: '/place/[id]/friends', params: { id: placeId, tab } });
   return (
     <Glass variant="light" radius={24} style={styles.card}>
-      <Column icon="check" label="Já foram" people={went} />
+      <Column icon="check" label="Já foram" people={went} onPress={open('went')} />
       <View style={styles.split} />
-      <Column icon="bookmark" label="Salvaram" people={saved} />
+      <Column icon="bookmark" label="Salvaram" people={saved} onPress={open('saved')} />
     </Glass>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = styled(() => ({
   card: { flexDirection: 'row', paddingVertical: 16, paddingHorizontal: 18, gap: 16, marginTop: -8 },
   col: { flex: 1, gap: 6 },
   split: { width: 1, backgroundColor: colors.splitLine },
@@ -61,4 +65,4 @@ const styles = StyleSheet.create({
   countUnit: { fontFamily: fonts.body, fontSize: 14, color: colors.inkSoft },
   who: { fontFamily: fonts.body, fontSize: 12, color: colors.inkSoft },
   whoBold: { fontFamily: fonts.bodySemi, color: colors.ink },
-});
+}));

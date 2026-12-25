@@ -26,6 +26,7 @@ import {
 import type { AchievementCategory } from '@/types';
 import { colors, fonts, shadow, tiers as tierColors } from '@/theme';
 import { Chip, RoundButton, Sheet, TopBar, formatDate } from '@/ui';
+import { styled } from '@/design-system';
 
 type Filter = 'all' | AchievementCategory;
 
@@ -57,12 +58,12 @@ export default function AchievementsScreen() {
 
   return (
     <View style={styles.screen}>
-      <TopBar title="Conquistas" subtitle={`${earned} de ${items.length} conquistadas`} />
+      <TopBar overlay title="Conquistas" subtitle={`${earned} de ${items.length} conquistadas`} />
       {initialLoading ? (
         <ScreenLoader />
       ) : (
         <ScrollView
-          contentContainerStyle={{ paddingBottom: insets.bottom + 40 }}
+          contentContainerStyle={{ paddingTop: insets.top + 72, paddingBottom: insets.bottom + 40 }}
           showsVerticalScrollIndicator={false}
           refreshControl={refresh.control}
         >
@@ -194,7 +195,7 @@ function AchievementDetail({ item, onClose }: { item: AchievementProgress; onClo
   );
 }
 
-const styles = StyleSheet.create({
+const styles = styled(() => ({
   screen: { flex: 1, backgroundColor: colors.cream },
   pressed: { opacity: 0.85 },
   legend: { flexDirection: 'row', gap: 14, paddingHorizontal: 20, paddingTop: 8 },
@@ -208,7 +209,7 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     borderWidth: 2,
     overflow: 'hidden',
-    backgroundColor: colors.white,
+    backgroundColor: colors.surface,
     ...shadow({ color: colors.ink, opacity: 0.06, radius: 14, y: 4 }, 2),
   },
   art: { height: 130, overflow: 'hidden' },
@@ -223,7 +224,7 @@ const styles = StyleSheet.create({
   detail: { paddingHorizontal: 20, paddingTop: 4, paddingBottom: 12, gap: 14 },
   detailHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   detailTitle: { fontFamily: fonts.heading, fontSize: 26, color: colors.ink },
-  detailCard: { borderRadius: 26, borderWidth: 2, overflow: 'hidden', backgroundColor: colors.white },
+  detailCard: { borderRadius: 26, borderWidth: 2, overflow: 'hidden', backgroundColor: colors.surface },
   detailArt: { height: 200, overflow: 'hidden' },
   wideArt: { width: '100%', height: '100%' },
   unlocked: { position: 'absolute', right: 14, top: 14, fontFamily: fonts.bodyMedium, fontSize: 12, color: colors.onPhotoMuted },
@@ -235,4 +236,4 @@ const styles = StyleSheet.create({
   nextLabel: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.ink },
   nextValue: { fontFamily: fonts.body, fontSize: 13, color: colors.inkMuted },
   levels: { flexDirection: 'row', gap: 14, marginTop: 4 },
-});
+}));

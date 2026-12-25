@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { colors, fonts, shadow } from '@/theme';
 import { Icon, type IconName } from './icons';
+import { styled } from '@/design-system';
 
 export interface FieldProps extends Omit<TextInputProps, 'style'> {
   /** Rótulo acima do campo (13/600 inkSoft). */
@@ -122,7 +123,7 @@ export const Field = forwardRef<React.ComponentRef<typeof TextInput>, FieldProps
   );
 });
 
-const styles = StyleSheet.create({
+const styles = styled(() => ({
   wrap: { gap: 8 },
   label: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.inkSoft },
   caps: {
@@ -136,8 +137,8 @@ const styles = StyleSheet.create({
     height: 54,
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.95)',
-    backgroundColor: 'rgba(255,255,255,0.80)',
+    borderColor: colors.glassFillEdge,
+    backgroundColor: colors.glassFillStrong,
     paddingHorizontal: 16,
     flexDirection: 'row',
     alignItems: 'center',
@@ -167,4 +168,4 @@ const styles = StyleSheet.create({
   },
   error: { fontFamily: fonts.bodyMedium, fontSize: 13, color: colors.tomato },
   hint: { fontFamily: fonts.body, fontSize: 13, color: colors.inkMuted },
-});
+}));

@@ -10,6 +10,7 @@ import { useFavorites } from '../favoritesStore';
 import { FAVORITES_MAX, HEART_ON_PLACE_PAGE } from '../types';
 import { FavoriteRow } from '../components/FavoriteRow';
 import { HowToAdd } from '../components/HowToAdd';
+import { styled } from '@/design-system';
 
 /**
  * Canvas: Favoritos-Gerenciar (com itens) e Favoritos-Vazio (sem itens). Rota: /favorites.
@@ -106,7 +107,7 @@ export function FavoritesManageScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = styled(() => ({
   screen: { flex: 1, backgroundColor: colors.cream },
   scroll: { paddingTop: 8, paddingHorizontal: 20, gap: 20 },
   head: { gap: 6 },
@@ -122,14 +123,14 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     borderWidth: 1.5,
     borderStyle: 'dashed',
-    borderColor: '#C9AFA8',
+    borderColor: colors.dashed,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
   },
   addText: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.brand },
-  full: { height: 56, borderRadius: 20, backgroundColor: 'rgba(93,18,35,0.06)', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
+  full: { height: 56, borderRadius: 20, backgroundColor: colors.brandWash, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 16 },
   fullText: { fontFamily: fonts.body, fontSize: 13, color: colors.inkMuted, textAlign: 'center' },
   bar: { position: 'absolute', left: 16, right: 16, padding: 6 },
-});
+}));

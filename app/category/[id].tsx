@@ -21,7 +21,8 @@ import { cuisineLabel, formatDistance } from '@/utils/format';
 import { haversineKm } from '@/utils/geo';
 import { resolvePlaceHours } from '@/utils/placeHours';
 import { categoryColors, colors, fonts, space } from '@/theme';
-import { Chip, CornerMark, EmptyState, HighlightCard, RoundButton, SecondaryButton, SectionHeader, formatScore } from '@/ui';
+import { Chip, CornerMark, EmptyState, HighlightCard, RoundButton, SecondaryButton, SectionHeader, formatScore, ScoreStar } from '@/ui';
+import { styled } from '@/design-system';
 
 type Quick = 'open' | 'friends' | 'top' | 'cheap';
 const QUICK: { key: Quick; label: string; star?: boolean }[] = [
@@ -198,7 +199,7 @@ export default function CategoryScreen() {
                       </Text>
                       {reason(p) ? <Text style={styles.reason}>{reason(p)}</Text> : null}
                     </View>
-                    {rating(p) > 0 ? <Text style={styles.score}>{formatScore(rating(p))}</Text> : null}
+                    {rating(p) > 0 ? <ScoreStar value={rating(p)} style={styles.score} /> : null}
                   </Pressable>
                 ))}
               </View>
@@ -220,7 +221,7 @@ export default function CategoryScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = styled(() => ({
   screen: { flex: 1, backgroundColor: colors.cream },
   center: { justifyContent: 'center' },
   flex1: { flex: 1 },
@@ -234,7 +235,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   headRow: { flexDirection: 'row', alignItems: 'center', gap: 16 },
-  title: { fontFamily: fonts.heading, fontSize: 34, lineHeight: 38, color: colors.cream, letterSpacing: -0.34 },
+  title: { fontFamily: fonts.heading, fontSize: 34, lineHeight: 38, color: colors.onFill, letterSpacing: -0.34 },
   count: { marginTop: 2, fontFamily: fonts.body, fontSize: 14, color: colors.onPhotoMuted },
   chips: { paddingHorizontal: space.screenX, gap: 8, paddingVertical: 18 },
   empty: { marginTop: 40 },
@@ -247,6 +248,6 @@ const styles = StyleSheet.create({
   name: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.ink },
   sub: { marginTop: 2, fontFamily: fonts.body, fontSize: 12, color: colors.inkMuted },
   reason: { marginTop: 3, fontFamily: fonts.body, fontSize: 12, color: colors.inkSoft },
-  score: { fontFamily: fonts.heading, fontSize: 17, color: colors.brand },
+  score: { fontFamily: fonts.heading, fontSize: 17, color: colors.ink },
   top: { position: 'absolute', left: 16, right: 16, top: 0, flexDirection: 'row' },
-});
+}));

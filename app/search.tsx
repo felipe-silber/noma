@@ -39,6 +39,7 @@ import {
   tabBarClearance,
 } from '@/ui';
 import { listMeta } from '@/features/lists/listMeta';
+import { styled } from '@/design-system';
 
 type Tab = 'places' | 'lists' | 'people';
 type QuickFilter = 'open' | 'cheap' | 'top' | 'friends';
@@ -370,7 +371,7 @@ function ExternalResults({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = styled(() => ({
   screen: { flex: 1, backgroundColor: colors.cream },
   head: { paddingHorizontal: space.screenX, gap: 16, paddingBottom: 14 },
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
@@ -396,9 +397,9 @@ const styles = StyleSheet.create({
   rowBody: { flex: 1, minWidth: 0, gap: 3 },
   rowTitle: { fontFamily: fonts.bodySemi, fontSize: 16, color: colors.ink },
   rating: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  ratingText: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.brand },
+  ratingText: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.ink },
   rowSub: { fontFamily: fonts.body, fontSize: 13, color: colors.inkMuted },
   emptyWrap: { flex: 1, justifyContent: 'center', paddingBottom: 120 },
   external: { flex: 1, paddingHorizontal: space.screenX, alignSelf: 'stretch' },
   attr: { fontFamily: fonts.body, fontSize: 11, color: colors.inkMuted, marginTop: 8 },
-});
+}));

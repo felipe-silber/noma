@@ -11,6 +11,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { colors, fonts } from '@/theme';
 import { Icon, PrimaryButton, RoundButton, Sheet, type IconName } from '@/ui';
+import { styled } from '@/design-system';
 
 interface Way {
   icon: IconName;
@@ -107,7 +108,7 @@ export function ContributeSheet({ visible, onClose }: { visible: boolean; onClos
   );
 }
 
-const styles = StyleSheet.create({
+const styles = styled(() => ({
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, paddingHorizontal: 22, paddingBottom: 10 },
   headerText: { flex: 1, gap: 6 },
   title: { fontFamily: fonts.heading, fontSize: 24, lineHeight: 28, color: colors.ink },
@@ -128,4 +129,4 @@ const styles = StyleSheet.create({
   rowBody: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: colors.inkMuted },
   footer: { paddingHorizontal: 22, paddingTop: 12, gap: 10 },
   thanks: { fontFamily: fonts.body, fontSize: 12, lineHeight: 17, color: colors.inkMuted, textAlign: 'center' },
-});
+}));

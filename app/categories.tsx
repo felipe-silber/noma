@@ -1,4 +1,4 @@
-/** Todas as categorias: a mesma grade de ícones do Explorar, com as 12 categorias. */
+/** Todas as categorias: a mesma grade de ícones do Explorar,. */
 import React from 'react';
 import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
@@ -7,6 +7,7 @@ import { CategoryTile } from '@/features/explore/CategoryTile';
 import { DESIGN_CATEGORIES } from '@/features/explore/designCategories';
 import { colors, fonts, space } from '@/theme';
 import { TopBar } from '@/ui';
+import { styled } from '@/design-system';
 
 export default function CategoriesScreen() {
   const insets = useSafeAreaInsets();
@@ -36,10 +37,10 @@ export default function CategoriesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = styled(() => ({
   screen: { flex: 1, backgroundColor: colors.cream },
   scroll: { paddingHorizontal: space.screenX, paddingTop: 12 },
   title: { fontFamily: fonts.heading, fontSize: 30, lineHeight: 34, color: colors.ink },
   sub: { marginTop: 6, fontFamily: fonts.body, fontSize: 15, color: colors.inkSoft },
   grid: { marginTop: 28, flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 20 },
-});
+}));

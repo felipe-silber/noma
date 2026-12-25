@@ -9,7 +9,7 @@
       "noma",
       "com.googleusercontent.apps.363594312616-6tt4vjfi9vfh8plndaq5lc2cb1tmk8qn"
     ],
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "assetBundlePatterns": [
       "**/*"
     ],
@@ -57,7 +57,7 @@
         {
           "backgroundColor": "#FBF8F5",
           "image": "./assets/splash-logo.png",
-          "imageWidth": 220,
+          "imageWidth": 270,
           "resizeMode": "contain"
         }
       ],

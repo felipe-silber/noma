@@ -12,6 +12,7 @@ import { useApp } from '@/store/AppContext';
 import type { Place } from '@/types';
 import { colors, fonts, glass, shadow } from '@/theme';
 import { Icon, Label, PrimaryButton, RoundButton, Sheet, type IconName } from '@/ui';
+import { styled } from '@/design-system';
 
 interface Row {
   key: string;
@@ -104,7 +105,7 @@ export function SaveToListSheet({
                     colors={glass.tint.gradient}
                     style={[StyleSheet.absoluteFill, styles.checkRadius]}
                   />
-                  <Icon name="check" size={16} color={colors.cream} strokeWidth={2.6} />
+                  <Icon name="check" size={16} color={colors.onFill} strokeWidth={2.6} />
                 </View>
               ) : (
                 <View style={styles.uncheck} />
@@ -136,7 +137,7 @@ export function SaveToListSheet({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = styled(() => ({
   head: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingTop: 6, paddingBottom: 14 },
   thumb: { width: 52, height: 52 },
   headText: { flex: 1, gap: 2 },
@@ -164,7 +165,7 @@ const styles = StyleSheet.create({
   rowSub: { fontFamily: fonts.body, fontSize: 12, color: colors.inkMuted },
   check: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   checkRadius: { borderRadius: 14 },
-  uncheck: { width: 28, height: 28, borderRadius: 14, borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.white },
+  uncheck: { width: 28, height: 28, borderRadius: 14, borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.surface },
   newList: {
     height: 50,
     borderRadius: 18,
@@ -178,4 +179,4 @@ const styles = StyleSheet.create({
   },
   newListText: { fontFamily: fonts.bodySemi, fontSize: 15, color: colors.brand },
   footer: { paddingHorizontal: 20, paddingTop: 12 },
-});
+}));

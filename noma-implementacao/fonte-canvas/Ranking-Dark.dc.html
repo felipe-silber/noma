@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Ranking · Dark</title>
+<script src="./support.js"></script>
+</head>
+<body style="background:#16080c">
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&amp;family=Inter:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#E9A3B1}a:hover{color:#F1B8C3}
+.glass,.glass-light,.glass-dark{position:relative;isolation:isolate}
+.glass{background:linear-gradient(150deg,rgba(255,255,255,0.30),rgba(255,255,255,0.08) 58%,rgba(255,255,255,0.16));-webkit-backdrop-filter:blur(24px) saturate(190%);backdrop-filter:blur(24px) saturate(190%);border:1px solid rgba(255,255,255,0.48);box-shadow:inset 0 1px 0 rgba(255,255,255,0.75),inset 0 -1px 1px rgba(255,255,255,0.22),0 10px 30px rgba(0,0,0,0.396)}
+.glass-light{background:linear-gradient(160deg,rgba(62,30,38,0.80),rgba(38,18,24,0.64));-webkit-backdrop-filter:blur(26px) saturate(170%);backdrop-filter:blur(26px) saturate(170%);border:1px solid rgba(255,255,255,0.14);box-shadow:inset 0 1px 0 rgba(255,255,255,0.16),inset 0 -1px 0 rgba(0,0,0,0.25),0 12px 32px rgba(0,0,0,0.45),0 2px 6px rgba(0,0,0,0.3)}
+.glass-dark{background:linear-gradient(160deg,rgba(42,10,18,0.58),rgba(42,10,18,0.36));-webkit-backdrop-filter:blur(24px) saturate(170%);backdrop-filter:blur(24px) saturate(170%);border:1px solid rgba(255,255,255,0.24);box-shadow:inset 0 1px 0 rgba(255,255,255,0.32),0 10px 30px rgba(20,4,8,0.3)}
+.glass::before,.glass-light::before,.glass-dark::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;background:radial-gradient(130% 90% at 18% 0%,rgba(255,255,255,0.22),rgba(255,255,255,0) 52%)}
+.glass-tint{background:linear-gradient(165deg,#8A2A41,#6A1A2E 72%);box-shadow:inset 0 1px 0 rgba(255,255,255,0.32),inset 0 -2px 4px rgba(0,0,0,0.25),0 8px 20px rgba(0,0,0,0.45);color:#FBF8F5}
+.lbl{margin:0;font-size:12px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:#B79AA0}
+.fld{width:100%;box-sizing:border-box;border:0;background:transparent;font-family:Inter,system-ui,sans-serif;font-size:15px;color:#F7ECE8;outline:none}
+.row{display:flex;gap:12px;overflow-x:auto;scrollbar-width:none;padding:0 20px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.ph-w::placeholder{color:rgba(255,255,255,0.82)}
+</style>
+</helmet>
+<div style="width: 390px; height: 1280px; position: relative; overflow: hidden; background: #16080C; font-family: Inter, system-ui, sans-serif; color: #F7ECE8">
+<div style="position: absolute; inset: 0; overflow: hidden">
+<div style="display: flex; flex-direction: column; gap: 22px; padding: 76px 0 60px">
+
+<div style="padding: 0 20px; display: flex; flex-direction: column; gap: 4px">
+<p class="lbl">{{ caption }}</p>
+<h1 style="margin: 0; font-family: Fraunces, Georgia, serif; font-size: 32px; line-height: 1.1; font-weight: 600; letter-spacing: -0.01em">{{ title }}</h1>
+</div>
+
+<div style="padding: 0 20px; display: flex; flex-direction: column; gap: 14px">
+<div class="glass-light" style="height: 48px; border-radius: 99px; padding: 4px; box-sizing: border-box; display: flex; gap: 4px">
+<sc-for list="{{ tipos }}" as="X" hint-placeholder-count="3"><button type="button" aria-pressed="{{ X.on }}" onClick="{{ X.pick }}" style="flex: 1; border: 0; border-radius: 99px; font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer; background: {{ X.bg }}; color: {{ X.fg }}; box-shadow: {{ X.sh }}">{{ X.label }}</button></sc-for>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<p class="lbl" style="padding: 0 20px">Ordenar por</p>
+<div class="row"><sc-for list="{{ metrics }}" as="X" hint-placeholder-count="4"><button type="button" aria-pressed="{{ X.on }}" onClick="{{ X.pick }}" style="height: 38px; box-sizing: border-box; padding: 0 15px; border-radius: 99px; flex-shrink: 0; display: flex; align-items: center; gap: 6px; font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer; background: {{ X.bg }}; color: {{ X.fg }}; border: {{ X.bd }}; box-shadow: {{ X.sh }}">{{ X.label }}</button></sc-for></div>
+</div>
+
+<div style="padding: 0 20px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: flex; gap: 8px; align-items: center">
+<div class="glass-light" style="flex: 1; height: 40px; border-radius: 99px; padding: 3px; box-sizing: border-box; display: flex; gap: 2px">
+<sc-for list="{{ periodos }}" as="X" hint-placeholder-count="4"><button type="button" aria-pressed="{{ X.on }}" onClick="{{ X.pick }}" style="flex: 1; border: 0; border-radius: 99px; font-family: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; background: {{ X.bg }}; color: {{ X.fg }}; box-shadow: {{ X.sh }}">{{ X.label }}</button></sc-for>
+</div>
+</div>
+<button type="button" onClick="{{ toggleAmigos }}" aria-pressed="{{ amigosAria }}" class="glass-light" style="height: 52px; box-sizing: border-box; border-radius: 99px; padding: 0 8px 0 16px; display: flex; align-items: center; gap: 12px; font-family: inherit; cursor: pointer; text-align: left; width: 100%; color: #F7ECE8">
+<svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#E9A3B1" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18 14.8c2 .6 3.5 2.3 3.5 5.2"></path></svg>
+<span style="flex: 1; display: flex; flex-direction: column; gap: 1px"><span style="font-size: 14px; font-weight: 600">Só entre meus amigos</span><span style="font-size: 12px; color: #B79AA0">Ranking de quem você segue</span></span>
+<span aria-hidden="true" style="width: 48px; height: 30px; flex-shrink: 0; border-radius: 99px; position: relative; background: {{ amigosBg }}; box-shadow: inset 0 1px 2px rgba(0,0,0,0.12)"><span style="position: absolute; top: 2px; left: {{ amigosX }}; width: 26px; height: 26px; border-radius: 50%; background: #231117; box-shadow: 0 2px 5px rgba(0,0,0,0.25)"></span></span>
+</button>
+</div>
+
+<div style="margin: 0 20px; padding: 34px 8px 22px; border-radius: 28px; background: linear-gradient(180deg, rgba(233,163,177,0.173), rgba(233,163,177,0.054)); display: flex; align-items: flex-end; justify-content: center; gap: 12px">
+<div style="padding-bottom: 6px"><a href="{{ r1href }}" style="width: 96px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-decoration: none">
+<div style="position: relative; width: 86px; height: 86px">
+<div data-picture-slot style="width: 86px; height: 86px; border-radius: {{ thumbR }}; background: #4A2D33; box-shadow: 0 6px 16px rgba(0,0,0,0.216); font-size: 11px; color: #B79AA0; display: flex; align-items: center; justify-content: center">Foto</div>
+<span style="position: absolute; left: 50%; bottom: -13px; margin-left: -14px; width: 28px; height: 28px; border-radius: 50%; background: #A9B1B9; border: 2px solid #3A242B; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-family: Fraunces, Georgia, serif; font-size: 14px; font-weight: 600; color: #FFFFFF">2</span></div>
+<span style="margin-top: 10px; max-width: 100%; text-align: center; font-size: 13px; font-weight: 600; color: #F7ECE8; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden">{{ r1name }}</span>
+<span style="margin-top: -4px; font-family: Fraunces, Georgia, serif; font-size: 16px; font-weight: 600; color: #E9A3B1">{{ r1val }}</span>
+</a></div><a href="{{ r0href }}" style="width: 116px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-decoration: none">
+<div style="position: relative; width: 112px; height: 112px"><span aria-hidden="true" style="position: absolute; top: -20px; left: 50%; margin-left: -12px"><svg viewBox="0 0 24 24" width="24" height="24" fill="#D9A93A"><path d="M3 18l-1-11 5 4 5-7 5 7 5-4-1 11z"></path></svg></span>
+<div data-picture-slot style="width: 112px; height: 112px; border-radius: {{ thumbRBig }}; background: #4A2D33; box-shadow: 0 0 0 3px #D9A93A, 0 10px 24px rgba(217,169,58,0.35); font-size: 11px; color: #B79AA0; display: flex; align-items: center; justify-content: center">Foto</div>
+<span style="position: absolute; left: 50%; bottom: -13px; margin-left: -14px; width: 28px; height: 28px; border-radius: 50%; background: #D9A93A; border: 2px solid #3A242B; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-family: Fraunces, Georgia, serif; font-size: 14px; font-weight: 600; color: #FFFFFF">1</span></div>
+<span style="margin-top: 10px; max-width: 100%; text-align: center; font-size: 13px; font-weight: 600; color: #F7ECE8; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden">{{ r0name }}</span>
+<span style="margin-top: -4px; font-family: Fraunces, Georgia, serif; font-size: 18px; font-weight: 600; color: #E9A3B1">{{ r0val }}</span>
+</a><div style="padding-bottom: 6px"><a href="{{ r2href }}" style="width: 96px; display: flex; flex-direction: column; align-items: center; gap: 8px; text-decoration: none">
+<div style="position: relative; width: 86px; height: 86px">
+<div data-picture-slot style="width: 86px; height: 86px; border-radius: {{ thumbR }}; background: #4A2D33; box-shadow: 0 6px 16px rgba(0,0,0,0.216); font-size: 11px; color: #B79AA0; display: flex; align-items: center; justify-content: center">Foto</div>
+<span style="position: absolute; left: 50%; bottom: -13px; margin-left: -14px; width: 28px; height: 28px; border-radius: 50%; background: #C98552; border: 2px solid #3A242B; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-family: Fraunces, Georgia, serif; font-size: 14px; font-weight: 600; color: #FFFFFF">3</span></div>
+<span style="margin-top: 10px; max-width: 100%; text-align: center; font-size: 13px; font-weight: 600; color: #F7ECE8; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden">{{ r2name }}</span>
+<span style="margin-top: -4px; font-family: Fraunces, Georgia, serif; font-size: 16px; font-weight: 600; color: #E9A3B1">{{ r2val }}</span>
+</a></div>
+</div>
+
+<div style="padding: 0 20px"><div style="display: flex; flex-direction: column">
+<a href="{{ r3href }}" style="padding: 12px 0; display: flex; align-items: center; gap: 12px; text-decoration: none; ">
+<div style="width: 30px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 1px"><span style="font-family: Fraunces, Georgia, serif; font-size: 20px; font-weight: 600; color: #E9A3B1">4</span><span style="font-size: 10px; font-weight: 600; color: {{ r3mvc }}">{{ r3mv }}</span></div>
+<div data-picture-slot style="width: 52px; height: 52px; border-radius: {{ thumbS }}; background: #442A2F; flex-shrink: 0; font-size: 11px; color: #B79AA0; display: flex; align-items: center; justify-content: center">Foto</div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600; color: #F7ECE8">{{ r3name }}</span><span style="font-size: 12px; color: #B79AA0">{{ r3sub }}</span></div>
+<div style="display: flex; flex-direction: column; align-items: flex-end; gap: 1px"><span style="font-family: Fraunces, Georgia, serif; font-size: 17px; font-weight: 600; color: #F7ECE8">{{ r3val }}</span><span style="font-size: 11px; color: #B79AA0">{{ unit }}</span></div>
+</a>
+<a href="{{ r4href }}" style="padding: 12px 0; display: flex; align-items: center; gap: 12px; text-decoration: none; border-top: 1px solid #472B31;">
+<div style="width: 30px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 1px"><span style="font-family: Fraunces, Georgia, serif; font-size: 20px; font-weight: 600; color: #E9A3B1">5</span><span style="font-size: 10px; font-weight: 600; color: {{ r4mvc }}">{{ r4mv }}</span></div>
+<div data-picture-slot style="width: 52px; height: 52px; border-radius: {{ thumbS }}; background: #442A2F; flex-shrink: 0; font-size: 11px; color: #B79AA0; display: flex; align-items: center; justify-content: center">Foto</div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600; color: #F7ECE8">{{ r4name }}</span><span style="font-size: 12px; color: #B79AA0">{{ r4sub }}</span></div>
+<div style="display: flex; flex-direction: column; align-items: flex-end; gap: 1px"><span style="font-family: Fraunces, Georgia, serif; font-size: 17px; font-weight: 600; color: #F7ECE8">{{ r4val }}</span><span style="font-size: 11px; color: #B79AA0">{{ unit }}</span></div>
+</a>
+<a href="{{ r5href }}" style="padding: 12px 0; display: flex; align-items: center; gap: 12px; text-decoration: none; border-top: 1px solid #472B31;">
+<div style="width: 30px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 1px"><span style="font-family: Fraunces, Georgia, serif; font-size: 20px; font-weight: 600; color: #E9A3B1">6</span><span style="font-size: 10px; font-weight: 600; color: {{ r5mvc }}">{{ r5mv }}</span></div>
+<div data-picture-slot style="width: 52px; height: 52px; border-radius: {{ thumbS }}; background: #442A2F; flex-shrink: 0; font-size: 11px; color: #B79AA0; display: flex; align-items: center; justify-content: center">Foto</div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600; color: #F7ECE8">{{ r5name }}</span><span style="font-size: 12px; color: #B79AA0">{{ r5sub }}</span></div>
+<div style="display: flex; flex-direction: column; align-items: flex-end; gap: 1px"><span style="font-family: Fraunces, Georgia, serif; font-size: 17px; font-weight: 600; color: #F7ECE8">{{ r5val }}</span><span style="font-size: 11px; color: #B79AA0">{{ unit }}</span></div>
+</a>
+<a href="{{ r6href }}" style="padding: 12px 0; display: flex; align-items: center; gap: 12px; text-decoration: none; border-top: 1px solid #472B31;">
+<div style="width: 30px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 1px"><span style="font-family: Fraunces, Georgia, serif; font-size: 20px; font-weight: 600; color: #E9A3B1">7</span><span style="font-size: 10px; font-weight: 600; color: {{ r6mvc }}">{{ r6mv }}</span></div>
+<div data-picture-slot style="width: 52px; height: 52px; border-radius: {{ thumbS }}; background: #442A2F; flex-shrink: 0; font-size: 11px; color: #B79AA0; display: flex; align-items: center; justify-content: center">Foto</div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600; color: #F7ECE8">{{ r6name }}</span><span style="font-size: 12px; color: #B79AA0">{{ r6sub }}</span></div>
+<div style="display: flex; flex-direction: column; align-items: flex-end; gap: 1px"><span style="font-family: Fraunces, Georgia, serif; font-size: 17px; font-weight: 600; color: #F7ECE8">{{ r6val }}</span><span style="font-size: 11px; color: #B79AA0">{{ unit }}</span></div>
+</a>
+<a href="{{ r7href }}" style="padding: 12px 0; display: flex; align-items: center; gap: 12px; text-decoration: none; border-top: 1px solid #472B31;">
+<div style="width: 30px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 1px"><span style="font-family: Fraunces, Georgia, serif; font-size: 20px; font-weight: 600; color: #E9A3B1">8</span><span style="font-size: 10px; font-weight: 600; color: {{ r7mvc }}">{{ r7mv }}</span></div>
+<div data-picture-slot style="width: 52px; height: 52px; border-radius: {{ thumbS }}; background: #442A2F; flex-shrink: 0; font-size: 11px; color: #B79AA0; display: flex; align-items: center; justify-content: center">Foto</div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600; color: #F7ECE8">{{ r7name }}</span><span style="font-size: 12px; color: #B79AA0">{{ r7sub }}</span></div>
+<div style="display: flex; flex-direction: column; align-items: flex-end; gap: 1px"><span style="font-family: Fraunces, Georgia, serif; font-size: 17px; font-weight: 600; color: #F7ECE8">{{ r7val }}</span><span style="font-size: 11px; color: #B79AA0">{{ unit }}</span></div>
+</a>
+<a href="{{ r8href }}" style="padding: 12px 0; display: flex; align-items: center; gap: 12px; text-decoration: none; border-top: 1px solid #472B31;">
+<div style="width: 30px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 1px"><span style="font-family: Fraunces, Georgia, serif; font-size: 20px; font-weight: 600; color: #E9A3B1">9</span><span style="font-size: 10px; font-weight: 600; color: {{ r8mvc }}">{{ r8mv }}</span></div>
+<div data-picture-slot style="width: 52px; height: 52px; border-radius: {{ thumbS }}; background: #442A2F; flex-shrink: 0; font-size: 11px; color: #B79AA0; display: flex; align-items: center; justify-content: center">Foto</div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600; color: #F7ECE8">{{ r8name }}</span><span style="font-size: 12px; color: #B79AA0">{{ r8sub }}</span></div>
+<div style="display: flex; flex-direction: column; align-items: flex-end; gap: 1px"><span style="font-family: Fraunces, Georgia, serif; font-size: 17px; font-weight: 600; color: #F7ECE8">{{ r8val }}</span><span style="font-size: 11px; color: #B79AA0">{{ unit }}</span></div>
+</a>
+<a href="{{ r9href }}" style="padding: 12px 0; display: flex; align-items: center; gap: 12px; text-decoration: none; border-top: 1px solid #472B31;">
+<div style="width: 30px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 1px"><span style="font-family: Fraunces, Georgia, serif; font-size: 20px; font-weight: 600; color: #E9A3B1">10</span><span style="font-size: 10px; font-weight: 600; color: {{ r9mvc }}">{{ r9mv }}</span></div>
+<div data-picture-slot style="width: 52px; height: 52px; border-radius: {{ thumbS }}; background: #442A2F; flex-shrink: 0; font-size: 11px; color: #B79AA0; display: flex; align-items: center; justify-content: center">Foto</div>
+<div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 600; color: #F7ECE8">{{ r9name }}</span><span style="font-size: 12px; color: #B79AA0">{{ r9sub }}</span></div>
+<div style="display: flex; flex-direction: column; align-items: flex-end; gap: 1px"><span style="font-family: Fraunces, Georgia, serif; font-size: 17px; font-weight: 600; color: #F7ECE8">{{ r9val }}</span><span style="font-size: 11px; color: #B79AA0">{{ unit }}</span></div>
+</a>
+</div></div>
+
+</div>
+</div>
+<header style="position: absolute; left: 16px; right: 16px; top: 16px; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 10px"><a href="Home-Dark.dc.html" aria-label="Voltar" class="glass-light" style="width: 44px; height: 44px; flex-shrink: 0; box-sizing: border-box; border-radius: 50%; display: flex; align-items: center; justify-content: center; text-decoration: none"><svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#F7ECE8" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg></a><div class="glass-light" style="height: 44px; box-sizing: border-box; padding: 0 18px; border-radius: 99px; display: flex; align-items: center"><span style="font-size: 16px; font-weight: 600">Ranking</span></div><span aria-hidden="true" style="width: 44px"></span></header>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1280}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { t: 0, m: 0, p: 0, am: false };
+  }
+  renderVals() {
+
+const NAMES = {
+  l: ['[Nome do lugar]', '[Cozinha] · [Bairro]', 'Estabelecimento'],
+  s: ['[Nome da lista]', 'por @[usuario] · [n] lugares', 'Lista-Detalhe'],
+  p: ['[Nome]', '@[usuario] · [n] avaliações', 'Perfil-Amigo'],
+};
+const MV = ['▲ 2', '—', '▲ 1', '▼ 1', 'novo', '▲ 3', '▼ 2', '—', '▲ 1', '▼ 1'];
+const fmtN = (n) => n >= 1000 ? (n / 1000).toFixed(1).replace('.', ',') + ' mil' : String(Math.round(n));
+
+    const s = this.state;
+    const TINT = 'linear-gradient(165deg,#82263D,#6A1A2E 72%)';
+    const TYPES = [
+      { label: 'Lugares', key: 'l', rad: '16px', radBig: '30px', metrics: [
+        { label: 'Mais visitados', cap: 'Mais visitados', val: (i, k) => fmtN((2400 - i * 190) * k), unit: 'visitas' },
+        { label: 'Mais bem avaliados', cap: 'Mais bem avaliados', val: (i) => '★ ' + [4.9, 4.9, 4.8, 4.8, 4.8, 4.7, 4.7, 4.7, 4.6, 4.6][i].toFixed(1).replace('.', ','), unit: 'nota' },
+        { label: 'Mais salvos', cap: 'Mais salvos', val: (i, k) => fmtN((3200 - i * 250) * k), unit: 'salvos' },
+        { label: 'Em alta', cap: 'Em alta', val: (i) => '+' + (128 - i * 11) + '%', unit: 'vs. período anterior' },
+      ] },
+      { label: 'Listas', key: 's', rad: '16px', radBig: '30px', metrics: [
+        { label: 'Mais salvas', cap: 'Listas mais salvas', val: (i, k) => fmtN((5400 - i * 430) * k), unit: 'salvos' },
+        { label: 'Em alta', cap: 'Listas em alta', val: (i) => '+' + (210 - i * 18) + '%', unit: 'vs. período anterior' },
+        { label: 'Mais lugares', cap: 'Listas com mais lugares', val: (i) => String(48 - i * 3), unit: 'lugares' },
+      ] },
+      { label: 'Pessoas', key: 'p', rad: '50%', radBig: '50%', metrics: [
+        { label: 'Mais avaliações', cap: 'Quem mais avaliou', val: (i, k) => fmtN((420 - i * 32) * Math.max(1, k / 4)), unit: 'avaliações' },
+        { label: 'Mais seguidores', cap: 'Mais seguidos', val: (i, k) => fmtN((12800 - i * 1000) * Math.max(1, k / 4)), unit: 'seguidores' },
+        { label: 'Mais conquistas', cap: 'Mais conquistas', val: (i) => String(18 - Math.floor(i / 2)), unit: 'de 18' },
+      ] },
+    ];
+    const PER = [
+      { label: 'Semana', cap: 'esta semana', k: 1 }, { label: 'Mês', cap: 'este mês', k: 3.6 },
+      { label: 'Ano', cap: 'este ano', k: 38 }, { label: 'Sempre', cap: 'de todos os tempos', k: 140 },
+    ];
+    const T = TYPES[s.t];
+    const mi = Math.min(s.m, T.metrics.length - 1);
+    const M = T.metrics[mi];
+    const per = PER[s.p];
+    const k = per.k * (s.am ? 0.12 : 1);
+    const sty = (on, big) => on
+      ? { bg: TINT, fg: '#FBF8F5', bd: '0', sh: 'inset 0 1px 0 rgba(255,255,255,0.35), 0 4px 12px rgba(0,0,0,0.4)' }
+      : { bg: big ? 'transparent' : 'rgba(66,34,42,0.75)', fg: '#F7ECE8', bd: big ? '0' : '1px solid rgba(255,255,255,0.14)', sh: big ? 'none' : 'inset 0 1px 0 #fff, 0 4px 12px rgba(0,0,0,0.144)' };
+    const tipos = TYPES.map((x, i) => Object.assign(sty(i === s.t, true), { label: x.label, on: i === s.t ? 'true' : 'false', pick: () => this.setState({ t: i, m: 0 }) }));
+    const metrics = T.metrics.map((x, i) => Object.assign(sty(i === mi, false), { label: x.label, on: i === mi ? 'true' : 'false', pick: () => this.setState({ m: i }) }));
+    const periodos = PER.map((x, i) => Object.assign(sty(i === s.p, true), { label: x.label, on: i === s.p ? 'true' : 'false', pick: () => this.setState({ p: i }) }));
+    const out = {
+      tipos, metrics, periodos,
+      caption: (s.am ? 'Entre amigos' : 'Geral') + ' · ' + per.cap,
+      title: M.cap,
+      unit: M.unit,
+      thumbR: T.rad, thumbRBig: T.radBig, thumbS: T.key === 'p' ? '50%' : '16px',
+      toggleAmigos: () => this.setState({ am: !s.am }),
+      amigosAria: s.am ? 'true' : 'false',
+      amigosBg: s.am ? TINT : 'rgba(120,90,90,0.18)',
+      amigosX: s.am ? '22px' : '2px',
+    };
+    const seed = s.t * 3 + mi + s.p;
+    for (let i = 0; i < 10; i++) {
+      const mv = MV[(i + seed) % MV.length];
+      out['r' + i + 'href'] = NAMES[T.key][2] + '.dc.html';
+      out['r' + i + 'name'] = NAMES[T.key][0];
+      out['r' + i + 'sub'] = NAMES[T.key][1];
+      out['r' + i + 'val'] = M.val(i, k);
+      out['r' + i + 'mv'] = mv;
+      out['r' + i + 'mvc'] = mv.startsWith('▲') ? '#8DC79D' : mv.startsWith('▼') ? '#E1998E' : mv === 'novo' ? '#E9A3B1' : '#A98E94';
+    }
+    return out;
+  }
+}
+</script>
+</body>
+</html>

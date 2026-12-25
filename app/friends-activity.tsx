@@ -22,6 +22,7 @@ import { colors, fonts } from '@/theme';
 import type { Place, Review } from '@/types';
 import { cuisineLabel } from '@/utils/format';
 import { Chip, EmptyState, Label, TopBar, timeAgo } from '@/ui';
+import { styled } from '@/design-system';
 
 type Kind = 'review' | 'save' | 'list' | 'tagged';
 type Activity =
@@ -104,11 +105,11 @@ export default function FriendsActivityScreen() {
 
   return (
     <View style={styles.screen}>
-      <TopBar title="Amigos" />
+      <TopBar overlay title="Amigos" />
       <ScrollView
         showsVerticalScrollIndicator={false}
         refreshControl={refresh.control}
-        contentContainerStyle={[styles.scroll, { paddingBottom: insets.bottom + 40 }]}
+        contentContainerStyle={[styles.scroll, { paddingTop: insets.top + 72, paddingBottom: insets.bottom + 40 }]}
       >
         <View style={styles.head}>
           <Label>Início</Label>
@@ -242,7 +243,7 @@ function Row({ a, last }: { a: Activity; last: boolean }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = styled(() => ({
   screen: { flex: 1, backgroundColor: colors.cream },
   scroll: { paddingTop: 8, gap: 18 },
   head: { paddingHorizontal: 20, gap: 6 },
@@ -251,4 +252,4 @@ const styles = StyleSheet.create({
   groups: { paddingHorizontal: 20, gap: 22 },
   groupTitle: { fontFamily: fonts.heading, fontSize: 20, color: colors.ink, marginBottom: 2 },
   none: { paddingHorizontal: 32, paddingTop: 24, fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: colors.inkMuted, textAlign: 'center' },
-});
+}));

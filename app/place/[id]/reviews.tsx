@@ -17,6 +17,7 @@ import { ReviewItem } from '@/features/review/ReviewItem';
 import type { Place, Review } from '@/types';
 import { colors, fonts, space } from '@/theme';
 import { Chip, EmptyState, Glass, PrimaryButton, RoundButton, Stars, TopBar, formatScore } from '@/ui';
+import { styled } from '@/design-system';
 
 type Filter = 'recent' | 'friends' | 'photos' | 'video';
 
@@ -187,21 +188,21 @@ export default function PlaceReviewsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = styled(() => ({
   screen: { flex: 1, backgroundColor: colors.cream },
   pad: { paddingHorizontal: space.screenX },
   headerWrap: { gap: 16, paddingTop: 8 },
   summary: { marginHorizontal: space.screenX, padding: 20, gap: 18 },
   summaryTop: { flexDirection: 'row', gap: 20 },
   big: { gap: 4 },
-  bigScore: { fontFamily: fonts.heading, fontSize: 48, lineHeight: 52, color: colors.brand, letterSpacing: -1 },
+  bigScore: { fontFamily: fonts.heading, fontSize: 48, lineHeight: 52, color: colors.ink, letterSpacing: -1 },
   bigCount: { fontFamily: fonts.body, fontSize: 12, color: colors.inkMuted, marginTop: 4 },
   dist: { flex: 1, gap: 6, justifyContent: 'center' },
   distRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   distN: { width: 10, fontFamily: fonts.bodyMedium, fontSize: 12, color: colors.ink },
   distStar: { fontSize: 10, color: colors.brand },
   distTrack: { flex: 1, height: 6, borderRadius: 3, backgroundColor: colors.track, overflow: 'hidden' },
-  distFill: { height: '100%', borderRadius: 3, backgroundColor: colors.brand },
+  distFill: { height: '100%', borderRadius: 3, backgroundColor: colors.fill },
   subs: { flexDirection: 'row', borderTopWidth: 1, borderTopColor: colors.divider, paddingTop: 16 },
   subItem: { flex: 1, alignItems: 'center', gap: 2 },
   subValue: { fontFamily: fonts.heading, fontSize: 20, color: colors.ink },
@@ -210,4 +211,4 @@ const styles = StyleSheet.create({
   empty: { flex: 1, justifyContent: 'center', paddingBottom: 60 },
   none: { padding: 24, textAlign: 'center', fontFamily: fonts.body, fontSize: 14, color: colors.inkMuted },
   bar: { position: 'absolute', left: 16, right: 16, height: 64, padding: 6, justifyContent: 'center' },
-});
+}));

@@ -5,6 +5,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { categoryColors, colors, fonts, gloss, shadow } from '@/theme';
 import { Icon } from '@/ui';
 import type { DesignCategory } from './designCategories';
+import { styled } from '@/design-system';
 
 export function CategoryIcon({ category, size, iconSize }: { category: DesignCategory; size: number; iconSize?: number }) {
   return (
@@ -16,7 +17,7 @@ export function CategoryIcon({ category, size, iconSize }: { category: DesignCat
         end={{ x: 0.8, y: 1 }}
         style={StyleSheet.absoluteFill}
       />
-      <Icon name={category.icon} size={iconSize ?? Math.round(size * 0.36)} color={colors.cream} />
+      <Icon name={category.icon} size={iconSize ?? Math.round(size * 0.36)} color={colors.onFill} />
     </View>
   );
 }
@@ -37,7 +38,7 @@ export function CategoryTile({ category, size, onPress }: { category: DesignCate
   );
 }
 
-const styles = StyleSheet.create({
+const styles = styled(() => ({
   wrap: { alignItems: 'center', gap: 8 },
   pressed: { opacity: 0.8, transform: [{ scale: 0.97 }] },
   tile: {
@@ -49,4 +50,4 @@ const styles = StyleSheet.create({
     ...shadow({ color: colors.ink, opacity: 0.18, radius: 18, y: 8 }, 4),
   },
   label: { fontFamily: fonts.bodySemi, fontSize: 12, color: colors.ink },
-});
+}));

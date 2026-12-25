@@ -10,6 +10,7 @@ import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, fonts, glass, tabBar } from '@/theme';
 import { Glass, Icon, TabBar, tabBarBottom, type IconName } from '@/ui';
+import { styled } from '@/design-system';
 
 const TABS = [
   { key: 'index', label: 'Início', icon: 'home' as IconName, path: '/(tabs)' as const },
@@ -77,8 +78,8 @@ export default function CreateMenu() {
                   <Icon
                     name={o.icon}
                     size={24}
-                    color={o.tint ? colors.cream : colors.brand}
-                    fill={o.tint ? colors.cream : 'none'}
+                    color={o.tint ? colors.onFill : colors.brand}
+                    fill={o.tint ? colors.onFill : 'none'}
                   />
                 </View>
                 <View style={styles.flex1}>
@@ -94,7 +95,6 @@ export default function CreateMenu() {
 
       {/* A barra continua; o "+" vira "×" e fecha. */}
       <TabBar
-        fade={false}
         fabIcon="close"
         onCreate={() => router.back()}
         items={TABS.map((t) => ({
@@ -110,7 +110,7 @@ export default function CreateMenu() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = styled(() => ({
   root: { flex: 1 },
   flex1: { flex: 1 },
   veil: { backgroundColor: colors.scrim },
@@ -123,4 +123,4 @@ const styles = StyleSheet.create({
   iconRadius: { borderRadius: 16 },
   cardTitle: { fontFamily: fonts.heading, fontSize: 21, color: colors.ink },
   cardText: { marginTop: 3, fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: colors.inkSoft },
-});
+}));

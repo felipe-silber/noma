@@ -24,6 +24,7 @@ import { ReviewDestaque } from './templates/ReviewDestaque';
 import { ReviewLugar } from './templates/ReviewLugar';
 import { ReviewMinimo } from './templates/ReviewMinimo';
 import { ReviewPhoto } from './templates/ReviewPhoto';
+import { styled } from '@/design-system';
 
 const REVIEW_OPTIONS: { key: StoryLayoutKey; label: string }[] = [
   { key: 'review-photo', label: 'Com foto' },
@@ -218,7 +219,7 @@ export function ShareStorySheet({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = styled(() => ({
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingTop: 8 },
   title: { flex: 1, fontFamily: fonts.heading, fontSize: 24, color: colors.ink },
   label: { paddingHorizontal: 20, marginTop: 14 },
@@ -235,4 +236,4 @@ const styles = StyleSheet.create({
   actionLabel: { fontFamily: fonts.bodyMedium, fontSize: 12, color: colors.ink, textAlign: 'center' },
   pressed: { opacity: 0.7 },
   stage: { position: 'absolute', left: -STORY_W * 4, top: 0 },
-});
+}));

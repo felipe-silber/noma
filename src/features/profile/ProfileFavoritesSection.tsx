@@ -7,6 +7,7 @@ import { colors, fonts, space } from '@/theme';
 import { SectionHeader } from '@/ui';
 import type { Place } from '@/types';
 import { ProfileEmptyCard } from './ProfileEmptyCard';
+import { styled } from '@/design-system';
 
 /**
  * Seção "Lugares favoritos" do Perfil.
@@ -14,14 +15,16 @@ import { ProfileEmptyCard } from './ProfileEmptyCard';
  *  - sem favoritos, perfil PRÓPRIO: cartão vazio com "Adicionar favorito";
  *  - sem favoritos, perfil de OUTRA pessoa: a seção não aparece.
  */
-export function ProfileFavoritesSection({ items, isOwner }: { items: Place[]; isOwner: boolean }) {
+export function ProfileFavoritesSection({ items, isOwner, userId }: { items: Place[]; isOwner: boolean; userId: string }) {
   if (items.length === 0 && !isOwner) return null;
   return (
     <View style={styles.wrap}>
       <SectionHeader
         title="Lugares favoritos"
-        action={isOwner && items.length > 0 ? 'Gerenciar ›' : null}
-        onAction={() => router.push('/favorites' as Href)}
+        action={items.length > 0 ? (isOwner ? 'Gerenciar ›' : 'Ver tudo ›') : null}
+        onAction={() =>
+          isOwner ? router.push('/favorites' as Href) : router.push({ pathname: '/user/[id]/favorites', params: { id: userId } })
+        }
         style={styles.pad}
       />
       {items.length === 0 ? (
@@ -57,7 +60,7 @@ export function ProfileFavoritesSection({ items, isOwner }: { items: Place[]; is
   );
 }
 
-const styles = StyleSheet.create({
+const styles = styled(() => ({
   wrap: { gap: 14 },
   pad: { paddingHorizontal: space.screenX },
   row: { paddingHorizontal: space.screenX, gap: 12 },
@@ -65,4 +68,4 @@ const styles = StyleSheet.create({
   photo: { width: 140, height: 170 },
   name: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.ink },
   sub: { marginTop: -6, fontFamily: fonts.body, fontSize: 12, color: colors.inkMuted },
-});
+}));

@@ -20,6 +20,7 @@ import { ScreenLoader } from '@/components/ScreenLoader';
 import { useToast } from '@/store/ToastContext';
 import { colors, fonts } from '@/theme';
 import { EmptyState, Glass, PrimaryButton, SecondaryButton, TopBar } from '@/ui';
+import { styled } from '@/design-system';
 
 const REASON: Record<AdminContentReport['reason'], string> = {
   offensive: 'Ofensivo',
@@ -105,11 +106,11 @@ export default function ContentReportsScreen() {
 
   return (
     <View style={styles.screen}>
-      <TopBar title="Denúncias de conteúdo" subtitle={`${items.length} ${items.length === 1 ? 'aberta' : 'abertas'}`} />
+      <TopBar overlay title="Denúncias de conteúdo" subtitle={`${items.length} ${items.length === 1 ? 'aberta' : 'abertas'}`} />
       <FlatList
         data={items}
         keyExtractor={(r) => r.id}
-        contentContainerStyle={[styles.list, { paddingBottom: insets.bottom + 40 }]}
+        contentContainerStyle={[styles.list, { paddingTop: insets.top + 72, paddingBottom: insets.bottom + 40 }]}
         refreshControl={refresh.control}
         ListEmptyComponent={
           state.error ? (
@@ -170,14 +171,14 @@ export default function ContentReportsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = styled(() => ({
   screen: { flex: 1, backgroundColor: colors.cream },
   list: { paddingHorizontal: 16, paddingTop: 8, gap: 12 },
   card: { padding: 16, gap: 6 },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   tags: { flexDirection: 'row', gap: 6 },
   tag: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 12, backgroundColor: colors.brandTint },
-  tagReason: { backgroundColor: colors.brand },
+  tagReason: { backgroundColor: colors.fill },
   tagText: { fontFamily: fonts.bodySemi, fontSize: 12, color: colors.brand },
   tagReasonText: { color: colors.white },
   age: { fontFamily: fonts.body, fontSize: 12, color: colors.inkMuted },
@@ -190,4 +191,4 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', gap: 10, marginTop: 8 },
   flex1: { flex: 1 },
   note: { fontFamily: fonts.body, fontSize: 12, color: colors.inkMuted, marginTop: 2 },
-});
+}));

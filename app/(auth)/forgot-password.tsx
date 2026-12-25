@@ -6,6 +6,7 @@ import { sendPasswordReset } from '@/firebase/auth';
 import { colors, fonts } from '@/theme';
 import { Field, PrimaryButton } from '@/ui';
 import { AuthScaffold } from '@/features/auth/AuthScaffold';
+import { styled } from '@/design-system';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -69,7 +70,7 @@ export default function ForgotPasswordScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = styled(() => ({
   error: { fontFamily: fonts.bodyMedium, fontSize: 14, color: colors.tomato },
   sent: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: colors.success },
-});
+}));

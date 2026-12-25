@@ -10,6 +10,7 @@ import { PlaceImage } from '@/components/RestaurantImage';
 import { colors, fonts } from '@/theme';
 import { Avatar, ListCover } from '@/ui';
 import type { RankItem, RankTipo } from './ranking';
+import { styled } from '@/design-system';
 
 export const MEDAL = [colors.gold, colors.silver, colors.bronze] as const;
 
@@ -82,7 +83,7 @@ export function RankRow({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = styled(() => ({
   rowHome: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 11, paddingHorizontal: 14 },
   rowList: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 12 },
   divider: { borderBottomWidth: 1, borderBottomColor: colors.divider },
@@ -98,4 +99,4 @@ const styles = StyleSheet.create({
   value: { alignItems: 'flex-end', gap: 1 },
   valueText: { fontFamily: fonts.heading, fontSize: 16, color: colors.brand },
   unit: { fontFamily: fonts.body, fontSize: 11, color: colors.inkMuted },
-});
+}));

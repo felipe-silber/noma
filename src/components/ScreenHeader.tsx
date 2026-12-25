@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { colors, fonts } from '@/theme';
 import { Glass } from '@/ui/Glass';
 import { RoundButton } from '@/ui/Buttons';
+import { styled } from '@/design-system';
 
 interface Props {
   title?: string;
@@ -37,10 +38,10 @@ export function ScreenHeader({ title, showBack, right }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = styled(() => ({
   bar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingTop: 12, paddingBottom: 10 },
   side: { flex: 1, flexDirection: 'row' },
   right: { justifyContent: 'flex-end' },
   pill: { flexShrink: 1, maxWidth: 240, height: 44, justifyContent: 'center', paddingHorizontal: 18 },
   title: { fontFamily: fonts.bodySemi, fontSize: 16, color: colors.ink, textAlign: 'center' },
-});
+}));

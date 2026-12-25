@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { colors, fonts } from '@/theme';
 import { Glass, Icon, type IconName } from '@/ui';
 import { HEART_ON_PLACE_PAGE } from '../types';
+import { styled } from '@/design-system';
 
 type Step = { icon: IconName; title: string; body: string };
 
@@ -42,13 +43,13 @@ export function HowToAdd() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = styled(() => ({
   wrap: { gap: 14, marginTop: 6 },
   title: { fontFamily: fonts.heading, fontSize: 20, color: colors.ink },
   card: { padding: 18, gap: 16 },
   step: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
-  icon: { width: 36, height: 36, borderRadius: 12, backgroundColor: 'rgba(93,18,35,0.08)', alignItems: 'center', justifyContent: 'center' },
+  icon: { width: 36, height: 36, borderRadius: 12, backgroundColor: colors.brandWash, alignItems: 'center', justifyContent: 'center' },
   stepText: { flex: 1, gap: 2 },
   stepTitle: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.ink },
   stepBody: { fontFamily: fonts.body, fontSize: 13, lineHeight: 18, color: colors.inkSoft },
-});
+}));

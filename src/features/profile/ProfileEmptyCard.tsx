@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { colors, fonts, space } from '@/theme';
 import { Icon, PrimaryButton, type IconName } from '@/ui';
+import { styled } from '@/design-system';
 
 /**
  * Cartão de seção vazia do Perfil (canvas: Vazio-Perfil-Sem-Listas), usado em
@@ -39,7 +40,7 @@ export function ProfileEmptyCard({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = styled(() => ({
   outer: { paddingHorizontal: space.screenX },
   card: {
     borderRadius: 24,
@@ -49,11 +50,11 @@ const styles = StyleSheet.create({
     gap: 12,
     borderWidth: 1.5,
     borderStyle: 'dashed',
-    borderColor: '#D8C3BB',
-    backgroundColor: 'rgba(255,255,255,0.72)',
+    borderColor: colors.dashed,
+    backgroundColor: colors.ghost,
   },
-  icon: { width: 52, height: 52, borderRadius: 26, backgroundColor: 'rgba(93,18,35,0.08)', alignItems: 'center', justifyContent: 'center' },
+  icon: { width: 52, height: 52, borderRadius: 26, backgroundColor: colors.brandWash, alignItems: 'center', justifyContent: 'center' },
   copy: { gap: 4, alignItems: 'center' },
   title: { fontFamily: fonts.heading, fontSize: 18, color: colors.ink, textAlign: 'center' },
   text: { fontFamily: fonts.body, fontSize: 13, lineHeight: 19, color: colors.inkSoft, textAlign: 'center' },
-});
+}));

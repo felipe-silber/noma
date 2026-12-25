@@ -14,8 +14,9 @@ import { Avatar } from './Avatar';
 import { BiteMark } from './Brand';
 import { Glass } from './Glass';
 import { Icon } from './icons';
-import { PartialStar, Stars } from './Stars';
+import { PartialStar, ScoreStar, Stars } from './Stars';
 import { formatScore } from './format';
+import { styled } from '@/design-system';
 
 type PlaceLike = Pick<
   Place,
@@ -75,7 +76,7 @@ export function HighlightCard({
         </View>
         {rating > 0 ? (
           <View style={styles.hlRating}>
-            <PartialStar fraction={1} size={12} color={colors.white} off={colors.white} />
+            <PartialStar fraction={1} size={12} color={colors.star} off={colors.star} />
             <Text style={styles.hlRatingText}>{formatScore(rating)}</Text>
           </View>
         ) : null}
@@ -160,7 +161,7 @@ export function PlaceTile({
         ) : null}
         {rating > 0 ? (
           <Glass variant="dark" radius={14} style={styles.tileRating}>
-            <PartialStar fraction={1} size={11} color={colors.white} off={colors.white} />
+            <PartialStar fraction={1} size={11} color={colors.star} off={colors.star} />
             <Text style={styles.tileRatingText}>{formatScore(rating)}</Text>
           </Glass>
         ) : null}
@@ -329,7 +330,7 @@ export function ActivityRow({
         <Text style={styles.actTime}>{time}</Text>
       </View>
       {score != null && score > 0 ? (
-        <Text style={styles.actScore}>{formatScore(score)}</Text>
+        <ScoreStar value={score} style={styles.actScore} />
       ) : thumb ? (
         <View style={styles.actThumb}>{thumb}</View>
       ) : null}
@@ -390,7 +391,7 @@ export function ReviewSnippet({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = styled(() => ({
   flex1: { flex: 1 },
   fill: { width: '100%', height: '100%' },
   hlBadge: { position: 'absolute', left: 14, top: 14, height: 30, paddingHorizontal: 12, justifyContent: 'center' },
@@ -438,7 +439,7 @@ const styles = StyleSheet.create({
   actDivider: { borderBottomWidth: 1, borderBottomColor: colors.divider },
   actBody: { flex: 1, minWidth: 0, gap: 2 },
   actTime: { fontFamily: fonts.body, fontSize: 12, color: colors.inkMuted },
-  actScore: { fontFamily: fonts.heading, fontSize: 18, color: colors.brand, fontVariant: ['tabular-nums'] },
+  actScore: { fontFamily: fonts.heading, fontSize: 18, color: colors.ink, fontVariant: ['tabular-nums'] },
   actThumb: { width: 44, height: 44, borderRadius: radius.thumb, overflow: 'hidden', backgroundColor: colors.photo },
   rvWrap: { paddingVertical: 16, gap: 10 },
   rvHead: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
@@ -446,6 +447,6 @@ const styles = StyleSheet.create({
   rvName: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.ink },
   rvDate: { fontFamily: fonts.body, fontSize: 12, color: colors.inkMuted },
   rvScore: { alignItems: 'flex-end', gap: 2 },
-  rvScoreText: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.brand, fontVariant: ['tabular-nums'] },
+  rvScoreText: { fontFamily: fonts.bodySemi, fontSize: 13, color: colors.ink, fontVariant: ['tabular-nums'] },
   rvText: { fontFamily: fonts.headingMedium, fontSize: 15, lineHeight: 23, color: colors.inkSoft },
-});
+}));

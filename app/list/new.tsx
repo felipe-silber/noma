@@ -11,7 +11,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PlaceImage } from '@/components/RestaurantImage';
-import { NomaReorderableList, type ReorderRenderArgs } from '@/design-system';
+import { NomaReorderableList, type ReorderRenderArgs, styled } from '@/design-system';
 import { UploadError, uploadImage } from '@/firebase/storage';
 import { listsService } from '@/api';
 import { getPlaceById } from '@/data/places';
@@ -58,6 +58,8 @@ export default function ListEditorScreen() {
   const [adding, setAdding] = useState(params.step === 'places');
   const [saving, setSaving] = useState(false);
   const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  // Rolagem desligada enquanto o dedo está numa alça de arraste.
+  const [dragging, setDragging] = useState(false);
 
   const places = useMemo(
     () => ids.map((id) => extra.get(id) ?? getPlaceById(id)).filter((p): p is Place => !!p),
@@ -208,6 +210,7 @@ export default function ListEditorScreen() {
     <View style={styles.screen}>
       <ScrollView
         ref={scrollRef}
+        scrollEnabled={!dragging}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingBottom: insets.bottom + 120 + kb }}
@@ -263,7 +266,7 @@ export default function ListEditorScreen() {
             />
             <Text style={styles.hint}>
               {ranked
-                ? 'Os lugares aparecem numerados, do 1º ao último. Segure e arraste para mudar a ordem.'
+                ? 'Os lugares aparecem numerados, do 1º ao último. Arraste pela alça ⋮⋮ para mudar a ordem.'
                 : 'Os lugares aparecem sem numeração, na ordem em que você adicionou.'}
             </Text>
           </View>
@@ -271,7 +274,7 @@ export default function ListEditorScreen() {
           <View style={styles.block}>
             <View style={styles.rowBetween}>
               <Label>Lugares · {places.length}</Label>
-              {places.length > 1 ? <Text style={styles.hintSmall}>Segure e arraste para ordenar</Text> : null}
+              {places.length > 1 ? <Text style={styles.hintSmall}>Arraste pela alça para ordenar</Text> : null}
             </View>
             {places.length > 0 ? (
               <View style={styles.card}>
@@ -281,7 +284,7 @@ export default function ListEditorScreen() {
                   rowHeight={ROW}
                   onReorder={(next) => setIds(next.map((p) => p.id))}
                   renderItem={renderRow}
-                  scrollRef={scrollRef}
+                  onDragStateChange={setDragging}
                 />
               </View>
             ) : null}
@@ -329,7 +332,7 @@ export default function ListEditorScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = styled(() => ({
   screen: { flex: 1, backgroundColor: colors.cream },
   flex1: { flex: 1 },
   pressed: { opacity: 0.75 },
@@ -354,11 +357,11 @@ const styles = StyleSheet.create({
   hintSmall: { fontFamily: fonts.body, fontSize: 12, color: colors.inkMuted },
   card: {
     borderRadius: 24,
-    backgroundColor: colors.white,
+    backgroundColor: colors.surface,
     paddingHorizontal: 14,
     ...shadow({ color: colors.ink, opacity: 0.08, radius: 22, y: 8 }, 2),
   },
-  row: { height: ROW, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.white },
+  row: { height: ROW, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.surface },
   rowActive: { ...shadow({ color: colors.ink, opacity: 0.18, radius: 18, y: 6 }, 8) },
   divider: { borderTopWidth: 1, borderTopColor: colors.divider },
   rank: { width: 18, fontFamily: fonts.heading, fontSize: 20, color: colors.brand, textAlign: 'center' },
@@ -387,4 +390,4 @@ const styles = StyleSheet.create({
   titlePill: { height: 36, paddingHorizontal: 16, justifyContent: 'center' },
   titlePillText: { fontFamily: fonts.bodySemi, fontSize: 14, color: colors.white },
   bar: { position: 'absolute', left: 16, right: 16, height: 64, padding: 6, justifyContent: 'center' },
-});
+}));

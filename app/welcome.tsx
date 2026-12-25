@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '@/store/AppContext';
 import { colors, fonts } from '@/theme';
 import { BiteMark, PrimaryButton, SecondaryButton } from '@/ui';
+import { styled } from '@/design-system';
 
 export default function WelcomeScreen() {
   const insets = useSafeAreaInsets();
@@ -42,11 +43,11 @@ export default function WelcomeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = styled(() => ({
   screen: { flex: 1, backgroundColor: colors.cream, paddingHorizontal: 24 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 24 },
   copy: { gap: 10, alignItems: 'center' },
   title: { fontFamily: fonts.heading, fontSize: 34, lineHeight: 37, color: colors.ink, textAlign: 'center' },
   text: { fontFamily: fonts.body, fontSize: 15, lineHeight: 22, color: colors.inkBody, textAlign: 'center' },
   actions: { gap: 12 },
-});
+}));
