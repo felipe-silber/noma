@@ -35,6 +35,7 @@ import {
   RoundButton,
   Segmented,
   Stars,
+  TextLink,
   formatScore,
   tabBarClearance,
 } from '@/ui';
@@ -234,7 +235,20 @@ export default function SearchScreen() {
               </Text>
             )
           }
-          ListFooterComponent={loading ? <ActivityIndicator color={colors.brand} style={styles.spinner} /> : undefined}
+          ListFooterComponent={
+            loading ? (
+              <ActivityIndicator color={colors.brand} style={styles.spinner} />
+            ) : tab === 'places' && q.length >= 3 && search.externalAvailable ? (
+              search.externalRequested ? (
+                <ExternalResults search={search} onPick={openPlace} />
+              ) : (
+                <View style={styles.notFound}>
+                  <Text style={styles.count}>Não achou o lugar que procurava?</Text>
+                  <TextLink label="Sugerir um lugar novo" onPress={search.requestExternal} underline />
+                </View>
+              )
+            ) : undefined
+          }
           renderItem={({ item, index }) => {
             const last = index === count - 1;
             if (tab === 'places') return <PlaceRow place={item as Place} onPress={() => openPlace(item as Place)} last={last} />;
@@ -387,6 +401,7 @@ const styles = styled(() => ({
   },
   chips: { paddingHorizontal: space.screenX, gap: 8, paddingBottom: 12 },
   list: { paddingHorizontal: space.screenX },
+  notFound: { alignItems: 'center', gap: 6, paddingVertical: 20 },
   count: { fontFamily: fonts.body, fontSize: 13, color: colors.inkMuted, paddingTop: 4, paddingBottom: 6 },
   spinner: { marginTop: 16 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14 },
