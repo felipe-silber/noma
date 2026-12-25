@@ -15,9 +15,8 @@ import * as Linking2 from 'expo-linking';
 import * as Sharing from 'expo-sharing';
 import { captureRef } from 'react-native-view-shot';
 import { requireOptionalNativeModule } from 'expo';
-import { STORY_H, STORY_W } from './stories';
+import { STORY_H, STORY_W } from '@/features/stories/constants';
 
-const SCALE = 3;
 const FACEBOOK_APP_ID = process.env.EXPO_PUBLIC_FACEBOOK_APP_ID ?? '';
 
 type RNShareModule = typeof import('react-native-share').default;
@@ -36,8 +35,9 @@ export async function captureStory(ref: RefObject<ViewInstance | null>, fileName
   return captureRef(ref, {
     format: 'png',
     quality: 1,
-    width: STORY_W * SCALE,
-    height: STORY_H * SCALE,
+    // O quadro já é 1080×1920: o PNG sai exatamente com esse tamanho.
+    width: STORY_W,
+    height: STORY_H,
     fileName,
   });
 }

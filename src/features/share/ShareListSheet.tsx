@@ -1,9 +1,9 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import type { Place, User } from '@/types';
-import { ShareStorySheet } from './ShareStorySheet';
-import { StoryListCover, StoryListRanking } from './stories';
+import { buildListStory } from '@/features/stories/builders';
+import { ShareStorySheet } from '@/features/stories/ShareStorySheet';
 
-/** Compartilhar-Lista: estilos "Ranking" e "Capa". */
+/** Compartilhar-Lista: por padrão só o "Ranking" (sem seletor, só o botão do Instagram). */
 export function ShareListSheet({
   list,
   places,
@@ -17,37 +17,6 @@ export function ShareListSheet({
   visible: boolean;
   onClose: () => void;
 }) {
-  return (
-    <ShareStorySheet
-      visible={visible}
-      onClose={onClose}
-      title="Compartilhar lista"
-      path={`/collection/${list.id}`}
-      fileName={`noma-lista-${list.id}`}
-      message={`Olha a lista “${list.title}” no noma`}
-      options={[
-        {
-          key: 'ranking',
-          label: 'Ranking',
-          render: () => (
-            <StoryListRanking title={list.title} author={author} places={places} ranked={!!list.isRanked} />
-          ),
-        },
-        {
-          key: 'capa',
-          label: 'Capa',
-          render: () => (
-            <StoryListCover
-              title={list.title}
-              description={list.description}
-              author={author}
-              places={places}
-              saves={list.savesCount ?? 0}
-              cover={list.coverImage}
-            />
-          ),
-        },
-      ]}
-    />
-  );
+  const data = useMemo(() => buildListStory(list, places, author), [list, places, author]);
+  return <ShareStorySheet visible={visible} onClose={onClose} data={data} path={`/collection/${list.id}`} fileName={`noma-lista-${list.id}`} />;
 }
