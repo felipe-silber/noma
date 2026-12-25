@@ -63,6 +63,9 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
       signal: controller.signal,
     });
   } catch (err) {
+    // Quem chamou cancelou (a busca cancela o pedido anterior a cada letra):
+    // não é falta de conexão, então o banner não pode acender.
+    if (signal?.aborted) throw err;
     // Sinaliza para o banner de status: o servidor não respondeu.
     setApiReachable(false);
     throw new NetworkError((err as Error)?.message);
