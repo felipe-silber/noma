@@ -165,18 +165,24 @@ export class UsersService {
     return { following: false };
   }
 
+  /** Usuário para listas públicas: com contagens e sem o email. */
+  private publicUser(u: Parameters<typeof mapUser>[0] & { _count: { reviews: number; followers: number } }) {
+    const { email: _email, ...pub } = mapUser(u, { reviewCount: u._count.reviews, followers: u._count.followers });
+    return pub;
+  }
+
   async listFollowers(userId: string, page: number, limit: number) {
     const [rows, total] = await Promise.all([
       this.prisma.userFollow.findMany({
         where: { followingId: userId },
-        include: { follower: true },
+        include: { follower: { include: { _count: { select: { reviews: true, followers: true } } } } },
         skip: (page - 1) * limit,
         take: limit,
         orderBy: { createdAt: 'desc' },
       }),
       this.prisma.userFollow.count({ where: { followingId: userId } }),
     ]);
-    const data = rows.map((r) => mapUser(r.follower));
+    const data = rows.map((r) => this.publicUser(r.follower));
     return buildPaginatedResult(data, total, page, limit);
   }
 
@@ -184,14 +190,14 @@ export class UsersService {
     const [rows, total] = await Promise.all([
       this.prisma.userFollow.findMany({
         where: { followerId: userId },
-        include: { following: true },
+        include: { following: { include: { _count: { select: { reviews: true, followers: true } } } } },
         skip: (page - 1) * limit,
         take: limit,
         orderBy: { createdAt: 'desc' },
       }),
       this.prisma.userFollow.count({ where: { followerId: userId } }),
     ]);
-    const data = rows.map((r) => mapUser(r.following));
+    const data = rows.map((r) => this.publicUser(r.following));
     return buildPaginatedResult(data, total, page, limit);
   }
 

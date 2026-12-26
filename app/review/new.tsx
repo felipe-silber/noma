@@ -23,7 +23,7 @@ import { useApp } from '@/store/AppContext';
 import { clearPickedPlaces, usePickedPlaces } from '@/store/placePicker';
 import { useToast } from '@/store/ToastContext';
 import type { Companion, Place } from '@/types';
-import { cuisineLabel } from '@/utils/format';
+import { cuisineLabel, parseDay } from '@/utils/format';
 import { useKeyboardInset } from '@/utils/useKeyboardInset';
 import { colors, fonts, radius, shadow } from '@/theme';
 import {
@@ -115,7 +115,7 @@ export default function NewReviewScreen() {
     setTiktok(editing.tiktokUrl ?? '');
     setPhotos((editing.photos ?? []).map((p) => p.uri));
     setCompanions(editing.companions ?? []);
-    const d = new Date(editing.visitDate);
+    const d = parseDay(editing.visitDate);
     if (!isNaN(d.getTime())) setVisitDate(d);
   }, [isEditing, editing]);
 

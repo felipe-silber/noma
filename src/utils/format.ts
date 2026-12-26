@@ -90,8 +90,19 @@ const monthNames = [
   'dez',
 ];
 
+/**
+ * Lê uma data. "2026-12-22" (só o dia, como a visita é guardada) vira o dia 22
+ * no fuso local; `new Date("2026-12-22")` seria meia-noite UTC, ou seja, dia 21
+ * às 21h no Brasil.
+ */
+export function parseDay(iso: string | Date): Date {
+  if (typeof iso !== 'string') return iso;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : new Date(iso);
+}
+
 export function formatDate(iso: string): string {
-  const d = new Date(iso);
+  const d = parseDay(iso);
   if (isNaN(d.getTime())) return iso;
   const day = d.getDate();
   const month = monthNames[d.getMonth()];
@@ -123,7 +134,7 @@ export function formatFullDate(iso: string): string {
 }
 
 export function relativeDate(iso: string): string {
-  const d = new Date(iso);
+  const d = parseDay(iso);
   if (isNaN(d.getTime())) return iso;
   const diff = Date.now() - d.getTime();
   const days = Math.floor(diff / (1000 * 60 * 60 * 24));

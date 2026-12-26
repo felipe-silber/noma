@@ -1,4 +1,5 @@
 /** Formatação pt-BR usada pela UI do handoff. */
+import { parseDay } from '@/utils/format';
 
 /** 4.5 → "4,5"; sempre uma casa. */
 export function formatScore(v: number | null | undefined): string {
@@ -19,7 +20,7 @@ export function plural(n: number, one: string, many: string): string {
 /** "há 2 h", "há 3 d", "ontem"… a partir de uma data ISO. */
 export function timeAgo(iso: string | Date | null | undefined): string {
   if (!iso) return '';
-  const d = typeof iso === 'string' ? new Date(iso) : iso;
+  const d = typeof iso === 'string' ? parseDay(iso) : iso;
   const s = Math.max(0, (Date.now() - d.getTime()) / 1000);
   if (s < 60) return 'agora';
   const m = s / 60;
